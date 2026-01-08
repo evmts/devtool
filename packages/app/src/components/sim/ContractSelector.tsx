@@ -1,5 +1,6 @@
-import { createSignal, Show } from "solid-js";
+import { createSignal, Show, createEffect } from "solid-js";
 import type { Address, Abi, ContractArtifact } from "@devtool/shared";
+import { getValidToken } from "../../lib/auth";
 
 export type ContractSelectorProps = {
 	value: Address | undefined;
@@ -13,6 +14,13 @@ export default function ContractSelector(props: ContractSelectorProps) {
 	const [error, setError] = createSignal<string | undefined>();
 	const [contractName, setContractName] = createSignal<string | undefined>();
 	const [verified, setVerified] = createSignal<boolean | undefined>();
+
+	createEffect(() => {
+		const nextValue = props.value ?? "";
+		if (nextValue !== input()) {
+			setInput(nextValue);
+		}
+	});
 
 	async function fetchAbi(address: string) {
 		if (!address || !/^0x[a-fA-F0-9]{40}$/.test(address)) {
@@ -29,7 +37,10 @@ export default function ContractSelector(props: ContractSelectorProps) {
 		setVerified(undefined);
 
 		try {
-			const res = await fetch(`/api/contracts/8453/${address}`);
+			const token = await getValidToken();
+			const res = await fetch(`/contracts/8453/${address}`, {
+				headers: token ? { Authorization: `Bearer ${token}` } : undefined,
+			});
 			if (!res.ok) {
 				if (res.status === 404) {
 					setError("Contract not found or not verified");
@@ -98,9 +109,9 @@ export default function ContractSelector(props: ContractSelectorProps) {
 	}
 
 	return (
-		<div class="contract-selector">
-			<label class="label">Contract Address</label>
-			<div class="input-row">
+		<div class="d-flex" style={{'flex-direction': 'column', 'gap': '8px'}}>
+			<label class="form-label">Contract Address</label>
+			<div class="form-input-group">
 				<input
 					type="text"
 					value={input()}
@@ -108,114 +119,36 @@ export default function ContractSelector(props: ContractSelectorProps) {
 					onBlur={handleBlur}
 					onKeyDown={handleKeyDown}
 					placeholder="0x..."
-					class="address-input"
+					class="form-input"
 					spellcheck={false}
 				/>
 				<button
 					type="button"
 					onClick={handleFetchAbi}
 					disabled={loading() || !input()}
-					class="fetch-btn"
+					class="btn"
 				>
 					{loading() ? "Loading..." : "Fetch ABI"}
 				</button>
 			</div>
 
 			<Show when={error()}>
-				<div class="error-msg">{error()}</div>
+				<div class="form-error" style={{'font-size': '13px', 'padding': '8px 12px'}}>{error()}</div>
 			</Show>
 
 			<Show when={verified() !== undefined}>
-				<div class="status-row">
+				<div class="d-flex align-items-center" style={{gap: '8px'}}>
 					<span
-						class="status-badge"
-						classList={{ verified: verified(), unverified: !verified() }}
+						class="badge"
+						classList={{ 'badge-success': verified(), 'badge-warning': !verified() }}
 					>
 						{verified() ? "Verified" : "Unverified"}
 					</span>
 					<Show when={contractName()}>
-						<span class="contract-name">{contractName()}</span>
+						<span class="font-sans" style={{'font-size': '13px'}}>{contractName()}</span>
 					</Show>
 				</div>
 			</Show>
-
-			<style>{`
-				.contract-selector {
-					display: flex;
-					flex-direction: column;
-					gap: 8px;
-				}
-				.label {
-					font-size: 13px;
-					font-weight: 500;
-					color: var(--color-text-muted);
-				}
-				.input-row {
-					display: flex;
-					gap: 8px;
-				}
-				.address-input {
-					flex: 1;
-					padding: 10px 12px;
-					background: var(--color-bg-panel);
-					border: 1px solid var(--color-border);
-					border-radius: 6px;
-					color: var(--color-text);
-					font-family: var(--font-mono);
-					font-size: 14px;
-				}
-				.address-input:focus {
-					outline: none;
-					border-color: var(--color-primary);
-				}
-				.address-input::placeholder {
-					color: var(--color-text-muted);
-					opacity: 0.6;
-				}
-				.fetch-btn {
-					padding: 10px 16px;
-					background: var(--color-bg-elevated);
-					border: 1px solid var(--color-border);
-					border-radius: 6px;
-					color: var(--color-text);
-					font-size: 14px;
-					cursor: pointer;
-					white-space: nowrap;
-				}
-				.fetch-btn:hover:not(:disabled) {
-					background: var(--color-bg-panel);
-				}
-				.fetch-btn:disabled {
-					opacity: 0.5;
-					cursor: not-allowed;
-				}
-				.error-msg {
-					font-size: 13px;
-					color: var(--color-error);
-				}
-				.status-row {
-					display: flex;
-					align-items: center;
-					gap: 8px;
-				}
-				.status-badge {
-					font-size: 12px;
-					padding: 2px 8px;
-					border-radius: 4px;
-				}
-				.status-badge.verified {
-					background: color-mix(in srgb, var(--color-success) 20%, transparent);
-					color: var(--color-success);
-				}
-				.status-badge.unverified {
-					background: color-mix(in srgb, var(--color-warning) 20%, transparent);
-					color: var(--color-warning);
-				}
-				.contract-name {
-					font-size: 13px;
-					color: var(--color-text);
-				}
-			`}</style>
 		</div>
 	);
 }
