@@ -6,12 +6,18 @@
 import { getToken, refreshToken } from './auth.js'
 
 let registration: ServiceWorkerRegistration | null = null
+let initialized = false
 
 /** Register the service worker */
 export async function registerSW(): Promise<ServiceWorkerRegistration | null> {
   if (!('serviceWorker' in navigator)) {
     console.warn('[SW] Service workers not supported')
     return null
+  }
+
+  // Prevent duplicate listener registration
+  if (initialized) {
+    return registration
   }
 
   try {
@@ -47,6 +53,7 @@ export async function registerSW(): Promise<ServiceWorkerRegistration | null> {
     // Listen for messages from SW
     navigator.serviceWorker.addEventListener('message', handleSWMessage)
 
+    initialized = true
     return registration
   } catch (err) {
     console.error('[SW] Registration failed:', err)
@@ -169,9 +176,10 @@ function handleSWMessage(event: MessageEvent): void {
     case 'REFRESH_TOKEN':
       // SW requesting token refresh
       if (event.ports[0]) {
-        refreshToken().then((token) => {
-          event.ports[0].postMessage({ token })
-        })
+        const port = event.ports[0]
+        refreshToken()
+          .then((token) => port.postMessage({ token }))
+          .catch(() => port.postMessage({ token: null }))
       }
       break
 
