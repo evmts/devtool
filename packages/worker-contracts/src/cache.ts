@@ -82,11 +82,11 @@ export async function getFromCache(
 
     // Check staleness
     if (isStale(metadata)) {
-      // Within SWR window: serve stale, trigger revalidation
-      if (isWithinSwrWindow(metadata)) {
+      // Only verified contracts get SWR behavior
+      if (metadata.verified && isWithinSwrWindow(metadata)) {
         return { artifact, needsRevalidation: true }
       }
-      // Beyond SWR window: cache miss
+      // Unverified or beyond SWR window: cache miss
       return null
     }
 
@@ -114,12 +114,17 @@ export async function storeInCache(
     ttl,
   }
 
+  // Different cache headers for verified vs unverified
+  const cacheControl = artifact.verified
+    ? `public, max-age=${TTL.EDGE_MAX_AGE}, stale-while-revalidate=${TTL.STALE_WHILE_REVALIDATE}`
+    : `public, max-age=${TTL.UNVERIFIED}, must-revalidate`
+
   try {
     await config.r2.put(key, JSON.stringify(artifact), {
       customMetadata: metadata as unknown as Record<string, string>,
       httpMetadata: {
         contentType: 'application/json',
-        cacheControl: `public, max-age=${TTL.EDGE_MAX_AGE}, stale-while-revalidate=${TTL.STALE_WHILE_REVALIDATE}`,
+        cacheControl,
       },
     })
   } catch {
@@ -156,8 +161,8 @@ export function getCacheControlHeader(artifact: ContractArtifact): string {
     // Verified: cache for 1 hour, SWR for 1 day
     return `public, max-age=${TTL.EDGE_MAX_AGE}, stale-while-revalidate=${TTL.STALE_WHILE_REVALIDATE}`
   }
-  // Unverified: short cache, no SWR (might become verified)
-  return `public, max-age=60, must-revalidate`
+  // Unverified: 1 hour cache, no SWR (might become verified)
+  return `public, max-age=${TTL.UNVERIFIED}, must-revalidate`
 }
 
 /**
