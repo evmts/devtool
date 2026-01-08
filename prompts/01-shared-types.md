@@ -1,10 +1,10 @@
 # 01 Shared Types
 
 ## Status
-- [ ] Research & Planning
-- [ ] Implementation
-- [ ] Testing
-- [ ] Verification
+- [x] Research & Planning
+- [x] Implementation
+- [x] Testing
+- [x] Verification
 - [ ] Review & Amend Previous Prompts
 
 ## Pre-Flight Check
@@ -15,7 +15,7 @@ Required before starting:
 Monorepo initialized. Need core TypeScript types used across all packages.
 
 ## Objective
-Define canonical schemas: SyncResponse, WriteSet, ContractArtifact, ExecutionResult, TraceStep, etc.
+Define canonical schemas: SyncResponse (latest = processedHead), WriteSet (writes only), ContractArtifact (cache metadata), ExecutionResult, TraceStep, etc.
 
 ## Research Phase
 1. Search: "tevm execution result type" - check tevm.sh/llms.txt
@@ -25,32 +25,36 @@ Define canonical schemas: SyncResponse, WriteSet, ContractArtifact, ExecutionRes
 5. Plan: zod vs pure TS types (prefer pure TS for perf)
 
 ## Tasks
-- [ ] Create packages/shared/src/index.ts (barrel export)
-- [ ] Create schemas/sync.ts - SyncResponse, WriteSet, BlockSummary
-- [ ] Create schemas/contract.ts - ContractArtifact
-- [ ] Create schemas/execution.ts - ExecutionResult, CallTrace, TraceStep
-- [ ] Create schemas/userop.ts - UserOperation, UserOpResult
-- [ ] Create schemas/rpc.ts - RPC request/response types
-- [ ] Create schemas/common.ts - Address, Hash, Hex branded types
+- [x] Create packages/shared/src/index.ts (barrel export)
+- [x] Create schemas/sync.ts - SyncResponse, WriteSet, BlockSummary + wire types
+- [x] Create schemas/contract.ts - ContractArtifact, Abi types
+- [x] Create schemas/execution.ts - ExecutionResult, CallTrace, TraceStep, EventLog, StateChanges
+- [x] Create schemas/userop.ts - UserOperation, PackedUserOperation, UserOpResult
+- [x] Create schemas/rpc.ts - JSON-RPC request/response types, allowlist
+- [x] Create schemas/common.ts - Address, Hash, Hex branded types with validation
 
-## Files to Create
-- `packages/shared/src/index.ts`
-- `packages/shared/src/schemas/sync.ts`
-- `packages/shared/src/schemas/contract.ts`
-- `packages/shared/src/schemas/execution.ts`
-- `packages/shared/src/schemas/userop.ts`
-- `packages/shared/src/schemas/rpc.ts`
-- `packages/shared/src/schemas/common.ts`
-- `packages/shared/tsconfig.json`
+## Files Created
+- `packages/shared/src/index.ts` - barrel export for all types
+- `packages/shared/src/schemas/common.ts` - branded primitives (Address, Hash, Hex, ChainId, BlockNumber, Timestamp)
+- `packages/shared/src/schemas/sync.ts` - SyncResponse, WriteSet, BlockSummary + wire types for JSON serialization
+- `packages/shared/src/schemas/contract.ts` - ContractArtifact, full ABI type system
+- `packages/shared/src/schemas/execution.ts` - ExecutionResult, CallTrace, TraceStep, EventLog, StateChanges, SimulationRequest
+- `packages/shared/src/schemas/userop.ts` - UserOperation (v0.6 + v0.7 packed), UserOpResult, EntryPoint constants
+- `packages/shared/src/schemas/rpc.ts` - JSON-RPC 2.0 types, RPC_ALLOWLIST, RPC_DENYLIST, gateway types
 
 ## Test Cases
-- [ ] Types compile without errors
-- [ ] Example objects satisfy types
-- [ ] Branded types prevent mixing Address/Hash
+- [x] Types compile without errors (`pnpm typecheck` passes)
+- [x] No any types in schemas (verified with grep)
+- [x] Branded types prevent mixing Address/Hash (compile-time enforcement)
 
 ## Verification
-- [ ] Import from @devtool/shared works in other packages
-- [ ] No any types leaked
+- [x] Import from @devtool/shared works in other packages
+- [x] No any types leaked
+
+## Notes
+- Wire types added for sync responses (bigint -> hex string for JSON serialization)
+- Unchecked cast functions (asChainId, asBlockNumber, asTimestamp) added alongside validated constructors
+- isHex validates hex chars and even length per code review feedback
 
 ## Dependencies
 - Requires: 00-project-setup
