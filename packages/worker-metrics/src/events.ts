@@ -142,19 +142,26 @@ export function validateBatch(body: unknown): ValidationResult {
  * Rejects oversized payloads.
  */
 export async function parseAndValidate(request: Request): Promise<ValidationResult> {
-	const contentLength = request.headers.get('content-length')
-	if (contentLength && parseInt(contentLength, 10) > MAX_BODY_SIZE) {
-		return { valid: false, error: `payload exceeds ${MAX_BODY_SIZE} bytes` }
-	}
-
 	const contentType = request.headers.get('content-type')
 	if (!contentType?.includes('application/json')) {
 		return { valid: false, error: 'content-type must be application/json' }
 	}
 
+	let bodyText: string
+	try {
+		bodyText = await request.text()
+	} catch {
+		return { valid: false, error: 'failed to read request body' }
+	}
+
+	// Enforce body size limit regardless of Content-Length header
+	if (bodyText.length > MAX_BODY_SIZE) {
+		return { valid: false, error: `payload exceeds ${MAX_BODY_SIZE} bytes` }
+	}
+
 	let body: unknown
 	try {
-		body = await request.json()
+		body = JSON.parse(bodyText)
 	} catch {
 		return { valid: false, error: 'invalid JSON' }
 	}
