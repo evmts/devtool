@@ -1,4 +1,4 @@
-import { createSignal, Show } from "solid-js";
+import { createSignal, createEffect, Show } from "solid-js";
 import type { StateOverrides as StateOverridesType, Address, Hex } from "@devtool/shared";
 
 export type StateOverridesProps = {
@@ -12,6 +12,28 @@ export default function StateOverrides(props: StateOverridesProps) {
 		props.value ? formatOverrides(props.value) : ""
 	);
 	const [error, setError] = createSignal<string | undefined>();
+
+	// Sync jsonInput when props.value changes externally
+	createEffect(() => {
+		const formatted = props.value ? formatOverrides(props.value) : "";
+		// Only update if it parses to a different value (avoid overwriting user edits)
+		const currentInput = jsonInput().trim();
+		if (!currentInput && formatted) {
+			setJsonInput(formatted);
+		} else if (currentInput && formatted) {
+			try {
+				const currentParsed = JSON.stringify(JSON.parse(currentInput));
+				const propsParsed = JSON.stringify(JSON.parse(formatted));
+				if (currentParsed !== propsParsed) {
+					setJsonInput(formatted);
+				}
+			} catch {
+				// Keep current on parse error
+			}
+		} else if (!formatted && currentInput) {
+			// Props cleared but user has input - keep user input
+		}
+	});
 
 	function handleInputChange(value: string) {
 		setJsonInput(value);

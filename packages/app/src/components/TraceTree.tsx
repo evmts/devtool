@@ -20,7 +20,8 @@ export interface TraceCall {
 // Generate a stable ID for a call based on its path in the tree
 export function getCallId(call: TraceCall, parentPath = "", siblingIndex = 0): string {
 	if (call.id) return call.id;
-	return `${parentPath}/${siblingIndex}-${call.depth}-${call.type}-${call.to.slice(-8)}-${call.function || "unknown"}`;
+	const toSuffix = call.to ? call.to.slice(-8) : "create";
+	return `${parentPath}/${siblingIndex}-${call.depth}-${call.type}-${toSuffix}-${call.function || "unknown"}`;
 }
 
 // Recursively assign stable IDs to all calls in the trace tree
