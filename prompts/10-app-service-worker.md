@@ -15,7 +15,7 @@ Required before starting:
 App shell exists. Need SW for offline, caching, sync coordination.
 
 ## Objective
-Implement Service Worker with cache strategies and sync loop.
+Implement root-scope Service Worker with asset caching (Cache Storage), page/artifact caching (IndexedDB), and long-poll sync loop.
 
 ## Research Phase
 1. Search: "service worker cache strategies 2024"
@@ -31,6 +31,8 @@ Implement Service Worker with cache strategies and sync loop.
 - [ ] Create src/sw/state.ts - epoch/cursor management
 - [ ] Register SW in app shell
 - [ ] Handle offline fallback
+- [ ] Attach auth tokens to /rpc, /sync, /contracts
+- [ ] Implement LRU/size-based eviction for IndexedDB
 
 ## Files to Create
 - `packages/app/src/sw/index.ts`
@@ -44,6 +46,7 @@ Implement Service Worker with cache strategies and sync loop.
 - [ ] Cached pages load offline
 - [ ] Sync loop updates cursor
 - [ ] Epoch invalidation clears stale cache
+- [ ] 401 triggers single token refresh and retry
 
 ## Verification
 - [ ] App works offline after first visit

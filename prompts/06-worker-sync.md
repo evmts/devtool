@@ -15,7 +15,7 @@ Required before starting:
 Need real-time block sync with invalidation journal.
 
 ## Objective
-Create /sync/* endpoints + BlockFeedDO for long-poll and write-sets.
+Create /sync/* endpoints + BlockFeedDO for long-poll and write-sets (writes only), with processedHead as "latest."
 
 ## Research Phase
 1. Search: "cloudflare durable objects long poll pattern"

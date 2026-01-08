@@ -15,7 +15,7 @@ Required before starting:
 Types defined. Need utility functions for caching, auth, query building.
 
 ## Objective
-Implement cache key generation, token mint/verify, IndexSupply query builders.
+Implement cache key generation (epoch-based), token mint/verify with TTL, and templated IndexSupply query builders (no raw SQL from client).
 
 ## Research Phase
 1. Search: "cloudflare workers jwt hmac auth"
@@ -25,8 +25,8 @@ Implement cache key generation, token mint/verify, IndexSupply query builders.
 
 ## Tasks
 - [ ] Create utils/cache-keys.ts - deterministic key generation
-- [ ] Create utils/auth.ts - token mint/verify with HMAC
-- [ ] Create utils/indexsupply.ts - query builders for blocks/txs/logs
+- [ ] Create utils/auth.ts - token mint/verify with HMAC + expiry helpers
+- [ ] Create utils/indexsupply.ts - templated query builders for blocks/txs/logs/userops
 - [ ] Create utils/hex.ts - hex encoding/decoding helpers
 - [ ] Create utils/address.ts - address validation, checksum
 - [ ] Add unit tests for each util
@@ -46,7 +46,7 @@ Implement cache key generation, token mint/verify, IndexSupply query builders.
 - [ ] Cache key changes when epoch changes
 - [ ] Token roundtrips: mint -> verify -> same payload
 - [ ] Expired token fails verification
-- [ ] IndexSupply queries escape params properly
+- [ ] IndexSupply queries are templated and escape params properly
 - [ ] Address checksum is correct
 
 ## Verification

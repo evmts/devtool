@@ -15,7 +15,7 @@ Required before starting:
 Explorer pages done. Build tx detail with tabs.
 
 ## Objective
-Transaction detail page with Overview, Trace, Events, State tabs.
+Transaction detail page with Overview, Trace, Events, State tabs + UserOp discovery links when tx is a bundler tx.
 
 ## Research Phase
 1. Search: "solid.js tabs component accessible"
@@ -32,6 +32,7 @@ Transaction detail page with Overview, Trace, Events, State tabs.
 - [ ] Create components/TxTrace.tsx - calls-only tree
 - [ ] Create components/TxEvents.tsx
 - [ ] Create components/TxStateChanges.tsx
+- [ ] Add UserOp panel when EntryPoint/UserOperationEvent present
 - [ ] Create components/TraceTree.tsx - recursive trace
 
 ## Files to Create

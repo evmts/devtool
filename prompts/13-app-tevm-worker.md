@@ -17,7 +17,7 @@ If any unchecked, STOP and ask user to provide missing items.
 Tx detail shows static data. Need Tevm for replay/simulation.
 
 ## Objective
-Web Worker running Tevm for tx replay, simulation, stepping.
+Web Worker running Tevm for tx replay, simulation, stepping using /rpc with epoch headers and auth tokens.
 
 ## Research Phase
 1. Fetch: tevm.sh/llms.txt for browser usage
@@ -33,7 +33,7 @@ Web Worker running Tevm for tx replay, simulation, stepping.
 - [ ] Implement replay(txHash) -> ExecutionResult
 - [ ] Implement simulate(params) -> ExecutionResult
 - [ ] Implement getStep(index) -> TraceStep
-- [ ] State fetching through SW -> /rpc
+- [ ] State fetching through SW -> /rpc with epoch header + token
 
 ## Files to Create
 - `packages/app/src/workers/tevm.worker.ts`

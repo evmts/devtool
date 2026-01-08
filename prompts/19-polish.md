@@ -34,6 +34,7 @@ Performance tuning, virtualization, offline QA, final review.
 - [ ] Implement trace virtualization if needed
 - [ ] Optimize bundle size
 - [ ] Test offline scenarios thoroughly
+- [ ] Verify cache eviction UX (LRU/size) and stale labels
 - [ ] Fix any visual polish issues
 - [ ] Review all prompts for retrospective
 - [ ] Update docs with final state
@@ -48,6 +49,7 @@ Performance tuning, virtualization, offline QA, final review.
 - [ ] Large trace renders smoothly
 - [ ] Offline works end-to-end
 - [ ] All E2E tests still pass
+- [ ] "Latest" indicator accurate on long-running sessions
 
 ## Verification
 - [ ] Production deployment works

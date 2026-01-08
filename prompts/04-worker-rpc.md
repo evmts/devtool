@@ -17,13 +17,13 @@ If any unchecked, STOP and ask user to provide missing items.
 Infra ready. Implement JSON-RPC gateway to Alchemy with caching.
 
 ## Objective
-Create /rpc/:chainId worker with method allowlist, epoch-based caching, rate limiting.
+Create /rpc/:chainId worker with method allowlist, epoch-based caching, scoped auth (short-lived tokens), and rate limiting.
 
 ## Research Phase
 1. Search: "cloudflare workers fetch api caching"
 2. Search: "ethereum json-rpc batch requests"
 3. Fetch: tevm.sh/llms.txt for RPC method patterns
-4. Review ARCHITECTURE.md section 6 for allowlist
+4. Review ARCHITECTURE.md section 6 for allowlist + token lifecycle
 5. Plan: Rate limit via CF Rate Limiting or custom
 
 ## Tasks
@@ -32,6 +32,7 @@ Create /rpc/:chainId worker with method allowlist, epoch-based caching, rate lim
 - [ ] Create src/cache.ts - epoch-based cache logic
 - [ ] Create src/rate-limit.ts - per-IP + per-token limits
 - [ ] Create src/proxy.ts - upstream Alchemy proxy
+- [ ] Add headers: X-Processed-Head, X-Cache
 - [ ] Create wrangler.toml with bindings
 - [ ] Add unit tests for allowlist/cache key
 
@@ -52,6 +53,7 @@ Create /rpc/:chainId worker with method allowlist, epoch-based caching, rate lim
 - [ ] Cache miss fetches from Alchemy
 - [ ] Rate limit triggers after threshold
 - [ ] Invalid token returns 401
+- [ ] Token refresh path works (single retry on 401)
 
 ## Verification
 - [ ] `wrangler dev` starts locally

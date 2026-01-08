@@ -15,7 +15,7 @@ Required before starting:
 Tevm worker provides steps. Build 4-panel debugger UI.
 
 ## Objective
-Tenderly-like debugger: trace, source, stack, details panels.
+Tenderly-like debugger: trace, source, stack, details panels with offline support from cached artifacts.
 
 ## Research Phase
 1. Review DESIGN.md section 4.5 for debugger spec
@@ -56,6 +56,7 @@ Tenderly-like debugger: trace, source, stack, details panels.
 - [ ] Verified contract shows source
 - [ ] Unverified shows disassembly
 - [ ] Large trace virtualizes
+- [ ] Cached artifacts render offline
 
 ## Dependencies
 - Requires: 13-app-tevm-worker

@@ -17,7 +17,7 @@ If any unchecked, STOP and ask user to provide missing items.
 Sync DO exists. Need block processing to generate write-sets.
 
 ## Objective
-Poll Alchemy for new blocks, execute with Tevm, emit write-sets to sync DO.
+Poll Alchemy for new blocks, execute with Tevm, emit write-sets (writes only) to sync DO and advance processedHead.
 
 ## Research Phase
 1. Fetch: tevm.sh/llms.txt for execution API
@@ -29,7 +29,7 @@ Poll Alchemy for new blocks, execute with Tevm, emit write-sets to sync DO.
 ## Tasks
 - [ ] Create src/index.ts - alarm-triggered processor
 - [ ] Create src/executor.ts - Tevm block execution
-- [ ] Create src/write-set.ts - extract written addresses
+- [ ] Create src/write-set.ts - extract written addresses (SSTORE/code/balance only)
 - [ ] Create src/alchemy.ts - block/tx fetching
 - [ ] Wire to BlockFeedDO for write-set storage
 - [ ] Handle reorgs (detect via parent hash)

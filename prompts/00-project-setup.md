@@ -12,7 +12,7 @@ Required before starting:
 - [x] None required for this phase
 
 ## Objective
-Initialize pnpm monorepo with all package scaffolds, configs, and tooling.
+Initialize pnpm monorepo with all package scaffolds, configs, and tooling for Cloudflare Workers-only (no Pages), plus repo docs and git-notes workflow.
 
 ## Research Phase
 1. Search: "pnpm workspace monorepo 2024 best practices"
@@ -30,6 +30,9 @@ Initialize pnpm monorepo with all package scaffolds, configs, and tooling.
 - [x] Create .npmrc
 - [x] Scaffold all package dirs with minimal package.json
 - [x] Create wrangler.toml templates per worker
+- [ ] Add `AGENTS.md` with llms.txt guidance (Voltaire + Tevm)
+- [ ] Add `CONTRIBUTING.md` (small commits + git notes)
+- [ ] Add git-notes helper script under `tools/scripts/`
 
 ## Files to Create
 - `pnpm-workspace.yaml`

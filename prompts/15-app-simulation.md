@@ -17,7 +17,7 @@ If any unchecked, STOP and ask user to provide missing items.
 Debugger works. Add simulation form and result page.
 
 ## Objective
-Simulation form + result page with re-simulate flow.
+Simulation form + result page with re-simulate flow (latest-only in UI).
 
 ## Research Phase
 1. Review DESIGN.md section 4.6-4.7 for sim specs
@@ -33,7 +33,7 @@ Simulation form + result page with re-simulate flow.
 - [ ] Create components/sim/FunctionInputs.tsx
 - [ ] Create components/sim/TxContext.tsx
 - [ ] Create components/sim/StateOverrides.tsx
-- [ ] Store sim request for permalink
+- [ ] Store sim artifacts for permalink (R2-backed; re-run on miss)
 
 ## Files to Create
 - `packages/app/src/pages/app/simulate/index.astro`

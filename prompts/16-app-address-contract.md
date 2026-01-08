@@ -28,6 +28,7 @@ Address detail (EOA/contract), contract code viewer.
 - [ ] Create pages/app/contract/[address].astro
 - [ ] Create components/AddressHeader.tsx
 - [ ] Create components/AddressTxList.tsx
+- [ ] Create components/AddressUserOps.tsx (smart accounts)
 - [ ] Create components/ContractCode.tsx
 - [ ] Create components/ContractABI.tsx
 - [ ] Create components/CodeViewer.tsx - syntax highlight

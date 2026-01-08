@@ -19,19 +19,20 @@ If any unchecked, STOP and ask user to provide missing items.
 Shared code ready. Need Terraform to provision Cloudflare resources.
 
 ## Objective
-Create Terraform modules for Workers, DOs, Analytics Engine, with dev/staging/prod envs.
+Create Terraform modules for Cloudflare Workers (no Pages), DOs, Analytics Engine, and R2 buckets with dev/staging/prod envs.
 
 ## Research Phase
 1. Search: "terraform cloudflare workers provider 2024"
 2. Search: "terraform cloudflare durable objects"
 3. Search: "terraform cloudflare analytics engine"
 4. Plan: Module structure (workers, do, analytics, dns)
-5. Review: Secret handling - wrangler secret put vs TF
+5. Review: Secret handling - wrangler secret put vs TF (avoid secrets in TF state)
 
 ## Tasks
 - [ ] Create modules/worker/main.tf - generic worker module
 - [ ] Create modules/durable-object/main.tf - DO namespace
 - [ ] Create modules/analytics/main.tf - Analytics Engine dataset
+- [ ] Create modules/r2/main.tf - R2 buckets (contract artifacts, sim artifacts)
 - [ ] Create envs/dev/main.tf
 - [ ] Create envs/staging/main.tf
 - [ ] Create envs/prod/main.tf
@@ -43,6 +44,7 @@ Create Terraform modules for Workers, DOs, Analytics Engine, with dev/staging/pr
 - `packages/infra/modules/worker/variables.tf`
 - `packages/infra/modules/durable-object/main.tf`
 - `packages/infra/modules/analytics/main.tf`
+- `packages/infra/modules/r2/main.tf`
 - `packages/infra/envs/dev/main.tf`
 - `packages/infra/envs/dev/variables.tf`
 - `packages/infra/envs/staging/main.tf`

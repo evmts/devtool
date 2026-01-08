@@ -17,13 +17,13 @@ If any unchecked, STOP and ask user to provide missing items.
 App shell + SW ready. Build explorer pages.
 
 ## Objective
-Dashboard, blocks list, block detail pages.
+Dashboard, blocks list, block detail pages using "latest" = processedHead and SW-backed caching.
 
 ## Research Phase
 1. Search: "solid.js virtual list large data"
 2. Search: "tanstack table solid.js"
 3. Review DESIGN.md sections 4.1-4.3 for page specs
-4. Plan: Data fetching via SW -> workers
+4. Plan: Data fetching via SW -> workers (IndexSupply templated queries only)
 
 ## Tasks
 - [ ] Create pages/app/index.astro (dashboard)
@@ -51,6 +51,7 @@ Dashboard, blocks list, block detail pages.
 - [ ] Real Base data displayed
 - [ ] Performance acceptable with 100 txs
 - [ ] Offline shows cached data
+- [ ] "Latest" label reflects processedHead (not raw head)
 
 ## Dependencies
 - Requires: 10-app-service-worker

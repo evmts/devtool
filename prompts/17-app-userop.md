@@ -17,7 +17,7 @@ If any unchecked, STOP and ask user to provide missing items.
 Standard pages done. Add EIP-4337 support.
 
 ## Objective
-UserOp detail page with lifecycle trace and bundler tx link.
+UserOp detail page with lifecycle trace, bundler tx link, and search routing by userOpHash.
 
 ## Research Phase
 1. Search: "eip-4337 useroperation structure"
@@ -33,6 +33,7 @@ UserOp detail page with lifecycle trace and bundler tx link.
 - [ ] Create components/userop/BundlerTxLink.tsx
 - [ ] Create lib/userop.ts - query/parse UserOps
 - [ ] Link debugger with UserOp filter
+- [ ] Ensure search routes userOpHash -> /app/userop/:hash
 
 ## Files to Create
 - `packages/app/src/pages/app/userop/[hash].astro`

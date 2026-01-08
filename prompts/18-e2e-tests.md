@@ -53,6 +53,7 @@ Playwright tests for core flows with deterministic fixtures.
 - [ ] simulate -> result -> re-simulate
 - [ ] offline mode: load, disconnect, revisit
 - [ ] userop -> bundler tx -> debug
+- [ ] "Latest" label matches processedHead
 
 ## Verification
 - [ ] All tests pass on staging

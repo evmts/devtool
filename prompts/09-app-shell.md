@@ -15,7 +15,7 @@ Required before starting:
 All workers ready. Build Astro app shell with Cloudflare Workers SSR.
 
 ## Objective
-Astro SPA with Solid.js, routing, auth bootstrap, basic layout.
+Astro SPA with Solid.js, routing, auth bootstrap, basic layout, and PWA manifest scoped to `/app/` (SW scope `/`).
 
 ## Research Phase
 1. Search: "astro cloudflare workers adapter 2024"
@@ -33,7 +33,8 @@ Astro SPA with Solid.js, routing, auth bootstrap, basic layout.
 - [ ] Create components/TopBar.tsx
 - [ ] Create lib/auth.ts - token from bootstrap
 - [ ] Create wrangler.toml for app worker
-- [ ] Add manifest.json for PWA
+- [ ] Add manifest.json for PWA (scope + start_url `/app/`)
+- [ ] Register root service worker (`/sw.js`) for offline across site
 
 ## Files to Create
 - `packages/app/astro.config.mjs`

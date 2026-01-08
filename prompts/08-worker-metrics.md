@@ -15,13 +15,13 @@ Required before starting:
 Core workers done. Need analytics ingestion.
 
 ## Objective
-Create /m endpoint writing to Cloudflare Analytics Engine.
+Create /m endpoint writing to Cloudflare Analytics Engine with retention documented per env.
 
 ## Research Phase
 1. Search: "cloudflare analytics engine workers api"
 2. Search: "first party analytics adblock resistant"
 3. Review ARCHITECTURE.md section 10 for event schema
-4. Plan: Minimal event shape for MVP
+4. Plan: Minimal event shape for MVP + retention policy
 
 ## Tasks
 - [ ] Create src/index.ts - POST /m handler
