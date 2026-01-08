@@ -46,13 +46,28 @@ export default function AddressTxList(props: AddressTxListProps) {
     if (wei === 0n) return '0'
     const ethStr = formatUnits(wei, 18)
     // Parse without losing precision for large values
-    const [intPart, decPart = ''] = ethStr.split('.')
+    let [intPart, decPart = ''] = ethStr.split('.')
     if (intPart === '0' && (!decPart || decPart.slice(0, 4) === '0000')) {
       return '< 0.0001'
     }
-    // Truncate to 4 decimal places
-    const truncatedDec = decPart.slice(0, 4).padEnd(4, '0')
-    return `${intPart}.${truncatedDec}`
+    // Round to 4 decimal places (string-based to avoid precision loss)
+    const DECIMALS = 4
+    if (decPart.length > DECIMALS) {
+      const roundDigit = parseInt(decPart[DECIMALS], 10)
+      let truncated = decPart.slice(0, DECIMALS)
+      if (roundDigit >= 5) {
+        // Increment the decimal portion
+        let decNum = parseInt(truncated.padEnd(DECIMALS, '0'), 10) + 1
+        if (decNum >= 10000) {
+          // Carry into integer part
+          decNum = 0
+          intPart = (BigInt(intPart) + 1n).toString()
+        }
+        truncated = decNum.toString().padStart(DECIMALS, '0')
+      }
+      decPart = truncated
+    }
+    return `${intPart}.${decPart.padEnd(DECIMALS, '0')}`
   }
 
   function formatAge(date: Date): string {
