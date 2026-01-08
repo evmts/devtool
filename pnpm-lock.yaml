@@ -123,6 +123,9 @@ importers:
       typescript:
         specifier: 'catalog:'
         version: 5.9.3
+      vitest:
+        specifier: ^2.1.0
+        version: 2.1.9(@types/node@22.19.3)
       wrangler:
         specifier: 'catalog:'
         version: 3.114.16(@cloudflare/workers-types@4.20260108.0)

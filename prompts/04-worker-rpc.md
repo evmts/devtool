@@ -1,6 +1,7 @@
 # 04 Worker RPC Gateway
 
 ## Status
+
 - [x] Research & Planning
 - [x] Implementation
 - [x] Testing
@@ -8,18 +9,23 @@
 - [ ] Review & Amend Previous Prompts
 
 ## Pre-Flight Check
+
 Required before starting:
+
 - [x] `ALCHEMY_API_KEY` exists in .dev.vars or environment
 
 If any unchecked, STOP and ask user to provide missing items.
 
 ## Context
+
 Infra ready. Implement JSON-RPC gateway to Alchemy with caching.
 
 ## Objective
+
 Create /rpc/:chainId worker with method allowlist, epoch-based caching, scoped auth (short-lived tokens), and rate limiting.
 
 ## Research Phase
+
 1. Search: "cloudflare workers fetch api caching"
 2. Search: "ethereum json-rpc batch requests"
 3. Fetch: tevm.sh/llms.txt for RPC method patterns
@@ -27,6 +33,7 @@ Create /rpc/:chainId worker with method allowlist, epoch-based caching, scoped a
 5. Plan: Rate limit via CF Rate Limiting or custom
 
 ## Tasks
+
 - [x] Create src/index.ts - main worker entry
 - [x] Create src/allowlist.ts - method allowlist
 - [x] Create src/cache.ts - epoch-based cache logic
@@ -37,6 +44,7 @@ Create /rpc/:chainId worker with method allowlist, epoch-based caching, scoped a
 - [x] Add unit tests for allowlist/cache key
 
 ## Files to Create
+
 - `packages/worker-rpc/src/index.ts`
 - `packages/worker-rpc/src/allowlist.ts`
 - `packages/worker-rpc/src/cache.ts`
@@ -47,6 +55,7 @@ Create /rpc/:chainId worker with method allowlist, epoch-based caching, scoped a
 - `packages/worker-rpc/src/__tests__/allowlist.test.ts`
 
 ## Test Cases
+
 - [x] Allowed methods pass through
 - [x] Blocked methods return 403
 - [x] Cache hit returns cached response
@@ -56,11 +65,13 @@ Create /rpc/:chainId worker with method allowlist, epoch-based caching, scoped a
 - [ ] Token refresh path works (single retry on 401)
 
 ## Verification
+
 - [ ] `wrangler dev` starts locally
 - [ ] eth_getBalance returns correct data
 - [ ] eth_sendRawTransaction blocked
 - [ ] X-Cache header shows HIT/MISS
 
 ## Dependencies
+
 - Requires: 03-infra-terraform
 - Blocks: 09-app-shell, 13-app-tevm-worker
