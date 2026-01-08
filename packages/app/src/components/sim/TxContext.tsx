@@ -122,37 +122,38 @@ export default function TxContext(props: TxContextProps) {
 	}
 
 	return (
-		<div class="tx-context">
+		<div class="d-flex" style={{'flex-direction': 'column', 'gap': '16px'}}>
 			<div class="form-field">
-				<label class="label">From Address</label>
+				<label class="form-label">From Address</label>
 				<input
 					type="text"
 					value={fromInput()}
 					onInput={(e) => handleFromChange(e.target.value)}
 					placeholder="0x... (caller address)"
-					class="text-input"
+					class="form-input"
 					spellcheck={false}
 				/>
 				<Show when={fromError()}>
-					<span class="error-hint">{fromError()}</span>
+					<span class="form-error-hint">{fromError()}</span>
 				</Show>
-				<span class="hint">Leave empty to use zero address</span>
+				<span class="form-hint">Leave empty to use zero address</span>
 			</div>
 
 			<div class="form-field">
-				<label class="label">Value</label>
-				<div class="value-row">
+				<label class="form-label">Value</label>
+				<div class="value-input-group">
 					<input
 						type="text"
 						value={valueInput()}
 						onInput={(e) => handleValueChange(e.target.value)}
 						placeholder={valueUnit() === "eth" ? "0.0" : "0"}
-						class="text-input value-input"
+						class="form-input"
 						spellcheck={false}
 					/>
-					<div class="unit-toggle">
+					<div class="value-input-toggle">
 						<button
 							type="button"
+							class="btn"
 							classList={{ active: valueUnit() === "eth" }}
 							onClick={() => handleUnitChange("eth")}
 						>
@@ -160,6 +161,7 @@ export default function TxContext(props: TxContextProps) {
 						</button>
 						<button
 							type="button"
+							class="btn"
 							classList={{ active: valueUnit() === "wei" }}
 							onClick={() => handleUnitChange("wei")}
 						>
@@ -168,97 +170,25 @@ export default function TxContext(props: TxContextProps) {
 					</div>
 				</div>
 				<Show when={valueError()}>
-					<span class="error-hint">{valueError()}</span>
+					<span class="form-error-hint">{valueError()}</span>
 				</Show>
 			</div>
 
 			<div class="form-field">
-				<label class="label">Gas Limit (optional)</label>
+				<label class="form-label">Gas Limit (optional)</label>
 				<input
 					type="text"
 					value={gasInput()}
 					onInput={(e) => handleGasChange(e.target.value)}
 					placeholder="Auto-estimate"
-					class="text-input"
+					class="form-input"
 					spellcheck={false}
 				/>
 				<Show when={gasError()}>
-					<span class="error-hint">{gasError()}</span>
+					<span class="form-error-hint">{gasError()}</span>
 				</Show>
-				<span class="hint">Leave empty for automatic gas estimation</span>
+				<span class="form-hint">Leave empty for automatic gas estimation</span>
 			</div>
-
-			<style>{`
-				.tx-context {
-					display: flex;
-					flex-direction: column;
-					gap: 16px;
-				}
-				.form-field {
-					display: flex;
-					flex-direction: column;
-					gap: 6px;
-				}
-				.label {
-					font-size: 13px;
-					font-weight: 500;
-					color: var(--color-text-muted);
-				}
-				.text-input {
-					padding: 10px 12px;
-					background: var(--color-bg-panel);
-					border: 1px solid var(--color-border);
-					border-radius: 6px;
-					color: var(--color-text);
-					font-family: var(--font-mono);
-					font-size: 14px;
-				}
-				.text-input:focus {
-					outline: none;
-					border-color: var(--color-primary);
-				}
-				.text-input::placeholder {
-					color: var(--color-text-muted);
-					opacity: 0.6;
-				}
-				.value-row {
-					display: flex;
-					gap: 8px;
-				}
-				.value-input {
-					flex: 1;
-				}
-				.unit-toggle {
-					display: flex;
-					border: 1px solid var(--color-border);
-					border-radius: 6px;
-					overflow: hidden;
-				}
-				.unit-toggle button {
-					padding: 8px 12px;
-					background: var(--color-bg-panel);
-					border: none;
-					color: var(--color-text-muted);
-					font-size: 13px;
-					cursor: pointer;
-				}
-				.unit-toggle button.active {
-					background: var(--color-primary);
-					color: white;
-				}
-				.unit-toggle button:first-child {
-					border-right: 1px solid var(--color-border);
-				}
-				.hint {
-					font-size: 12px;
-					color: var(--color-text-muted);
-					opacity: 0.7;
-				}
-				.error-hint {
-					font-size: 12px;
-					color: var(--color-error);
-				}
-			`}</style>
 		</div>
 	);
 }
