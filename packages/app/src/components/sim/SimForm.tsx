@@ -7,7 +7,6 @@ import StateOverrides from "./StateOverrides";
 import {
 	generateSimId,
 	saveSim,
-	toSimulationRequest,
 	type SimInput,
 	type SimId,
 } from "../../lib/sim-store";
@@ -20,7 +19,6 @@ export default function SimForm(props: SimFormProps) {
 	// Form state
 	const [contractAddress, setContractAddress] = createSignal<Address | undefined>();
 	const [abi, setAbi] = createSignal<Abi | undefined>();
-	const [contractName, setContractName] = createSignal<string | undefined>();
 	const [calldata, setCalldata] = createSignal<Hex | undefined>();
 	const [functionName, setFunctionName] = createSignal<string | undefined>();
 	const [functionArgs, setFunctionArgs] = createSignal<unknown[] | undefined>();
@@ -33,9 +31,8 @@ export default function SimForm(props: SimFormProps) {
 	const [submitting, setSubmitting] = createSignal(false);
 	const [error, setError] = createSignal<string | undefined>();
 
-	function handleAbiLoaded(loadedAbi: Abi | undefined, name?: string) {
+	function handleAbiLoaded(loadedAbi: Abi | undefined, _name?: string) {
 		setAbi(loadedAbi);
-		setContractName(name);
 		// Clear calldata when ABI changes
 		setCalldata(undefined);
 		setFunctionName(undefined);
@@ -101,7 +98,6 @@ export default function SimForm(props: SimFormProps) {
 	function handleReset() {
 		setContractAddress(undefined);
 		setAbi(undefined);
-		setContractName(undefined);
 		setCalldata(undefined);
 		setFunctionName(undefined);
 		setFunctionArgs(undefined);

@@ -4,11 +4,13 @@ import BlockSummary from "../../../components/BlockSummary";
 import TxsTable from "../../../components/TxsTable";
 
 const { number } = Astro.params;
-const blockNumber = parseInt(number || "0", 10);
 
-if (isNaN(blockNumber) || blockNumber < 0) {
+// Validate block number is purely numeric
+if (!number || !/^\d+$/.test(number)) {
 	return Astro.redirect("/app/blocks");
 }
+
+const blockNumber = parseInt(number, 10);
 ---
 
 <AppLayout title={`Block #${blockNumber.toLocaleString()} | Base Explorer`}>
