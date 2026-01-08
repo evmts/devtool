@@ -4,8 +4,8 @@
 	"private": true,
 	"type": "module",
 	"scripts": {
-		"dev": "pnpm -r --parallel dev",
-		"build": "pnpm -r build",
+		"dev": "pnpm -r --if-present --parallel dev",
+		"build": "pnpm -r --if-present build",
 		"typecheck": "tsc -b",
 		"lint": "biome check .",
 		"lint:fix": "biome check --write .",
