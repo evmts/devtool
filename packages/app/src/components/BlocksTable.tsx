@@ -64,16 +64,16 @@ export default function BlocksTable(props: Props) {
   })
 
   return (
-    <div class="blocks-table">
+    <div class="table-wrapper">
       <Show when={props.showViewAll}>
-        <div class="table-header">
-          <span class="table-title">Latest Blocks</span>
-          <a href="/app/blocks" class="view-all">View all</a>
+        <div class="d-flex align-items-center justify-content-between" style={{ padding: '16px', 'border-bottom': '1px solid var(--color-border)'}}>
+          <span class="font-sans" style={{'font-weight': '600'}}>Latest Blocks</span>
+          <a href="/app/blocks" class="link">View all</a>
         </div>
       </Show>
 
       <div class="table-container">
-        <table>
+        <table class="table">
           <thead>
             <tr>
               <th>Block</th>
@@ -85,28 +85,28 @@ export default function BlocksTable(props: Props) {
           <tbody>
             <Show when={loading()}>
               <tr>
-                <td colspan="4" class="loading">Loading...</td>
+                <td colspan="4" class="text-center text-muted">Loading...</td>
               </tr>
             </Show>
 
             <Show when={error()}>
               <tr>
-                <td colspan="4" class="error">{error()}</td>
+                <td colspan="4" class="text-center color-error">{error()}</td>
               </tr>
             </Show>
 
-            <Show when={!loading() && !error()}>
+            <Show when={!loading() && !error() && blocks().length > 0}>
               <For each={blocks()}>
                 {(block) => (
                   <tr>
                     <td>
-                      <a href={`/app/block/${block.number}`} class="block-link">
+                      <a href={`/app/block/${block.number}`} class="link">
                         {block.number.toLocaleString()}
                       </a>
                     </td>
-                    <td class="age">{formatAge(block.timestamp)}</td>
-                    <td class="txs">{block.txCount}</td>
-                    <td class="gas">{formatGasPercent(block.gasUsed, block.gasLimit)}</td>
+                    <td class="text-muted">{formatAge(block.timestamp)}</td>
+                    <td class="text-muted">{block.txCount}</td>
+                    <td class="text-muted">{formatGasPercent(block.gasUsed, block.gasLimit)}</td>
                   </tr>
                 )}
               </For>
@@ -114,70 +114,12 @@ export default function BlocksTable(props: Props) {
 
             <Show when={!loading() && !error() && blocks().length === 0}>
               <tr>
-                <td colspan="4" class="empty">No blocks yet</td>
+                <td colspan="4" class="text-center text-muted">No blocks yet</td>
               </tr>
             </Show>
           </tbody>
         </table>
       </div>
-
-      <style>{`
-        .blocks-table {
-          width: 100%;
-        }
-        .table-header {
-          display: flex;
-          justify-content: space-between;
-          align-items: center;
-          padding: 16px;
-          border-bottom: 1px solid var(--color-border);
-        }
-        .table-title {
-          font-size: 14px;
-          font-weight: 600;
-        }
-        .view-all {
-          font-size: 13px;
-          color: var(--color-primary);
-        }
-        .table-container {
-          overflow-x: auto;
-        }
-        table {
-          width: 100%;
-          border-collapse: collapse;
-          font-size: 13px;
-        }
-        th, td {
-          padding: 10px 16px;
-          text-align: left;
-          border-bottom: 1px solid var(--color-border);
-        }
-        th {
-          background: var(--color-bg-panel);
-          color: var(--color-text-muted);
-          font-weight: 500;
-          font-size: 12px;
-          text-transform: uppercase;
-        }
-        td {
-          font-family: var(--font-mono);
-        }
-        .block-link {
-          color: var(--color-primary);
-        }
-        .age, .txs, .gas {
-          color: var(--color-text-muted);
-        }
-        .loading, .error, .empty {
-          text-align: center;
-          color: var(--color-text-muted);
-          font-family: var(--font-sans);
-        }
-        .error {
-          color: var(--color-error);
-        }
-      `}</style>
     </div>
   )
 }
