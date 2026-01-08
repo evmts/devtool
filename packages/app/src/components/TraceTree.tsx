@@ -14,12 +14,19 @@ export interface TraceCall {
 	revertReason?: string;
 	children: TraceCall[];
 	depth: number;
+	id?: string; // Stable identifier for selection
+}
+
+// Generate a stable ID for a call based on its path in the tree
+export function getCallId(call: TraceCall, parentPath = ""): string {
+	if (call.id) return call.id;
+	return `${parentPath}/${call.depth}-${call.type}-${call.to}-${call.function || "unknown"}`;
 }
 
 interface TraceTreeProps {
 	calls: TraceCall[];
 	onSelectCall?: (call: TraceCall) => void;
-	selectedCall?: TraceCall | null;
+	selectedCallId?: string | null;
 	showGas?: boolean;
 }
 
@@ -74,9 +81,12 @@ function formatGas(gas: number | undefined): string {
 function TraceNode(props: {
 	call: TraceCall;
 	onSelect?: (call: TraceCall) => void;
-	selected?: boolean;
+	selectedCallId?: string | null;
 	showGas?: boolean;
+	parentPath?: string;
 }) {
+	const callId = () => getCallId(props.call, props.parentPath || "");
+	const isSelected = () => props.selectedCallId === callId();
 	const [expanded, setExpanded] = createSignal(true);
 	const hasChildren = () => props.call.children.length > 0;
 	const hasError = () => !!props.call.error || !!props.call.revertReason;
@@ -86,7 +96,7 @@ function TraceNode(props: {
 			<div
 				class="trace-row"
 				classList={{
-					selected: props.selected,
+					selected: isSelected(),
 					"has-error": hasError(),
 				}}
 				style={{
@@ -96,7 +106,7 @@ function TraceNode(props: {
 					padding: "6px 8px",
 					"padding-left": `${props.call.depth * 20 + 8}px`,
 					cursor: "pointer",
-					background: props.selected ? "var(--color-bg-panel)" : "transparent",
+					background: isSelected() ? "var(--color-bg-panel)" : "transparent",
 					"border-left": hasError() ? "2px solid var(--color-error)" : "2px solid transparent",
 				}}
 				onClick={() => props.onSelect?.(props.call)}
@@ -202,8 +212,9 @@ function TraceNode(props: {
 							<TraceNode
 								call={child}
 								onSelect={props.onSelect}
-								selected={false}
+								selectedCallId={props.selectedCallId}
 								showGas={props.showGas}
+								parentPath={callId()}
 							/>
 						)}
 					</For>
@@ -228,7 +239,7 @@ export default function TraceTree(props: TraceTreeProps) {
 					<TraceNode
 						call={call}
 						onSelect={props.onSelectCall}
-						selected={props.selectedCall === call}
+						selectedCallId={props.selectedCallId}
 						showGas={props.showGas}
 					/>
 				)}

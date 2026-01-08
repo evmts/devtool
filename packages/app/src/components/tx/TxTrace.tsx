@@ -1,10 +1,11 @@
 import { createSignal, Show } from "solid-js";
-import TraceTree, { type TraceCall } from "../TraceTree";
+import TraceTree, { type TraceCall, getCallId } from "../TraceTree";
 
 interface TxTraceProps {
 	calls: TraceCall[];
 	onSelectCall?: (call: TraceCall) => void;
-	selectedCall?: TraceCall | null;
+	selectedCallId?: string | null;
+	selectedCall?: TraceCall | null; // For displaying details panel
 }
 
 export default function TxTrace(props: TxTraceProps) {
@@ -209,7 +210,7 @@ export default function TxTrace(props: TxTraceProps) {
 				<TraceTree
 					calls={filteredCalls()}
 					onSelectCall={props.onSelectCall}
-					selectedCall={props.selectedCall}
+					selectedCallId={props.selectedCallId}
 					showGas={showGas()}
 				/>
 			</div>
