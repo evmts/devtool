@@ -203,6 +203,9 @@ export async function pruneOldSims(keepCount = 50): Promise<number> {
 const BIGINT_MARKER = "__devtool_bigint__";
 type SerializedBigInt = { [BIGINT_MARKER]: string; __type: "bigint" };
 
+// Legacy marker for backward compatibility (never deployed, but safe to support)
+type LegacySerializedBigInt = { __bigint: string };
+
 function isSerializedBigInt(val: unknown): val is SerializedBigInt {
 	return (
 		val !== null &&
@@ -211,6 +214,16 @@ function isSerializedBigInt(val: unknown): val is SerializedBigInt {
 		"__type" in val &&
 		(val as SerializedBigInt).__type === "bigint" &&
 		typeof (val as SerializedBigInt)[BIGINT_MARKER] === "string"
+	);
+}
+
+function isLegacySerializedBigInt(val: unknown): val is LegacySerializedBigInt {
+	return (
+		val !== null &&
+		typeof val === "object" &&
+		"__bigint" in val &&
+		Object.keys(val).length === 1 &&
+		typeof (val as LegacySerializedBigInt).__bigint === "string"
 	);
 }
 
@@ -234,6 +247,10 @@ function serializeValue(val: unknown): unknown {
 function deserializeValue(val: unknown): unknown {
 	if (isSerializedBigInt(val)) {
 		return BigInt(val[BIGINT_MARKER]);
+	}
+	// Support legacy format for backward compatibility
+	if (isLegacySerializedBigInt(val)) {
+		return BigInt(val.__bigint);
 	}
 	if (Array.isArray(val)) {
 		return val.map(deserializeValue);
