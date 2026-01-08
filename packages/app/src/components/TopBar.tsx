@@ -1,22 +1,12 @@
 import { createSignal, onMount, onCleanup } from "solid-js";
+import "./TopBar.css";
 
 type ConnectionStatus = "online" | "offline" | "syncing";
 
 function StatusDot(props: { status: ConnectionStatus }) {
-	const colors: Record<ConnectionStatus, string> = {
-		online: "var(--color-success)",
-		offline: "var(--color-error)",
-		syncing: "var(--color-warning)",
-	};
 	return (
 		<span
-			style={{
-				width: "8px",
-				height: "8px",
-				"border-radius": "50%",
-				background: colors[props.status],
-				display: "inline-block",
-			}}
+			class={`status-dot ${props.status}`}
 			aria-hidden="true"
 		/>
 	);
@@ -68,52 +58,34 @@ export default function TopBar() {
 	};
 
 	return (
-		<header
-			style={{
-				height: "var(--topbar-height)",
-				background: "var(--color-bg-elevated)",
-				"border-bottom": "1px solid var(--color-border)",
-				display: "flex",
-				"align-items": "center",
-				padding: "0 16px",
-				gap: "16px",
-			}}
-		>
-			<form
-				onSubmit={handleSearch}
-				style={{
-					flex: 1,
-					"max-width": "600px",
-				}}
-			>
+		<header class="top-bar">
+			<form onSubmit={handleSearch} class="search-form">
+				<div class="search-icon">
+					<svg
+						width="16"
+						height="16"
+						viewBox="0 0 24 24"
+						fill="none"
+						stroke="currentColor"
+						stroke-width="2"
+						stroke-linecap="round"
+						stroke-linejoin="round"
+					>
+						<circle cx="11" cy="11" r="8" />
+						<line x1="21" y1="21" x2="16.65" y2="16.65" />
+					</svg>
+				</div>
 				<input
 					type="text"
 					placeholder="Search tx hash, address, or block..."
 					value={query()}
 					onInput={(e) => setQuery(e.currentTarget.value)}
-					style={{
-						width: "100%",
-						padding: "8px 12px",
-						background: "var(--color-bg-panel)",
-						border: "1px solid var(--color-border)",
-						"border-radius": "6px",
-						color: "var(--color-text)",
-						"font-size": "14px",
-						outline: "none",
-					}}
+					class="search-input"
 					aria-label="Search transactions, addresses, or blocks"
 				/>
 			</form>
 
-			<div
-				style={{
-					display: "flex",
-					"align-items": "center",
-					gap: "8px",
-					color: "var(--color-text-muted)",
-					"font-size": "13px",
-				}}
-			>
+			<div class="status-indicator">
 				<StatusDot status={status()} />
 				<span>
 					{status() === "online"
@@ -124,20 +96,7 @@ export default function TopBar() {
 				</span>
 			</div>
 
-			<button
-				type="button"
-				aria-label="Settings"
-				style={{
-					background: "transparent",
-					border: "none",
-					color: "var(--color-text-muted)",
-					cursor: "pointer",
-					padding: "8px",
-					display: "flex",
-					"align-items": "center",
-					"justify-content": "center",
-				}}
-			>
+			<button type="button" aria-label="Settings" class="icon-button">
 				<svg
 					width="20"
 					height="20"
