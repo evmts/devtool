@@ -97,12 +97,20 @@ interface ApiResponse<T> {
   error?: string
 }
 
+/** Get base URL for API requests (browser-only) */
+function getBaseUrl(): string {
+  if (typeof window === 'undefined') {
+    throw new Error('API fetch is browser-only')
+  }
+  return window.location.origin
+}
+
 /** Fetch wrapper with error handling */
 async function apiFetch<T>(
   endpoint: string,
   params?: Record<string, string | number>
 ): Promise<ApiResponse<T>> {
-  const url = new URL(endpoint, window.location.origin)
+  const url = new URL(endpoint, getBaseUrl())
   if (params) {
     for (const [key, value] of Object.entries(params)) {
       url.searchParams.set(key, String(value))
@@ -212,12 +220,32 @@ export function formatGasPercent(used: bigint, limit: bigint): string {
   return `${percent}%`
 }
 
-/** Format wei value as ETH */
+/** Format wei value as ETH using bigint math for precision */
 export function formatEth(wei: bigint, decimals = 4): string {
-  const eth = Number(wei) / 1e18
-  if (eth === 0) return '0'
-  if (eth < 0.0001) return '<0.0001'
-  return eth.toFixed(decimals)
+  if (wei === 0n) return '0'
+
+  const WEI_PER_ETH = 1000000000000000000n // 1e18
+  const whole = wei / WEI_PER_ETH
+  const remainder = wei % WEI_PER_ETH
+
+  if (remainder === 0n) {
+    return whole.toString()
+  }
+
+  // Scale remainder to get decimal places
+  const scale = 10n ** BigInt(decimals)
+  const fractional = (remainder * scale) / WEI_PER_ETH
+
+  if (fractional === 0n) {
+    if (whole === 0n) return `<0.${'0'.repeat(decimals - 1)}1`
+    return whole.toString()
+  }
+
+  const fracStr = fractional.toString().padStart(decimals, '0')
+  // Trim trailing zeros
+  const trimmed = fracStr.replace(/0+$/, '')
+
+  return `${whole}.${trimmed}`
 }
 
 /** Shorten hash for display */
