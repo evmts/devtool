@@ -4,3 +4,13 @@ compatibility_date = "2024-12-30"
 
 [observability]
 enabled = true
+
+# Durable Object binding for BlockFeedDO
+[[durable_objects.bindings]]
+name = "BLOCK_FEED"
+class_name = "BlockFeedDO"
+
+# DO migrations (required for new classes)
+[[migrations]]
+tag = "v1"
+new_classes = ["BlockFeedDO"]
