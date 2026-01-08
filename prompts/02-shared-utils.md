@@ -1,11 +1,11 @@
 # 02 Shared Utils
 
 ## Status
-- [ ] Research & Planning
-- [ ] Implementation
-- [ ] Testing
-- [ ] Verification
-- [ ] Review & Amend Previous Prompts
+- [x] Research & Planning
+- [x] Implementation
+- [x] Testing
+- [x] Verification
+- [x] Review & Amend Previous Prompts
 
 ## Pre-Flight Check
 Required before starting:
@@ -24,14 +24,14 @@ Implement cache key generation (epoch-based), token mint/verify with TTL, and te
 4. Plan: HMAC vs JWT (HMAC simpler, sufficient for MVP)
 
 ## Tasks
-- [ ] Create utils/cache-keys.ts - deterministic key generation
-- [ ] Create utils/auth.ts - token mint/verify with HMAC + expiry helpers
-- [ ] Create utils/indexsupply.ts - templated query builders for blocks/txs/logs/userops
-- [ ] Create utils/hex.ts - hex encoding/decoding helpers
-- [ ] Create utils/address.ts - address validation, checksum
-- [ ] Add unit tests for each util
+- [x] Create utils/cache-keys.ts - deterministic key generation
+- [x] Create utils/auth.ts - token mint/verify with HMAC + expiry helpers
+- [x] Create utils/indexsupply.ts - templated query builders for blocks/txs/logs/userops
+- [x] Create utils/hex.ts - hex encoding/decoding helpers
+- [x] Create utils/address.ts - address validation, checksum
+- [x] Add unit tests for each util
 
-## Files to Create
+## Files Created
 - `packages/shared/src/utils/cache-keys.ts`
 - `packages/shared/src/utils/auth.ts`
 - `packages/shared/src/utils/indexsupply.ts`
@@ -42,17 +42,19 @@ Implement cache key generation (epoch-based), token mint/verify with TTL, and te
 - `packages/shared/src/__tests__/auth.test.ts`
 
 ## Test Cases
-- [ ] Cache key is deterministic for same inputs
-- [ ] Cache key changes when epoch changes
-- [ ] Token roundtrips: mint -> verify -> same payload
-- [ ] Expired token fails verification
-- [ ] IndexSupply queries are templated and escape params properly
-- [ ] Address checksum is correct
+- [x] Cache key is deterministic for same inputs
+- [x] Cache key changes when epoch changes
+- [x] Token roundtrips: mint -> verify -> same payload
+- [x] Expired token fails verification
+- [x] IndexSupply queries are templated and escape params properly
+- [x] Address checksum is correct
 
 ## Verification
-- [ ] `pnpm test` passes in shared package
-- [ ] Utils importable from other packages
+- [x] `pnpm test` passes in shared package
+- [x] Utils importable from other packages
 
 ## Dependencies
 - Requires: 01-shared-types
 - Blocks: 03-infra-terraform, all workers
+
+## Completed: 2026-01-08
