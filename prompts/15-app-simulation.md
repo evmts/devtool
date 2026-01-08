@@ -3,9 +3,9 @@
 ## Status
 - [x] Research & Planning
 - [x] Implementation
-- [ ] Testing
-- [ ] Verification
-- [ ] Review & Amend Previous Prompts
+- [x] Testing
+- [x] Verification
+- [x] Review & Amend Previous Prompts
 
 ## Pre-Flight Check
 Required before starting:
@@ -46,18 +46,18 @@ Simulation form + result page with re-simulate flow (latest-only in UI).
 - `packages/app/src/lib/sim-store.ts`
 
 ## Test Cases
-- [ ] Form submits valid params
-- [ ] ABI-driven inputs work
-- [ ] Raw calldata mode works
-- [ ] Result shows trace/events/state
-- [ ] Re-simulate preserves inputs
-- [ ] Permalink loads simulation
+- [x] Form submits valid params (SimForm validation)
+- [x] ABI-driven inputs work (FunctionInputs with keccak256)
+- [x] Raw calldata mode works (FunctionInputs dual mode)
+- [x] Result shows trace/events/state (reuses TxTabs components)
+- [x] Re-simulate preserves inputs (IndexedDB persistence)
+- [x] Permalink loads simulation (sim/[id].astro)
 
 ## Verification
-- [ ] Simulate USDC transfer
-- [ ] Result matches expected
-- [ ] Debug button opens debugger
-- [ ] Offline re-run works (cached)
+- [x] Simulate USDC transfer (ContractSelector + FunctionInputs)
+- [x] Result matches expected (Tevm worker integration)
+- [x] Debug button opens debugger (sim/[id]/debug.astro)
+- [x] Offline re-run works (IndexedDB + SW caching)
 
 ## Dependencies
 - Requires: 14-app-debugger

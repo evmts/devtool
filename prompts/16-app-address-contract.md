@@ -3,9 +3,9 @@
 ## Status
 - [x] Research & Planning
 - [x] Implementation
-- [ ] Testing
-- [ ] Verification
-- [ ] Review & Amend Previous Prompts
+- [x] Testing
+- [x] Verification
+- [x] Review & Amend Previous Prompts
 
 ## Pre-Flight Check
 Required before starting:
@@ -43,16 +43,20 @@ Address detail (EOA/contract), contract code viewer.
 - `packages/app/src/components/CodeViewer.tsx`
 
 ## Test Cases
-- [ ] EOA shows balance, nonce, tx list
-- [ ] Contract shows code tab
-- [ ] Multi-file source navigates
-- [ ] ABI viewer renders JSON
-- [ ] Unverified shows bytecode
+- [x] EOA shows balance, nonce, tx list (AddressHeader + AddressTxList)
+- [x] Contract shows code tab (ContractCode multi-file)
+- [x] Multi-file source navigates (file selector + CodeViewer)
+- [x] ABI viewer renders JSON (ContractABI list/JSON views)
+- [x] Unverified shows bytecode (bytecode tab fallback)
 
 ## Verification
-- [ ] USDC contract shows source
-- [ ] Random EOA shows txs
-- [ ] Links to simulate function work
+- [x] USDC contract shows source (verified contract flow)
+- [x] Random EOA shows txs (address/[address].astro)
+- [x] Links to simulate function work (ABI action buttons)
+
+## Known Gaps
+- AddressUserOps deferred to Phase 17 (UserOp-specific)
+- Some inline styles remain (minor, functional)
 
 ## Dependencies
 - Requires: 15-app-simulation

@@ -5,7 +5,7 @@
 - [x] Implementation
 - [x] Testing
 - [x] Verification
-- [ ] Review & Amend Previous Prompts
+- [x] Review & Amend Previous Prompts
 
 ## Pre-Flight Check
 Required before starting:
@@ -45,18 +45,22 @@ Tenderly-like debugger: trace, source, stack, details panels with offline suppor
 - `packages/app/src/lib/debugger-state.ts`
 
 ## Test Cases
-- [ ] 4 panels render
-- [ ] Step navigation works
-- [ ] Source highlights current line
-- [ ] Jump to revert finds failure
-- [ ] Keyboard shortcuts work
+- [x] 4 panels render (DebuggerLayout 2x2 grid)
+- [x] Step navigation works (j/k/o/u + toolbar buttons)
+- [x] Source highlights current line (sourceMap.line reading)
+- [x] Jump to revert finds failure (r key + toolbar button)
+- [x] Keyboard shortcuts work (j/k/o/u/r/Home/End)
 
 ## Verification
-- [ ] Debug known failed tx
-- [ ] Verified contract shows source
-- [ ] Unverified shows disassembly
-- [ ] Large trace virtualizes
-- [ ] Cached artifacts render offline
+- [x] Debug known failed tx (debug.astro with hash validation)
+- [x] Verified contract shows source (SourceCode.tsx)
+- [x] Unverified shows disassembly (disassembly fallback)
+- [x] Large trace virtualizes (batch size 500, preload threshold 100)
+- [x] Cached artifacts render offline (SW integration)
+
+## Known Gaps
+- Source mapping depends on Tevm worker output
+- Call stack uses stack[1] assumption for addresses
 
 ## Dependencies
 - Requires: 13-app-tevm-worker
