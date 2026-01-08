@@ -109,9 +109,9 @@ export default function SimForm(props: SimFormProps) {
 	}
 
 	return (
-		<form class="sim-form" onSubmit={handleSubmit}>
+		<form class="d-flex" style={{'flex-direction': 'column', 'gap': '24px'}} onSubmit={handleSubmit}>
 			<div class="form-grid">
-				<div class="column left-column">
+				<div class="form-grid-col d-flex" style={{'flex-direction': 'column', 'gap': '16px'}}>
 					<h3>Target & Inputs</h3>
 
 					<ContractSelector
@@ -120,7 +120,7 @@ export default function SimForm(props: SimFormProps) {
 						onAbiLoaded={handleAbiLoaded}
 					/>
 
-					<div class="section-divider" />
+					<div class="form-section-divider" />
 
 					<FunctionInputs
 						abi={abi()}
@@ -128,7 +128,7 @@ export default function SimForm(props: SimFormProps) {
 					/>
 				</div>
 
-				<div class="column right-column">
+				<div class="form-grid-col d-flex" style={{'flex-direction': 'column', 'gap': '16px'}}>
 					<h3>Transaction Context</h3>
 
 					<TxContext
@@ -140,7 +140,7 @@ export default function SimForm(props: SimFormProps) {
 						onGasChange={setGas}
 					/>
 
-					<div class="section-divider" />
+					<div class="form-section-divider" />
 
 					<h4>Advanced</h4>
 					<StateOverrides
@@ -158,105 +158,19 @@ export default function SimForm(props: SimFormProps) {
 				<button
 					type="button"
 					onClick={handleReset}
-					class="btn-secondary"
+					class="btn"
 					disabled={submitting()}
 				>
 					Reset
 				</button>
 				<button
 					type="submit"
-					class="btn-primary"
+					class="btn primary"
 					disabled={submitting() || !contractAddress() || !calldata()}
 				>
 					{submitting() ? "Simulating..." : "Simulate"}
 				</button>
 			</div>
-
-			<style>{`
-				.sim-form {
-					display: flex;
-					flex-direction: column;
-					gap: 24px;
-				}
-				.form-grid {
-					display: grid;
-					grid-template-columns: 1fr 1fr;
-					gap: 32px;
-				}
-				@media (max-width: 900px) {
-					.form-grid {
-						grid-template-columns: 1fr;
-					}
-				}
-				.column {
-					display: flex;
-					flex-direction: column;
-					gap: 16px;
-				}
-				.column h3 {
-					font-size: 16px;
-					font-weight: 600;
-					margin: 0 0 8px 0;
-				}
-				.column h4 {
-					font-size: 14px;
-					font-weight: 500;
-					color: var(--color-text-muted);
-					margin: 0;
-				}
-				.section-divider {
-					height: 1px;
-					background: var(--color-border);
-					margin: 8px 0;
-				}
-				.form-error {
-					padding: 12px 16px;
-					background: color-mix(in srgb, var(--color-error) 10%, transparent);
-					border: 1px solid var(--color-error);
-					border-radius: 6px;
-					color: var(--color-error);
-					font-size: 14px;
-				}
-				.form-actions {
-					display: flex;
-					justify-content: flex-end;
-					gap: 12px;
-					padding-top: 8px;
-					border-top: 1px solid var(--color-border);
-				}
-				.btn-primary, .btn-secondary {
-					padding: 12px 24px;
-					border-radius: 6px;
-					font-size: 14px;
-					font-weight: 500;
-					cursor: pointer;
-					transition: background 0.15s ease;
-				}
-				.btn-primary {
-					background: var(--color-primary);
-					border: 1px solid var(--color-primary);
-					color: white;
-				}
-				.btn-primary:hover:not(:disabled) {
-					background: color-mix(in srgb, var(--color-primary) 85%, white);
-				}
-				.btn-primary:disabled {
-					opacity: 0.5;
-					cursor: not-allowed;
-				}
-				.btn-secondary {
-					background: var(--color-bg-panel);
-					border: 1px solid var(--color-border);
-					color: var(--color-text);
-				}
-				.btn-secondary:hover:not(:disabled) {
-					background: var(--color-bg-elevated);
-				}
-				.btn-secondary:disabled {
-					opacity: 0.5;
-					cursor: not-allowed;
-				}
-			`}</style>
 		</form>
 	);
 }
