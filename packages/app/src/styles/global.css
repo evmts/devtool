@@ -214,3 +214,103 @@
   background: var(--color-bg-panel);
   color: var(--color-text);
 }
+
+/* Code Viewer */
+.code-viewer {
+  display: flex;
+  flex-direction: column;
+  background: var(--color-bg);
+  border: 1px solid var(--color-border);
+  border-radius: var(--border-radius);
+  overflow: hidden;
+  font-size: 13px;
+}
+
+.code-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 8px 12px;
+  background: var(--color-bg-panel);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.code-header .file-name {
+  font-size: 12px;
+  font-family: var(--font-mono);
+  color: var(--color-text-muted);
+}
+
+.code-header .copy-btn {
+  padding: 4px 12px;
+  background: transparent;
+  border: 1px solid var(--color-border);
+  border-radius: 4px;
+  font-size: 11px;
+  color: var(--color-text-muted);
+  cursor: pointer;
+}
+
+.code-header .copy-btn:hover {
+  border-color: var(--color-text);
+  color: var(--color-text);
+}
+
+.code-content {
+  display: flex;
+  flex: 1;
+  overflow: auto;
+  line-height: 1.6;
+}
+
+.line-numbers {
+  display: flex;
+  flex-direction: column;
+  padding: 12px 0;
+  background: var(--color-bg-elevated);
+  border-right: 1px solid var(--color-border);
+  user-select: none;
+  text-align: right;
+}
+
+.line-number {
+  padding: 0 12px;
+  font-family: var(--font-mono);
+  color: var(--color-text-muted);
+  min-width: 48px;
+}
+
+.line-number.highlight {
+  background: rgba(59, 130, 246, 0.2);
+  color: var(--color-text);
+}
+
+.code-pre {
+  flex: 1;
+  margin: 0;
+  padding: 12px 16px;
+  overflow-x: auto;
+}
+
+.code-pre code {
+  font-family: var(--font-mono);
+}
+
+.code-line {
+  white-space: pre;
+}
+
+.code-line.highlight {
+  background: rgba(59, 130, 246, 0.15);
+  display: inline-block;
+  width: 100%;
+}
+
+/* Syntax highlighting */
+.token.keyword { color: #c678dd; }
+.token.string { color: #98c379; }
+.token.number { color: #d19a66; }
+.token.comment { color: #5c6370; font-style: italic; }
+.token.function { color: #61afef; }
+.token.json-key { color: #e06c75; }
+.token.bytecode-byte { color: var(--color-text-muted); }
