@@ -17,26 +17,46 @@ export default function BlocksTable(props: Props) {
   const [error, setError] = createSignal<string | null>(null)
 
   const limit = () => props.limit ?? 10
+  let inFlight = false
+  let timeoutId: ReturnType<typeof setTimeout> | null = null
 
   async function load() {
-    const res = await fetchBlocks(limit())
-    if (res.error) {
-      setError(res.error)
-    } else if (res.data) {
-      setBlocks(res.data)
-      setError(null)
+    if (inFlight) return
+    inFlight = true
+
+    try {
+      const res = await fetchBlocks(limit())
+      if (res.error) {
+        setError(res.error)
+      } else if (res.data) {
+        setBlocks(res.data)
+        setError(null)
+      }
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Unknown error')
+    } finally {
+      setLoading(false)
+      inFlight = false
     }
-    setLoading(false)
+  }
+
+  function scheduleRefresh(interval: number) {
+    if (interval <= 0) return
+    timeoutId = setTimeout(async () => {
+      await load()
+      scheduleRefresh(interval)
+    }, interval)
   }
 
   createEffect(() => {
     load()
 
     const interval = props.refreshInterval ?? 0
-    if (interval > 0) {
-      const id = setInterval(load, interval)
-      onCleanup(() => clearInterval(id))
-    }
+    scheduleRefresh(interval)
+
+    onCleanup(() => {
+      if (timeoutId) clearTimeout(timeoutId)
+    })
   })
 
   return (
