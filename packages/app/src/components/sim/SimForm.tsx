@@ -13,6 +13,7 @@ import {
 
 export type SimFormProps = {
 	onSimulate: (simId: SimId) => void;
+	defaults?: Partial<SimInput>;
 };
 
 export default function SimForm(props: SimFormProps) {
@@ -25,6 +26,7 @@ export default function SimForm(props: SimFormProps) {
 	const [from, setFrom] = createSignal<Address | undefined>();
 	const [value, setValue] = createSignal<bigint | undefined>();
 	const [gas, setGas] = createSignal<bigint | undefined>();
+	const [gasPrice, setGasPrice] = createSignal<bigint | undefined>();
 	const [stateOverrides, setStateOverrides] = createSignal<StateOverridesType | undefined>();
 
 	// UI state
@@ -135,9 +137,11 @@ export default function SimForm(props: SimFormProps) {
 						from={from()}
 						value={value()}
 						gas={gas()}
+						gasPrice={gasPrice()}
 						onFromChange={setFrom}
 						onValueChange={setValue}
 						onGasChange={setGas}
+						onGasPriceChange={setGasPrice}
 					/>
 
 					<div class="form-section-divider" />
