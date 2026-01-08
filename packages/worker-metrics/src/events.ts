@@ -154,8 +154,9 @@ export async function parseAndValidate(request: Request): Promise<ValidationResu
 		return { valid: false, error: 'failed to read request body' }
 	}
 
-	// Enforce body size limit regardless of Content-Length header
-	if (bodyText.length > MAX_BODY_SIZE) {
+	// Enforce body size limit regardless of Content-Length header (check actual byte length)
+	const bodyBytes = new TextEncoder().encode(bodyText).length
+	if (bodyBytes > MAX_BODY_SIZE) {
 		return { valid: false, error: `payload exceeds ${MAX_BODY_SIZE} bytes` }
 	}
 
