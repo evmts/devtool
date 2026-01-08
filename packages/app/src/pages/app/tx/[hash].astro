@@ -1,0 +1,391 @@
+---
+import AppLayout from "../../../layouts/AppLayout.astro";
+
+const { hash } = Astro.params;
+
+// Validate hash format
+const isValidHash = hash && /^0x[a-fA-F0-9]{64}$/.test(hash);
+---
+
+<AppLayout title={`Tx ${hash?.slice(0, 10)}... | Base Explorer`}>
+	{!isValidHash ? (
+		<div class="error-state">
+			<h1>Invalid Transaction Hash</h1>
+			<p>The provided hash is not valid. Transaction hashes should be 66 characters starting with 0x.</p>
+			<a href="/app" class="back-link">Back to Dashboard</a>
+		</div>
+	) : (
+		<div class="tx-detail" id="tx-detail" data-hash={hash}>
+			<div class="loading-state" id="loading-state">
+				<div class="spinner"></div>
+				<p>Loading transaction...</p>
+			</div>
+			<div class="content-state" id="content-state" style="display: none;">
+				<div id="tx-header-container"></div>
+				<div id="tx-tabs-container"></div>
+			</div>
+			<div class="error-state" id="error-state" style="display: none;">
+				<h1>Transaction Not Found</h1>
+				<p id="error-message">Unable to fetch transaction details.</p>
+				<button type="button" id="retry-btn" class="retry-btn">Retry</button>
+				<a href="/app" class="back-link">Back to Dashboard</a>
+			</div>
+		</div>
+	)}
+</AppLayout>
+
+<style>
+	.tx-detail {
+		max-width: 1200px;
+		margin: 0 auto;
+	}
+
+	.loading-state {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		justify-content: center;
+		padding: 80px 20px;
+		color: var(--color-text-muted);
+	}
+
+	.spinner {
+		width: 32px;
+		height: 32px;
+		border: 3px solid var(--color-border);
+		border-top-color: var(--color-primary);
+		border-radius: 50%;
+		animation: spin 1s linear infinite;
+		margin-bottom: 16px;
+	}
+
+	@keyframes spin {
+		to { transform: rotate(360deg); }
+	}
+
+	.error-state {
+		text-align: center;
+		padding: 80px 20px;
+	}
+
+	.error-state h1 {
+		font-size: 20px;
+		margin-bottom: 8px;
+	}
+
+	.error-state p {
+		color: var(--color-text-muted);
+		margin-bottom: 24px;
+	}
+
+	.retry-btn {
+		background: var(--color-primary);
+		border: none;
+		border-radius: 6px;
+		padding: 10px 20px;
+		color: #fff;
+		font-size: 14px;
+		cursor: pointer;
+		margin-right: 12px;
+	}
+
+	.retry-btn:hover {
+		background: color-mix(in srgb, var(--color-primary) 85%, white);
+	}
+
+	.back-link {
+		color: var(--color-primary);
+		font-size: 14px;
+	}
+</style>
+
+<script>
+	import { render } from "solid-js/web";
+	import { createSignal, createEffect, Show, Switch, Match } from "solid-js";
+	import TxHeader, { type TxHeaderData } from "../../../components/tx/TxHeader";
+	import TxTabs, { type TabId } from "../../../components/tx/TxTabs";
+	import TxOverview, { type TxOverviewData } from "../../../components/tx/TxOverview";
+	import TxTrace from "../../../components/tx/TxTrace";
+	import TxEvents, { type TxEvent } from "../../../components/tx/TxEvents";
+	import TxStateChanges, { type AccountStateChange } from "../../../components/tx/TxStateChanges";
+	import type { TraceCall } from "../../../components/TraceTree";
+
+	// Get hash from data attribute
+	const container = document.getElementById("tx-detail");
+	const hash = container?.dataset.hash;
+
+	if (hash) {
+		initTxPage(hash);
+	}
+
+	async function initTxPage(txHash: string) {
+		const loadingState = document.getElementById("loading-state");
+		const contentState = document.getElementById("content-state");
+		const errorState = document.getElementById("error-state");
+		const retryBtn = document.getElementById("retry-btn");
+
+		const showLoading = () => {
+			loadingState!.style.display = "flex";
+			contentState!.style.display = "none";
+			errorState!.style.display = "none";
+		};
+
+		const showContent = () => {
+			loadingState!.style.display = "none";
+			contentState!.style.display = "block";
+			errorState!.style.display = "none";
+		};
+
+		const showError = (msg: string) => {
+			loadingState!.style.display = "none";
+			contentState!.style.display = "none";
+			errorState!.style.display = "block";
+			document.getElementById("error-message")!.textContent = msg;
+		};
+
+		retryBtn?.addEventListener("click", () => loadTx());
+
+		async function loadTx() {
+			showLoading();
+
+			try {
+				// For now, use mock data - in production this would call the RPC worker
+				const mockTxData = await fetchTxData(txHash);
+				renderTxPage(mockTxData);
+				showContent();
+			} catch (err) {
+				console.error("Failed to load tx:", err);
+				showError(err instanceof Error ? err.message : "Unknown error");
+			}
+		}
+
+		loadTx();
+	}
+
+	interface TxData {
+		header: TxHeaderData;
+		overview: TxOverviewData;
+		callTrace: TraceCall[];
+		events: TxEvent[];
+		stateChanges: AccountStateChange[];
+	}
+
+	async function fetchTxData(hash: string): Promise<TxData> {
+		// Mock data for development - replace with actual RPC calls
+		// In production: call /rpc/8453 with eth_getTransactionByHash, eth_getTransactionReceipt, debug_traceTransaction
+
+		await new Promise(r => setTimeout(r, 500)); // Simulate network delay
+
+		const isSuccess = Math.random() > 0.3; // 70% success rate for demo
+
+		return {
+			header: {
+				hash,
+				status: isSuccess ? "success" : "reverted",
+				blockNumber: 12345678,
+				timestamp: Math.floor(Date.now() / 1000) - 300,
+				gasUsed: BigInt(150000),
+				gasLimit: BigInt(200000),
+				effectiveGasPrice: BigInt(1000000000), // 1 gwei
+				revertReason: isSuccess ? undefined : "ERC20: transfer amount exceeds balance",
+			},
+			overview: {
+				from: "0x742d35Cc6634C0532925a3b844Bc9e7595f5E123",
+				to: "0x1234567890abcdef1234567890abcdef12345678",
+				value: BigInt(1000000000000000000), // 1 ETH
+				input: "0xa9059cbb000000000000000000000000abcdef1234567890abcdef1234567890abcdef120000000000000000000000000000000000000000000000000de0b6b3a7640000",
+				nonce: 42,
+				methodId: "0xa9059cbb",
+				methodName: "transfer(address,uint256)",
+				decodedInput: [
+					{ name: "to", type: "address", value: "0xabcdef1234567890abcdef1234567890abcdef12" },
+					{ name: "amount", type: "uint256", value: "1000000000000000000" },
+				],
+				contractsInvolved: [
+					{ address: "0x1234567890abcdef1234567890abcdef12345678", name: "USDC" },
+					{ address: "0xabcdef1234567890abcdef1234567890abcdef12", name: "Uniswap V3 Router" },
+				],
+				transfers: [
+					{
+						from: "0x742d35Cc6634C0532925a3b844Bc9e7595f5E123",
+						to: "0xabcdef1234567890abcdef1234567890abcdef12",
+						value: "1.0",
+						symbol: "ETH",
+					},
+				],
+			},
+			callTrace: [
+				{
+					type: "CALL",
+					from: "0x742d35Cc6634C0532925a3b844Bc9e7595f5E123",
+					to: "0x1234567890abcdef1234567890abcdef12345678",
+					function: "transfer(address,uint256)",
+					input: "0xa9059cbb...",
+					output: isSuccess ? "0x0000...0001" : undefined,
+					value: "1000000000000000000",
+					gasUsed: 45000,
+					gasProvided: 100000,
+					error: isSuccess ? undefined : "Revert",
+					revertReason: isSuccess ? undefined : "ERC20: transfer amount exceeds balance",
+					depth: 0,
+					children: [
+						{
+							type: "STATICCALL",
+							from: "0x1234567890abcdef1234567890abcdef12345678",
+							to: "0xabcdef1234567890abcdef1234567890abcdef12",
+							function: "balanceOf(address)",
+							input: "0x70a08231...",
+							output: "0x0000...0064",
+							gasUsed: 2500,
+							gasProvided: 50000,
+							depth: 1,
+							children: [],
+						},
+						{
+							type: "CALL",
+							from: "0x1234567890abcdef1234567890abcdef12345678",
+							to: "0xdeadbeef1234567890abcdef1234567890123456",
+							function: "_transfer(address,address,uint256)",
+							input: "0x...",
+							gasUsed: 35000,
+							gasProvided: 45000,
+							error: isSuccess ? undefined : "Revert",
+							revertReason: isSuccess ? undefined : "ERC20: transfer amount exceeds balance",
+							depth: 1,
+							children: [],
+						},
+					],
+				},
+			],
+			events: [
+				{
+					name: "Transfer",
+					signature: "Transfer(address,address,uint256)",
+					contractAddress: "0x1234567890abcdef1234567890abcdef12345678",
+					contractName: "USDC",
+					topics: [
+						"0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef",
+						"0x000000000000000000000000742d35cc6634c0532925a3b844bc9e7595f5e123",
+						"0x000000000000000000000000abcdef1234567890abcdef1234567890abcdef12",
+					],
+					data: "0x0000000000000000000000000000000000000000000000000de0b6b3a7640000",
+					logIndex: 0,
+					decodedParams: [
+						{ name: "from", type: "address", value: "0x742d35Cc6634C0532925a3b844Bc9e7595f5E123", indexed: true },
+						{ name: "to", type: "address", value: "0xabcdef1234567890abcdef1234567890abcdef12", indexed: true },
+						{ name: "value", type: "uint256", value: "1000000000000000000", indexed: false },
+					],
+				},
+				{
+					name: "Approval",
+					signature: "Approval(address,address,uint256)",
+					contractAddress: "0x1234567890abcdef1234567890abcdef12345678",
+					contractName: "USDC",
+					topics: [
+						"0x8c5be1e5ebec7d5bd14f71427d1e84f3dd0314c0f7b2291e5b200ac8c7c3b925",
+						"0x000000000000000000000000742d35cc6634c0532925a3b844bc9e7595f5e123",
+						"0x000000000000000000000000abcdef1234567890abcdef1234567890abcdef12",
+					],
+					data: "0xffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+					logIndex: 1,
+					decodedParams: [
+						{ name: "owner", type: "address", value: "0x742d35Cc6634C0532925a3b844Bc9e7595f5E123", indexed: true },
+						{ name: "spender", type: "address", value: "0xabcdef1234567890abcdef1234567890abcdef12", indexed: true },
+						{ name: "value", type: "uint256", value: "115792089237316195423570985008687907853269984665640564039457584007913129639935", indexed: false },
+					],
+				},
+			],
+			stateChanges: [
+				{
+					address: "0x742d35Cc6634C0532925a3b844Bc9e7595f5E123",
+					name: "Sender",
+					isContract: false,
+					balanceBefore: "2000000000000000000",
+					balanceAfter: "999850000000000000",
+					nonceBefore: 42,
+					nonceAfter: 43,
+				},
+				{
+					address: "0x1234567890abcdef1234567890abcdef12345678",
+					name: "USDC",
+					isContract: true,
+					storage: [
+						{
+							slot: "0x0000000000000000000000000000000000000000000000000000000000000005",
+							variableName: "balances[0x742d35...]",
+							oldValue: "0x0000000000000000000000000000000000000000000000000de0b6b3a7640000",
+							newValue: "0x0000000000000000000000000000000000000000000000000000000000000000",
+						},
+						{
+							slot: "0x0000000000000000000000000000000000000000000000000000000000000006",
+							variableName: "balances[0xabcdef...]",
+							oldValue: "0x0000000000000000000000000000000000000000000000000000000000000000",
+							newValue: "0x0000000000000000000000000000000000000000000000000de0b6b3a7640000",
+						},
+					],
+				},
+			],
+		};
+	}
+
+	function renderTxPage(data: TxData) {
+		const headerContainer = document.getElementById("tx-header-container");
+		const tabsContainer = document.getElementById("tx-tabs-container");
+
+		if (!headerContainer || !tabsContainer) return;
+
+		// Render header
+		render(() => (
+			<TxHeader
+				tx={data.header}
+				onOpenDebugger={() => {
+					// Navigate to debugger tab or page
+					console.log("Open debugger for", data.header.hash);
+				}}
+			/>
+		), headerContainer);
+
+		// Render tabs with content
+		function TxTabsWithContent() {
+			const [activeTab, setActiveTab] = createSignal<TabId>("overview");
+			const [selectedCall, setSelectedCall] = createSignal<TraceCall | null>(null);
+
+			return (
+				<TxTabs
+					activeTab={activeTab()}
+					onTabChange={setActiveTab}
+					eventCount={data.events.length}
+					stateChangeCount={data.stateChanges.length}
+				>
+					<Switch>
+						<Match when={activeTab() === "overview"}>
+							<TxOverview
+								data={data.overview}
+								callTrace={data.callTrace}
+								onSelectCall={(call) => {
+									setSelectedCall(call);
+									setActiveTab("trace");
+								}}
+							/>
+						</Match>
+						<Match when={activeTab() === "trace"}>
+							<TxTrace
+								calls={data.callTrace}
+								selectedCall={selectedCall()}
+								onSelectCall={setSelectedCall}
+							/>
+						</Match>
+						<Match when={activeTab() === "events"}>
+							<TxEvents events={data.events} />
+						</Match>
+						<Match when={activeTab() === "state"}>
+							<TxStateChanges changes={data.stateChanges} />
+						</Match>
+					</Switch>
+				</TxTabs>
+			);
+		}
+
+		render(TxTabsWithContent, tabsContainer);
+	}
+</script>
