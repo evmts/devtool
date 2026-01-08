@@ -63,6 +63,7 @@ export function isPageRequest(request: Request): boolean {
 /**
  * Cache-first strategy for static assets.
  * Returns cached response or fetches and caches.
+ * Only caches GET requests (Cache API restriction).
  */
 export async function cacheFirst(request: Request): Promise<Response> {
   const cache = await caches.open(CACHE_STATIC)
@@ -72,7 +73,8 @@ export async function cacheFirst(request: Request): Promise<Response> {
 
   const response = await fetch(request)
 
-  if (response.ok) {
+  // Cache API only supports GET requests
+  if (response.ok && request.method === 'GET') {
     cache.put(request, response.clone())
   }
 
@@ -82,6 +84,7 @@ export async function cacheFirst(request: Request): Promise<Response> {
 /**
  * Network-first strategy for API calls.
  * Falls back to cache on network failure.
+ * Only caches GET requests (Cache API restriction).
  */
 export async function networkFirst(request: Request): Promise<Response> {
   const cache = await caches.open(CACHE_API)
@@ -89,7 +92,8 @@ export async function networkFirst(request: Request): Promise<Response> {
   try {
     const response = await fetch(request)
 
-    if (response.ok) {
+    // Cache API only supports GET requests
+    if (response.ok && request.method === 'GET') {
       cache.put(request, response.clone())
     }
 
@@ -108,13 +112,15 @@ export async function networkFirst(request: Request): Promise<Response> {
 /**
  * Stale-while-revalidate for pages.
  * Returns cached immediately, updates cache in background.
+ * Only caches GET requests (Cache API restriction).
  */
 export async function staleWhileRevalidate(request: Request): Promise<Response> {
   const cache = await caches.open(CACHE_PAGES)
   const cached = await cache.match(request)
 
   const fetchPromise = fetch(request).then(response => {
-    if (response.ok) {
+    // Cache API only supports GET requests
+    if (response.ok && request.method === 'GET') {
       cache.put(request, response.clone())
     }
     return response
@@ -123,9 +129,19 @@ export async function staleWhileRevalidate(request: Request): Promise<Response> 
   return cached ?? fetchPromise
 }
 
+/** Simple hash for cache key generation */
+async function hashString(str: string): Promise<string> {
+  const encoder = new TextEncoder()
+  const data = encoder.encode(str)
+  const hashBuffer = await crypto.subtle.digest('SHA-256', data)
+  const hashArray = Array.from(new Uint8Array(hashBuffer))
+  return hashArray.map(b => b.toString(16).padStart(2, '0')).join('')
+}
+
 /**
- * Build cache key for RPC requests with epoch.
+ * Build cache key URL for RPC requests with epoch.
  * Cache key includes epoch to auto-invalidate on state changes.
+ * Returns a valid URL for Cache API compatibility.
  */
 export async function getRpcCacheKey(request: Request): Promise<string> {
   const url = new URL(request.url)
@@ -145,7 +161,9 @@ export async function getRpcCacheKey(request: Request): Promise<string> {
     // Ignore parse errors, use epoch 0
   }
 
-  return `${url.pathname}:${body}:${epoch}`
+  // Hash the body to create URL-safe cache key
+  const bodyHash = await hashString(body)
+  return `https://cache.local${url.pathname}?h=${bodyHash}&e=${epoch}`
 }
 
 /**
