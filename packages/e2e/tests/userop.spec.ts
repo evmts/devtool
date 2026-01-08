@@ -2,7 +2,8 @@ import { test, expect } from '@playwright/test'
 import { ENTRYPOINT_V07, ENTRYPOINT_V06, TEST_EOA } from '../fixtures/tx-hashes'
 
 test.describe('UserOperation', () => {
-  const testUserOpHash = '0x' + 'uo'.repeat(31) + 'p1'
+  // Valid 32-byte hex hash for testing userOp pages
+  const testUserOpHash = '0x' + 'aa'.repeat(32)
 
   test('userop page loads', async ({ page }) => {
     await page.goto(`/app/userop/${testUserOpHash}`)
@@ -145,8 +146,8 @@ test.describe('UserOperation Search', () => {
 
 test.describe('Smart Account Integration', () => {
   test('address page shows smart account badge', async ({ page }) => {
-    // Use a known smart account address (if available)
-    const smartAccountAddress = '0x' + 'sa'.repeat(20)
+    // Use a valid 20-byte hex address for testing
+    const smartAccountAddress = '0x' + 'ab'.repeat(20)
     await page.goto(`/app/address/${smartAccountAddress}`)
     await page.waitForLoadState('networkidle')
 
