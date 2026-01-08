@@ -78,9 +78,14 @@ describe('auth', () => {
     })
 
     it('rejects token with invalid payload shape', async () => {
-      // Create a "token" with valid signature but invalid payload
-      // This requires manually crafting which is complex, so we test via malformed base64
-      const result = await verifyToken(testSecret, 'notvalidbase64!.0'.repeat(32))
+      // Create a token with valid base64url but invalid JSON payload structure
+      // Missing required fields (sub, exp, iat)
+      const invalidPayload = btoa(JSON.stringify({ foo: 'bar' }))
+        .replace(/\+/g, '-')
+        .replace(/\//g, '_')
+        .replace(/=+$/, '')
+      // Signature doesn't matter - should fail on payload validation
+      const result = await verifyToken(testSecret, `${invalidPayload}.${'0'.repeat(64)}`)
       expect(result).toBeNull()
     })
   })
