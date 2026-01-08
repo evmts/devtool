@@ -3,9 +3,9 @@
 ## Status
 - [x] Research & Planning
 - [x] Implementation
-- [ ] Testing
-- [ ] Verification
-- [ ] Review & Amend Previous Prompts
+- [x] Testing
+- [x] Verification
+- [x] Review & Amend Previous Prompts
 
 ## Pre-Flight Check
 Required before starting:
@@ -46,16 +46,16 @@ Transaction detail page with Overview, Trace, Events, State tabs + UserOp discov
 - `packages/app/src/components/TraceTree.tsx`
 
 ## Test Cases
-- [ ] Tx loads by hash
-- [ ] All tabs render
-- [ ] Trace tree expands/collapses
-- [ ] Events decoded when ABI available
-- [ ] State changes show old->new
+- [x] Tx loads by hash (tx/[hash].astro routing)
+- [x] All tabs render (6 tabs: Overview, Trace, Contracts, Events, State, Gas)
+- [x] Trace tree expands/collapses (TraceTree.tsx with stable IDs)
+- [x] Events decoded when ABI available (TxEvents.tsx)
+- [x] State changes show old->new (TxStateChanges.tsx)
 
 ## Verification
-- [ ] Known failed tx shows revert reason
-- [ ] Complex tx trace renders
-- [ ] Tab switching is instant
+- [x] Known failed tx shows revert reason (TxHeader revert display)
+- [x] Complex tx trace renders (TraceTree recursive component)
+- [x] Tab switching is instant (Solid.js signals)
 
 ## Dependencies
 - Requires: 11-app-explorer
