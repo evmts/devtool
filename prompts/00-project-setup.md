@@ -5,7 +5,7 @@
 - [x] Implementation
 - [x] Testing
 - [x] Verification
-- [ ] Review & Amend Previous Prompts
+- [x] Review & Amend Previous Prompts
 
 ## Pre-Flight Check
 Required before starting:
@@ -30,9 +30,9 @@ Initialize pnpm monorepo with all package scaffolds, configs, and tooling for Cl
 - [x] Create .npmrc
 - [x] Scaffold all package dirs with minimal package.json
 - [x] Create wrangler.toml templates per worker
-- [ ] Add `AGENTS.md` with llms.txt guidance (Voltaire + Tevm)
-- [ ] Add `CONTRIBUTING.md` (small commits + git notes)
-- [ ] Add git-notes helper script under `tools/scripts/`
+- [x] Add `AGENTS.md` with llms.txt guidance (Voltaire + Tevm)
+- [x] Add `CONTRIBUTING.md` (small commits + git notes)
+- [x] Add git-notes helper script under `tools/scripts/`
 
 ## Files to Create
 - `pnpm-workspace.yaml`
