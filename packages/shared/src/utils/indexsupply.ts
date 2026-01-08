@@ -84,6 +84,13 @@ LIMIT ${safeLimit}`
   return query
 }
 
+export interface TxsCursor {
+  /** Block number */
+  blockNum: number
+  /** Transaction index within block */
+  txIdx: number
+}
+
 export interface TxsQueryParams {
   /** Filter by block number */
   blockNumber?: number
@@ -91,8 +98,8 @@ export interface TxsQueryParams {
   address?: Address
   /** Max rows to return (1-1000) */
   limit: number
-  /** Start after this tx index */
-  cursor?: number
+  /** Composite cursor for pagination (block_num, tx_idx) */
+  cursor?: TxsCursor
   /** Chain ID (default: Base 8453) */
   chainId?: number
 }
@@ -119,7 +126,10 @@ WHERE chain = ${safeChain}`
   }
 
   if (cursor !== undefined) {
-    query += ` AND tx_idx < ${escapeNumber(cursor)}`
+    // Composite cursor for correct pagination across blocks
+    const safeBlockNum = escapeNumber(cursor.blockNum)
+    const safeTxIdx = escapeNumber(cursor.txIdx)
+    query += ` AND (block_num < ${safeBlockNum} OR (block_num = ${safeBlockNum} AND tx_idx < ${safeTxIdx}))`
   }
 
   query += `

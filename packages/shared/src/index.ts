@@ -134,3 +134,54 @@ export {
   isJsonRpcError,
   isJsonRpcSuccess,
 } from './schemas/rpc.js'
+
+// Utility functions
+export {
+  // Cache keys
+  createCacheKey,
+  hashParams,
+  parseCacheKey,
+  type CacheKeyOptions,
+  // Auth (HMAC tokens)
+  mintToken,
+  verifyToken,
+  verifyAndCheckToken,
+  isTokenExpired,
+  DEFAULT_TOKEN_TTL,
+  type TokenPayload,
+  // Hex utilities
+  hexToBytes,
+  bytesToHex,
+  padHex,
+  concatHex,
+  sliceHex,
+  hexLength,
+  isZeroHex,
+  hexEquals,
+  numberToHex,
+  hexToNumber,
+  hexToBigInt,
+  // Address utilities
+  isValidAddress,
+  checksumAddress,
+  normalizeAddress,
+  hasValidChecksum,
+  addressEquals,
+  padAddress,
+  // IndexSupply query builders
+  buildBlocksQuery,
+  buildTxsQuery,
+  buildLogsQuery,
+  buildUserOpQuery,
+  buildTxByHashQuery,
+  buildBlockByNumberQuery,
+  buildIndexSupplyRequest,
+  type BlocksQueryParams,
+  type TxsCursor,
+  type TxsQueryParams,
+  type LogsQueryParams,
+  type UserOpQueryParams,
+  type TxByHashQueryParams,
+  type BlockByNumberQueryParams,
+  type IndexSupplyRequest,
+} from './utils/index.js'
