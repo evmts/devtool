@@ -1,8 +1,10 @@
-import { createSignal, Show } from "solid-js";
+import { createSignal, Show, For } from "solid-js";
 import TraceTree, { type TraceCall, getCallId } from "../TraceTree";
+import type { TraceStep } from "@devtool/shared";
 
 interface TxTraceProps {
 	calls: TraceCall[];
+	steps?: TraceStep[];
 	onSelectCall?: (call: TraceCall) => void;
 	selectedCallId?: string | null;
 	selectedCall?: TraceCall | null; // For displaying details panel
@@ -41,111 +43,70 @@ export default function TxTrace(props: TxTraceProps) {
 			.filter((c): c is TraceCall => c !== null);
 	};
 
+	const filteredSteps = () => {
+		if (!props.steps) return [];
+		const query = searchQuery().toLowerCase();
+		let steps = props.steps;
+
+		if (!showStorage()) {
+			steps = steps.filter((step) => step.op !== "SLOAD" && step.op !== "SSTORE");
+		}
+		if (!showLogs()) {
+			steps = steps.filter((step) => !step.op.startsWith("LOG"));
+		}
+
+		if (!query) return steps;
+
+		return steps.filter((step) => {
+			const pcHex = step.pc.toString(16);
+			return step.op.toLowerCase().includes(query) || pcHex.includes(query);
+		});
+	};
+
 	return (
-		<div class="tx-trace">
-			<div
-				class="trace-toolbar"
-				style={{
-					display: "flex",
-					"align-items": "center",
-					gap: "12px",
-					padding: "12px 16px",
-					"border-bottom": "1px solid var(--color-border)",
-					"flex-wrap": "wrap",
-				}}
-			>
-				<div
-					style={{
-						display: "flex",
-						background: "var(--color-bg)",
-						"border-radius": "6px",
-						padding: "2px",
-					}}
-				>
+		<div>
+			<div class="trace-toolbar">
+				<div class="view-toggle">
 					<button
 						type="button"
+						class="btn"
+						classList={{active: filterMode() === "calls"}}
 						onClick={() => setFilterMode("calls")}
-						style={{
-							background: filterMode() === "calls" ? "var(--color-bg-panel)" : "transparent",
-							border: "none",
-							"border-radius": "4px",
-							padding: "6px 12px",
-							"font-size": "12px",
-							color: filterMode() === "calls" ? "var(--color-text)" : "var(--color-text-muted)",
-							cursor: "pointer",
-						}}
 					>
 						Calls Only
 					</button>
 					<button
 						type="button"
+						class="btn"
+						classList={{active: filterMode() === "all"}}
 						onClick={() => setFilterMode("all")}
-						style={{
-							background: filterMode() === "all" ? "var(--color-bg-panel)" : "transparent",
-							border: "none",
-							"border-radius": "4px",
-							padding: "6px 12px",
-							"font-size": "12px",
-							color: filterMode() === "all" ? "var(--color-text)" : "var(--color-text-muted)",
-							cursor: "pointer",
-						}}
 					>
 						Full Trace
 					</button>
 				</div>
 
-				<div style={{ display: "flex", "align-items": "center", gap: "8px" }}>
-					<label
-						style={{
-							display: "flex",
-							"align-items": "center",
-							gap: "4px",
-							"font-size": "12px",
-							color: "var(--color-text-muted)",
-							cursor: "pointer",
-						}}
-					>
+				<div class="d-flex align-items-center" style={{gap: '8px'}}>
+					<label class="form-control d-flex align-items-center" style={{gap: '4px'}}>
 						<input
 							type="checkbox"
 							checked={showGas()}
 							onChange={(e) => setShowGas(e.currentTarget.checked)}
-							style={{ cursor: "pointer" }}
 						/>
 						Gas
 					</label>
-					<label
-						style={{
-							display: "flex",
-							"align-items": "center",
-							gap: "4px",
-							"font-size": "12px",
-							color: "var(--color-text-muted)",
-							cursor: "pointer",
-						}}
-					>
+					<label class="form-control d-flex align-items-center" style={{gap: '4px'}}>
 						<input
 							type="checkbox"
 							checked={showStorage()}
 							onChange={(e) => setShowStorage(e.currentTarget.checked)}
-							style={{ cursor: "pointer" }}
 						/>
 						Storage
 					</label>
-					<label
-						style={{
-							display: "flex",
-							"align-items": "center",
-							gap: "4px",
-							"font-size": "12px",
-							color: "var(--color-text-muted)",
-							cursor: "pointer",
-						}}
-					>
+					<label class="form-control d-flex align-items-center" style={{gap: '4px'}}>
 						<input
 							type="checkbox"
 							checked={showLogs()}
 							onChange={(e) => setShowLogs(e.currentTarget.checked)}
-							style={{ cursor: "pointer" }}
 						/>
 						Logs
 					</label>
@@ -157,16 +118,7 @@ export default function TxTrace(props: TxTraceProps) {
 						placeholder="Search trace..."
 						value={searchQuery()}
 						onInput={(e) => setSearchQuery(e.currentTarget.value)}
-						style={{
-							width: "100%",
-							padding: "6px 10px",
-							background: "var(--color-bg)",
-							border: "1px solid var(--color-border)",
-							"border-radius": "4px",
-							color: "var(--color-text)",
-							"font-size": "12px",
-							outline: "none",
-						}}
+						class="form-input"
 					/>
 				</div>
 
@@ -177,18 +129,7 @@ export default function TxTrace(props: TxTraceProps) {
 							const revertCall = findFirstRevert(props.calls);
 							if (revertCall) props.onSelectCall?.(revertCall);
 						}}
-						style={{
-							background: "rgba(239, 68, 68, 0.1)",
-							border: "1px solid var(--color-error)",
-							"border-radius": "4px",
-							padding: "6px 12px",
-							"font-size": "12px",
-							color: "var(--color-error)",
-							cursor: "pointer",
-							display: "flex",
-							"align-items": "center",
-							gap: "4px",
-						}}
+						class="btn btn-revert"
 					>
 						<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
 							<circle cx="12" cy="12" r="10" />
@@ -200,98 +141,103 @@ export default function TxTrace(props: TxTraceProps) {
 				</Show>
 			</div>
 
-			<div
-				class="trace-content"
-				style={{
-					"max-height": "500px",
-					overflow: "auto",
-				}}
-			>
-				<TraceTree
-					calls={filteredCalls()}
-					onSelectCall={props.onSelectCall}
-					selectedCallId={props.selectedCallId}
-					showGas={showGas()}
-				/>
-			</div>
+			<Show when={filterMode() === "calls"}>
+				<div class="trace-content">
+					<TraceTree
+						calls={filteredCalls()}
+						onSelectCall={props.onSelectCall}
+						selectedCallId={props.selectedCallId}
+						showGas={showGas()}
+					/>
+				</div>
+			</Show>
+
+			<Show when={filterMode() === "all"}>
+				<div class="trace-content font-mono" style={{'font-size': '13px'}}>
+					<Show
+						when={props.steps && props.steps.length > 0}
+						fallback={
+							<div class="text-muted" style={{ padding: "16px" }}>
+								Full trace is unavailable. Open the debugger for opcode stepping.
+							</div>
+						}
+					>
+						<For each={filteredSteps()}>
+							{(step) => (
+								<div class="d-flex align-items-center" style={{gap: '12px', 'padding': '4px 8px', 'border-bottom': '1px solid var(--color-border)'}}>
+									<span class="text-muted" style={{ width: "60px", "text-align": "right" }}>
+										{step.pc.toString(16).padStart(4, "0")}
+									</span>
+									<span class="text-muted" style={{ width: "40px" }}>
+										{step.depth}
+									</span>
+									<span style={{ flex: "1", "font-weight": "500" }}>
+										{step.op}
+									</span>
+									<Show when={showGas()}>
+										<span class="text-muted" style={{ width: "80px", "text-align": "right" }}>
+											{step.gasCost.toString()}
+										</span>
+									</Show>
+								</div>
+							)}
+						</For>
+					</Show>
+				</div>
+			</Show>
 
 			<Show when={props.selectedCall}>
-				<div
-					class="call-details"
-					style={{
-						"border-top": "1px solid var(--color-border)",
-						padding: "16px",
-						background: "var(--color-bg-panel)",
-					}}
-				>
-					<h4 style={{ "font-size": "12px", "font-weight": "600", "margin-bottom": "12px" }}>Call Details</h4>
-					<div
-						style={{
-							display: "grid",
-							"grid-template-columns": "repeat(auto-fit, minmax(150px, 1fr))",
-							gap: "12px",
-							"font-size": "12px",
-						}}
-					>
-						<div>
-							<div style={{ color: "var(--color-text-muted)", "margin-bottom": "2px" }}>Type</div>
-							<div class="mono">{props.selectedCall?.type}</div>
+				<div class="call-details">
+					<h4>Call Details</h4>
+					<div class="data-grid">
+						<div class="data-item">
+							<div class="label">Type</div>
+							<div class="value font-mono">{props.selectedCall?.type}</div>
 						</div>
-						<div>
-							<div style={{ color: "var(--color-text-muted)", "margin-bottom": "2px" }}>From</div>
-							<div class="mono" style={{ "word-break": "break-all" }}>{props.selectedCall?.from}</div>
+						<div class="data-item">
+							<div class="label">From</div>
+							<div class="value font-mono" style={{'word-break': 'break-all'}}>{props.selectedCall?.from}</div>
 						</div>
-						<div>
-							<div style={{ color: "var(--color-text-muted)", "margin-bottom": "2px" }}>To</div>
-							<div class="mono" style={{ "word-break": "break-all" }}>{props.selectedCall?.to}</div>
+						<div class="data-item">
+							<div class="label">To</div>
+							<div class="value font-mono" style={{'word-break': 'break-all'}}>{props.selectedCall?.to}</div>
 						</div>
 						<Show when={props.selectedCall?.function}>
-							<div>
-								<div style={{ color: "var(--color-text-muted)", "margin-bottom": "2px" }}>Function</div>
-								<div class="mono">{props.selectedCall?.function}</div>
+							<div class="data-item">
+								<div class="label">Function</div>
+								<div class="value font-mono">{props.selectedCall?.function}</div>
 							</div>
 						</Show>
 						<Show when={props.selectedCall?.value}>
-							<div>
-								<div style={{ color: "var(--color-text-muted)", "margin-bottom": "2px" }}>Value</div>
-								<div class="mono">{props.selectedCall?.value}</div>
+							<div class="data-item">
+								<div class="label">Value</div>
+								<div class="value font-mono">{props.selectedCall?.value}</div>
 							</div>
 						</Show>
 						<Show when={props.selectedCall?.gasUsed !== undefined}>
-							<div>
-								<div style={{ color: "var(--color-text-muted)", "margin-bottom": "2px" }}>Gas Used</div>
-								<div class="mono">{props.selectedCall?.gasUsed?.toLocaleString()}</div>
+							<div class="data-item">
+								<div class="label">Gas Used</div>
+								<div class="value font-mono">{props.selectedCall?.gasUsed?.toLocaleString()}</div>
 							</div>
 						</Show>
 						<Show when={props.selectedCall?.error}>
-							<div style={{ "grid-column": "1 / -1" }}>
-								<div style={{ color: "var(--color-error)", "margin-bottom": "2px" }}>Error</div>
-								<div class="mono" style={{ color: "var(--color-error)" }}>{props.selectedCall?.error}</div>
+							<div class="data-item" style={{ "grid-column": "1 / -1" }}>
+								<div class="label" style={{'color': 'var(--color-error)'}}>Error</div>
+								<div class="value font-mono" style={{'color': 'var(--color-error)'}}>{props.selectedCall?.error}</div>
 							</div>
 						</Show>
 						<Show when={props.selectedCall?.revertReason}>
-							<div style={{ "grid-column": "1 / -1" }}>
-								<div style={{ color: "var(--color-error)", "margin-bottom": "2px" }}>Revert Reason</div>
-								<div class="mono" style={{ color: "var(--color-error)" }}>{props.selectedCall?.revertReason}</div>
+							<div class="data-item" style={{ "grid-column": "1 / -1" }}>
+								<div class="label" style={{'color': 'var(--color-error)'}}>Revert Reason</div>
+								<div class="value font-mono" style={{'color': 'var(--color-error)'}}>{props.selectedCall?.revertReason}</div>
 							</div>
 						</Show>
 					</div>
 
 					<Show when={props.selectedCall?.input}>
 						<div style={{ "margin-top": "12px" }}>
-							<div style={{ color: "var(--color-text-muted)", "margin-bottom": "4px", "font-size": "12px" }}>Input</div>
-							<div
-								class="mono"
-								style={{
-									background: "var(--color-bg)",
-									padding: "8px",
-									"border-radius": "4px",
-									"font-size": "10px",
-									"word-break": "break-all",
-									"max-height": "80px",
-									overflow: "auto",
-								}}
-							>
+							<div class="label" style={{'margin-bottom': '4px'}}>Input</div>
+							<div class="input-data-view font-mono" style={{'font-size': '12px', 'max-height': '80px'}}>
 								{props.selectedCall?.input}
 							</div>
 						</div>
@@ -299,19 +245,8 @@ export default function TxTrace(props: TxTraceProps) {
 
 					<Show when={props.selectedCall?.output}>
 						<div style={{ "margin-top": "12px" }}>
-							<div style={{ color: "var(--color-text-muted)", "margin-bottom": "4px", "font-size": "12px" }}>Output</div>
-							<div
-								class="mono"
-								style={{
-									background: "var(--color-bg)",
-									padding: "8px",
-									"border-radius": "4px",
-									"font-size": "10px",
-									"word-break": "break-all",
-									"max-height": "80px",
-									overflow: "auto",
-								}}
-							>
+							<div class="label" style={{'margin-bottom': '4px'}}>Output</div>
+							<div class="input-data-view font-mono" style={{'font-size': '12px', 'max-height': '80px'}}>
 								{props.selectedCall?.output}
 							</div>
 						</div>
