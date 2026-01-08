@@ -3,9 +3,14 @@
  * Manages step navigation, current position, and keyboard shortcuts.
  */
 
-import { createSignal, createMemo, onMount, onCleanup } from 'solid-js'
-import type { TraceStep, CallTrace, ExecutionResult } from '@devtool/shared'
+import { createSignal, createMemo, createEffect } from 'solid-js'
+import type { TraceStep, CallTrace, ExecutionResult, Hash } from '@devtool/shared'
 import { getSteps, getStepCount, debugTransaction } from './tevm.js'
+
+/** Threshold for preloading more steps (when within N steps of loaded range) */
+const PRELOAD_THRESHOLD = 100
+/** Batch size for loading steps */
+const STEP_BATCH_SIZE = 500
 
 export type DebuggerMode = 'trace' | 'source' | 'split'
 
@@ -39,6 +44,11 @@ export function createDebuggerState(txHash: string) {
   const [showMemory, setShowMemory] = createSignal(false)
   const [showStorage, setShowStorage] = createSignal(true)
 
+  // Track loaded range for virtualization
+  const [loadedStart, setLoadedStart] = createSignal(0)
+  const [loadedEnd, setLoadedEnd] = createSignal(0)
+  const [isLoadingMore, setIsLoadingMore] = createSignal(false)
+
   // Current step data
   const currentStepData = createMemo(() => steps()[currentStep()] ?? null)
 
@@ -60,7 +70,7 @@ export function createDebuggerState(txHash: string) {
 
     try {
       // Get full execution result with trace
-      const result = await debugTransaction(txHash as `0x${string}`)
+      const result = await debugTransaction(txHash as Hash)
       setExecutionResult(result)
 
       // Get step count and load initial steps
@@ -68,9 +78,12 @@ export function createDebuggerState(txHash: string) {
       setTotalSteps(count)
 
       if (count > 0) {
-        // Load first batch of steps (for virtualization)
-        const initialSteps = await getSteps(0, Math.min(count, 1000))
+        // Load first batch of steps
+        const batchSize = Math.min(count, STEP_BATCH_SIZE)
+        const initialSteps = await getSteps(0, batchSize)
         setSteps(initialSteps)
+        setLoadedStart(0)
+        setLoadedEnd(batchSize)
       }
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to load trace')
@@ -81,76 +94,162 @@ export function createDebuggerState(txHash: string) {
 
   // Load more steps on demand (for virtualization)
   async function loadMoreSteps(startIndex: number, count: number) {
-    const newSteps = await getSteps(startIndex, count)
-    const current = steps()
+    if (isLoadingMore()) return
+    setIsLoadingMore(true)
 
-    // Expand steps array if needed
-    if (startIndex + count > current.length) {
-      const expanded = [...current]
+    try {
+      const newSteps = await getSteps(startIndex, count)
+      const current = steps()
+
+      // Create sparse array if needed or expand existing
+      const maxIndex = startIndex + newSteps.length
+      const newLength = Math.max(current.length, maxIndex)
+      const expanded: TraceStep[] = new Array(newLength)
+
+      // Copy existing steps
+      for (let i = 0; i < current.length; i++) {
+        if (current[i]) expanded[i] = current[i]
+      }
+
+      // Add new steps
       for (let i = 0; i < newSteps.length; i++) {
         expanded[startIndex + i] = newSteps[i]
       }
+
       setSteps(expanded)
+
+      // Update loaded range
+      const newStart = Math.min(loadedStart(), startIndex)
+      const newEnd = Math.max(loadedEnd(), startIndex + newSteps.length)
+      setLoadedStart(newStart)
+      setLoadedEnd(newEnd)
+    } finally {
+      setIsLoadingMore(false)
+    }
+  }
+
+  // Ensure step at index is loaded, loading more if needed
+  async function ensureStepLoaded(targetIndex: number) {
+    const start = loadedStart()
+    const end = loadedEnd()
+    const total = totalSteps()
+
+    // Check if we need to load more steps
+    if (targetIndex < start) {
+      // Need to load earlier steps
+      const loadStart = Math.max(0, targetIndex - STEP_BATCH_SIZE / 2)
+      const loadCount = Math.min(STEP_BATCH_SIZE, start - loadStart)
+      if (loadCount > 0) {
+        await loadMoreSteps(loadStart, loadCount)
+      }
+    } else if (targetIndex >= end) {
+      // Need to load later steps
+      const loadStart = end
+      const loadCount = Math.min(STEP_BATCH_SIZE, total - end)
+      if (loadCount > 0) {
+        await loadMoreSteps(loadStart, loadCount)
+      }
+    } else if (targetIndex >= end - PRELOAD_THRESHOLD && end < total) {
+      // Preload more steps as we approach the end
+      const loadCount = Math.min(STEP_BATCH_SIZE, total - end)
+      if (loadCount > 0) {
+        loadMoreSteps(end, loadCount) // Fire and forget
+      }
     }
   }
 
   // Navigation functions
   function stepForward() {
-    setCurrentStep(s => Math.min(s + 1, totalSteps() - 1))
+    const nextStep = Math.min(currentStep() + 1, totalSteps() - 1)
+    ensureStepLoaded(nextStep)
+    setCurrentStep(nextStep)
   }
 
   function stepBackward() {
-    setCurrentStep(s => Math.max(s - 1, 0))
+    const prevStep = Math.max(currentStep() - 1, 0)
+    ensureStepLoaded(prevStep)
+    setCurrentStep(prevStep)
   }
 
   function stepToIndex(index: number) {
-    setCurrentStep(Math.max(0, Math.min(index, totalSteps() - 1)))
+    const clampedIndex = Math.max(0, Math.min(index, totalSteps() - 1))
+    ensureStepLoaded(clampedIndex)
+    setCurrentStep(clampedIndex)
   }
 
   function jumpToRevert() {
     const idx = revertStepIndex()
     if (idx >= 0) {
+      ensureStepLoaded(idx)
       setCurrentStep(idx)
     }
   }
 
   function jumpToStart() {
+    ensureStepLoaded(0)
     setCurrentStep(0)
   }
 
   function jumpToEnd() {
-    setCurrentStep(Math.max(0, totalSteps() - 1))
+    const endIdx = Math.max(0, totalSteps() - 1)
+    ensureStepLoaded(endIdx)
+    setCurrentStep(endIdx)
   }
 
   // Step over - skip to next call at same or lower depth
-  function stepOver() {
-    const s = steps()
+  async function stepOver() {
     const current = currentStepData()
     if (!current) return
 
     const depth = current.depth
-    for (let i = currentStep() + 1; i < s.length; i++) {
-      if (s[i].depth <= depth) {
-        setCurrentStep(i)
-        return
+    const total = totalSteps()
+    let searchIdx = currentStep() + 1
+
+    // May need to load more steps to find target
+    while (searchIdx < total) {
+      await ensureStepLoaded(searchIdx)
+      const s = steps()
+
+      // Search within loaded range
+      for (let i = searchIdx; i < Math.min(s.length, total); i++) {
+        if (s[i] && s[i].depth <= depth) {
+          setCurrentStep(i)
+          return
+        }
       }
+
+      // Continue searching in next batch
+      searchIdx = s.length
     }
+
     // If no step found, go to end
-    setCurrentStep(s.length - 1)
+    setCurrentStep(total - 1)
   }
 
   // Step up - return to caller
-  function stepUp() {
-    const s = steps()
+  async function stepUp() {
     const current = currentStepData()
     if (!current || current.depth === 0) return
 
     const targetDepth = current.depth - 1
-    for (let i = currentStep() + 1; i < s.length; i++) {
-      if (s[i].depth === targetDepth) {
-        setCurrentStep(i)
-        return
+    const total = totalSteps()
+    let searchIdx = currentStep() + 1
+
+    // May need to load more steps to find target
+    while (searchIdx < total) {
+      await ensureStepLoaded(searchIdx)
+      const s = steps()
+
+      // Search within loaded range
+      for (let i = searchIdx; i < Math.min(s.length, total); i++) {
+        if (s[i] && s[i].depth === targetDepth) {
+          setCurrentStep(i)
+          return
+        }
       }
+
+      // Continue searching in next batch
+      searchIdx = s.length
     }
   }
 
@@ -193,14 +292,11 @@ export function createDebuggerState(txHash: string) {
     }
   }
 
-  // Setup keyboard listener
-  function setupKeyboardShortcuts() {
-    onMount(() => {
-      document.addEventListener('keydown', handleKeyDown)
-    })
-    onCleanup(() => {
-      document.removeEventListener('keydown', handleKeyDown)
-    })
+  // Setup keyboard listener - returns cleanup function
+  // Must be called during component setup, not inside onMount
+  function setupKeyboardShortcuts(): () => void {
+    document.addEventListener('keydown', handleKeyDown)
+    return () => document.removeEventListener('keydown', handleKeyDown)
   }
 
   return {
@@ -216,10 +312,14 @@ export function createDebuggerState(txHash: string) {
     showStorage,
     currentStepData,
     revertStepIndex,
+    loadedStart,
+    loadedEnd,
+    isLoadingMore,
 
     // Actions
     loadTrace,
     loadMoreSteps,
+    ensureStepLoaded,
     stepForward,
     stepBackward,
     stepToIndex,

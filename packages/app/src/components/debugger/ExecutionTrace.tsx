@@ -3,7 +3,7 @@
  * Virtualizes rendering for large traces.
  */
 
-import { For, Show, createMemo } from 'solid-js'
+import { For, Show, createMemo, createEffect } from 'solid-js'
 import type { TraceStep } from '@devtool/shared'
 import type { DebuggerStateReturn } from '../../lib/debugger-state'
 
@@ -29,6 +29,9 @@ function getOpcodeCategory(op: string): string {
   return 'default'
 }
 
+/** Threshold for preloading more steps (when within N steps of loaded range edge) */
+const PRELOAD_THRESHOLD = 100
+
 export default function ExecutionTrace(props: ExecutionTraceProps) {
   const { state } = props
 
@@ -45,7 +48,25 @@ export default function ExecutionTrace(props: ExecutionTraceProps) {
     return all.slice(start, end).map((step, i) => ({
       step,
       index: start + i,
-    }))
+    })).filter(item => item.step !== undefined) // Filter out sparse array holes
+  })
+
+  // Effect to preload more steps when approaching loaded range edge
+  createEffect(() => {
+    const current = state.currentStep()
+    const loadedEnd = state.loadedEnd()
+    const loadedStart = state.loadedStart()
+    const total = state.totalSteps()
+
+    // Preload if approaching end of loaded range
+    if (current >= loadedEnd - PRELOAD_THRESHOLD && loadedEnd < total && !state.isLoadingMore()) {
+      state.ensureStepLoaded(loadedEnd)
+    }
+
+    // Preload if approaching start of loaded range
+    if (current <= loadedStart + PRELOAD_THRESHOLD && loadedStart > 0 && !state.isLoadingMore()) {
+      state.ensureStepLoaded(loadedStart - 1)
+    }
   })
 
   return (

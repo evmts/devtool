@@ -89,11 +89,12 @@ export function extractAddressesFromTrace(
  * Used when processing multiple transactions in a block.
  */
 export function mergeWriteSets(writeSets: WriteSet[]): WriteSet {
-  if (writeSets.length === 0) {
+  const first = writeSets[0]
+  if (!first) {
     throw new Error('Cannot merge empty write-sets')
   }
 
-  const blockNumber = writeSets[0].block
+  const blockNumber = first.block
   const addressSet = new Set<Address>()
 
   for (const ws of writeSets) {

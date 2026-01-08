@@ -1,9 +1,9 @@
 /**
  * Call stack panel - shows nested call hierarchy at current step.
+ * Builds stack by looking backwards through steps to find call entries.
  */
 
 import { For, Show, createMemo } from 'solid-js'
-import type { CallTrace } from '@devtool/shared'
 import type { DebuggerStateReturn } from '../../lib/debugger-state'
 
 interface CallStackProps {
@@ -15,43 +15,69 @@ interface CallStackEntry {
   type: string
   address: string
   functionName?: string
+  stepIndex: number
   isCurrent: boolean
 }
+
+// Opcodes that represent calls and affect the call stack
+const CALL_OPCODES = ['CALL', 'STATICCALL', 'DELEGATECALL', 'CALLCODE', 'CREATE', 'CREATE2']
 
 export default function CallStack(props: CallStackProps) {
   const { state } = props
 
-  // Build call stack from current step depth and call trace
+  // Build call stack by walking backwards from current step
+  // This finds the actual active path, not siblings
   const callStack = createMemo((): CallStackEntry[] => {
-    const result = state.executionResult()
+    const steps = state.steps()
+    const currentIdx = state.currentStep()
     const currentStep = state.currentStepData()
+    const result = state.executionResult()
 
-    if (!result || !currentStep) return []
+    if (!currentStep || !result) return []
 
+    const targetDepth = currentStep.depth
     const stack: CallStackEntry[] = []
-    const currentDepth = currentStep.depth
 
-    // Traverse call trace to build stack
-    function traverse(call: CallTrace, depth: number) {
-      if (depth <= currentDepth) {
-        stack.push({
-          depth,
-          type: call.type,
-          address: call.to ?? call.createdAddress ?? '(unknown)',
-          functionName: call.functionName,
-          isCurrent: depth === currentDepth,
-        })
-      }
+    // Add root call (depth 0) from call trace
+    if (result.callTrace) {
+      stack.push({
+        depth: 0,
+        type: result.callTrace.type,
+        address: result.callTrace.to ?? result.callTrace.createdAddress ?? '(unknown)',
+        functionName: result.callTrace.functionName,
+        stepIndex: 0,
+        isCurrent: targetDepth === 0,
+      })
+    }
 
-      // Continue to children if we need to go deeper
-      if (depth < currentDepth) {
-        for (const child of call.children) {
-          traverse(child, depth + 1)
+    // Walk backwards to find call entries for each depth level
+    // For each depth level 1..targetDepth, find the most recent CALL opcode
+    // that increased depth to that level
+    for (let d = 1; d <= targetDepth; d++) {
+      // Walk backwards from current step to find the call that entered depth d
+      for (let i = currentIdx; i >= 0; i--) {
+        const step = steps[i]
+        if (!step) continue
+
+        // Found a step at depth d-1 that is a call opcode
+        // (the call that created depth d)
+        if (step.depth === d - 1 && CALL_OPCODES.includes(step.op)) {
+          // For CALL opcodes, the target address is typically stack[1]
+          // Stack order: gas, address, value, ... (varies by opcode)
+          const targetAddress = step.stack?.[1] ?? '(unknown)'
+          stack.push({
+            depth: d,
+            type: step.op,
+            address: targetAddress,
+            functionName: undefined, // Would need ABI lookup
+            stepIndex: i,
+            isCurrent: d === targetDepth,
+          })
+          break
         }
       }
     }
 
-    traverse(result.callTrace, 0)
     return stack
   })
 
@@ -80,8 +106,9 @@ export default function CallStack(props: CallStackProps) {
           <For each={callStack()}>
             {(entry) => (
               <div
-                class={`stack-entry ${entry.isCurrent ? 'current' : ''}`}
+                class={`stack-entry ${entry.isCurrent ? 'current' : ''} ${!entry.isCurrent ? 'clickable' : ''}`}
                 style={{ 'padding-left': `${12 + entry.depth * 16}px` }}
+                onClick={() => !entry.isCurrent && state.stepToIndex(entry.stepIndex)}
               >
                 <span class={`call-type type-${entry.type.toLowerCase()}`}>
                   {entry.type}
@@ -150,6 +177,14 @@ export default function CallStack(props: CallStackProps) {
 
         .stack-entry.current {
           background: rgba(59, 130, 246, 0.1);
+        }
+
+        .stack-entry.clickable {
+          cursor: pointer;
+        }
+
+        .stack-entry.clickable:hover {
+          background: var(--color-bg-elevated);
         }
 
         .call-type {

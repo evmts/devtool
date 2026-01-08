@@ -10,7 +10,7 @@
  * +-------------------------------+-------------------------------+
  */
 
-import { Show, onMount } from 'solid-js'
+import { Show, onMount, onCleanup } from 'solid-js'
 import type { DebuggerStateReturn } from '../../lib/debugger-state'
 import Toolbar from './Toolbar'
 import ExecutionTrace from './ExecutionTrace'
@@ -30,10 +30,13 @@ interface DebuggerLayoutProps {
 export default function DebuggerLayout(props: DebuggerLayoutProps) {
   const { state, txHash, source, contractName } = props
 
+  // Setup keyboard shortcuts (must be at component top level)
+  const cleanupKeyboard = state.setupKeyboardShortcuts()
+  onCleanup(cleanupKeyboard)
+
   // Load trace on mount
   onMount(() => {
     state.loadTrace()
-    state.setupKeyboardShortcuts()
   })
 
   return (
