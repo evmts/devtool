@@ -94,8 +94,12 @@ export async function startSyncLoop(): Promise<void> {
     try {
       const response = await fetchSync(cursor, abortController.signal)
 
+      // Check if stopped during fetch
+      if (!running) break
+
       if (!response) {
-        // Aborted or error
+        // Aborted or error - check running before delay
+        if (!running) break
         await delay(retryDelay)
         retryDelay = Math.min(retryDelay * 2, MAX_RETRY_DELAY)
         continue
@@ -128,6 +132,8 @@ export async function startSyncLoop(): Promise<void> {
       }
     } catch (err) {
       emitSyncEvent('error', err)
+      // Check running before delay
+      if (!running) break
       await delay(retryDelay)
       retryDelay = Math.min(retryDelay * 2, MAX_RETRY_DELAY)
     }
