@@ -307,8 +307,13 @@ function convertTevmResult(
   const stateChanges = extras?.stateChanges ?? EMPTY_STATE_CHANGES
 
   // Cache step trace for later retrieval
-  if (hasTrace && result.trace?.structLogs) {
-    cachedStepTrace = result.trace.structLogs.map((step: any, index: number) => ({
+  // Handle both array format (direct trace) and structLogs format
+  const traceSteps = Array.isArray(result.trace)
+    ? result.trace
+    : result.trace?.structLogs
+
+  if (hasTrace && traceSteps) {
+    cachedStepTrace = traceSteps.map((step: any, index: number) => ({
       index,
       pc: step.pc,
       op: step.op,
@@ -391,6 +396,7 @@ async function fetchCallTrace(input: CallInput): Promise<CallTrace | null> {
   if (!client) return null
 
   try {
+    // debug_traceCall expects [callObject, blockTag?, tracerOptions]
     const trace = await client.request({
       method: 'debug_traceCall' as any,
       params: [
@@ -401,9 +407,9 @@ async function fetchCallTrace(input: CallInput): Promise<CallTrace | null> {
           value: input.value,
           gas: input.gas,
           gasPrice: input.gasPrice,
-          blockTag: input.blockTag,
-          tracer: 'callTracer',
         },
+        input.blockTag ? `0x${input.blockTag.toString(16)}` : 'latest',
+        { tracer: 'callTracer' },
       ],
     }) as { calls?: TevmTraceCall[] } & TevmTraceCall
 
@@ -417,6 +423,7 @@ async function fetchStateChanges(input: CallInput): Promise<StateChanges> {
   if (!client) return EMPTY_STATE_CHANGES
 
   try {
+    // debug_traceCall expects [callObject, blockTag?, tracerOptions]
     const result = await client.request({
       method: 'debug_traceCall' as any,
       params: [
@@ -427,11 +434,11 @@ async function fetchStateChanges(input: CallInput): Promise<StateChanges> {
           value: input.value,
           gas: input.gas,
           gasPrice: input.gasPrice,
-          blockTag: input.blockTag,
+        },
+        input.blockTag ? `0x${input.blockTag.toString(16)}` : 'latest',
+        {
           tracer: 'prestateTracer',
-          tracerConfig: {
-            diffMode: true,
-          },
+          tracerConfig: { diffMode: true },
         },
       ],
     }) as {
@@ -477,38 +484,49 @@ function convertPrestateDiff(result: {
   const nonces: NonceChange[] = []
   const code: CodeChange[] = []
 
+  // Default values for newly created/first-touched accounts
+  const ZERO_BALANCE = '0x0' as Hex
+  const ZERO_NONCE = 0
+  const EMPTY_CODE = '0x' as Hex
+
   for (const [address, postState] of Object.entries(result.post)) {
     const preState = result.pre[address]
-    if (!preState) continue
 
-    if (postState.balance && postState.balance !== preState.balance) {
+    // Handle balance changes (including new accounts)
+    const oldBalance = preState?.balance ?? ZERO_BALANCE
+    if (postState.balance && postState.balance !== oldBalance) {
       balances.push({
         address: address as Address,
-        oldBalance: BigInt(preState.balance),
+        oldBalance: BigInt(oldBalance),
         newBalance: BigInt(postState.balance),
         reason: 'other',
       })
     }
 
-    if (postState.nonce !== undefined && postState.nonce !== preState.nonce) {
+    // Handle nonce changes (including new accounts)
+    const oldNonce = preState?.nonce ?? ZERO_NONCE
+    if (postState.nonce !== undefined && postState.nonce !== oldNonce) {
       nonces.push({
         address: address as Address,
-        oldNonce: BigInt(preState.nonce),
+        oldNonce: BigInt(oldNonce),
         newNonce: BigInt(postState.nonce),
       })
     }
 
-    if (postState.code && postState.code !== preState.code) {
+    // Handle code changes (including new contracts)
+    const oldCode = preState?.code ?? EMPTY_CODE
+    if (postState.code && postState.code !== oldCode) {
       code.push({
         address: address as Address,
-        oldCode: preState.code,
+        oldCode,
         newCode: postState.code,
       })
     }
 
+    // Handle storage changes
     if (postState.storage) {
       for (const [slot, newValue] of Object.entries(postState.storage)) {
-        const oldValue = preState.storage?.[slot as Hex] ?? ('0x0' as Hex)
+        const oldValue = preState?.storage?.[slot as Hex] ?? ('0x0' as Hex)
         if (newValue !== oldValue) {
           storage.push({
             address: address as Address,
