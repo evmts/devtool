@@ -86,10 +86,18 @@ function extractEpoch(request: Request): number {
   return Number.isNaN(parsed) ? 0 : parsed
 }
 
+type ParseResult =
+  | { ok: true; request: JsonRpcRequest }
+  | { ok: false; error: 'parse' | 'batch' | 'invalid' }
+
 /** Parse JSON-RPC request body */
-async function parseBody(request: Request): Promise<JsonRpcRequest | null> {
+async function parseBody(request: Request): Promise<ParseResult> {
   try {
     const body = await request.json()
+    // Reject batch requests (MVP: single requests only)
+    if (Array.isArray(body)) {
+      return { ok: false, error: 'batch' }
+    }
     // Basic validation
     if (
       typeof body !== 'object' ||
@@ -97,11 +105,11 @@ async function parseBody(request: Request): Promise<JsonRpcRequest | null> {
       body.jsonrpc !== '2.0' ||
       typeof body.method !== 'string'
     ) {
-      return null
+      return { ok: false, error: 'invalid' }
     }
-    return body as JsonRpcRequest
+    return { ok: true, request: body as JsonRpcRequest }
   } catch {
-    return null
+    return { ok: false, error: 'parse' }
   }
 }
 
@@ -166,13 +174,20 @@ export default {
     }
 
     // Parse request body
-    const rpcRequest = await parseBody(request)
-    if (!rpcRequest) {
+    const parseResult = await parseBody(request)
+    if (!parseResult.ok) {
+      const errorMsg = parseResult.error === 'batch'
+        ? 'Batch requests not supported'
+        : parseResult.error === 'parse'
+        ? 'Invalid JSON'
+        : 'Invalid JSON-RPC request'
       return rpcResponse(
-        jsonRpcError(null, JSON_RPC_ERROR_CODES.PARSE_ERROR, 'Invalid JSON-RPC request'),
+        jsonRpcError(null, JSON_RPC_ERROR_CODES.PARSE_ERROR, errorMsg),
         400
       )
     }
+
+    const rpcRequest = parseResult.request
 
     // Validate method
     const methodCheck = validateMethod(rpcRequest.method)
@@ -194,38 +209,46 @@ export default {
     let cacheStatus: CacheStatus = 'BYPASS'
     let result: JsonRpcResponse
 
-    if (shouldBypassCache(rpcRequest.method)) {
-      // No caching for time-sensitive methods
-      const proxyResult = await proxyRequest(proxyConfig, rpcRequest)
-      if (!proxyResult.ok) {
-        return rpcResponse(
-          jsonRpcError(rpcRequest.id, JSON_RPC_ERROR_CODES.SERVER_ERROR, proxyResult.error),
-          502
+    try {
+      if (shouldBypassCache(rpcRequest.method)) {
+        // No caching for time-sensitive methods
+        const proxyResult = await proxyRequest(proxyConfig, rpcRequest)
+        if (!proxyResult.ok) {
+          return rpcResponse(
+            jsonRpcError(rpcRequest.id, JSON_RPC_ERROR_CODES.SERVER_ERROR, proxyResult.error),
+            502
+          )
+        }
+        result = proxyResult.result
+        cacheStatus = 'BYPASS'
+      } else {
+        // Use caching
+        const cached = await getOrSetCached(
+          chainId,
+          rpcRequest.method,
+          params,
+          epoch,
+          CACHE_NAMESPACE,
+          async () => {
+            const proxyResult = await proxyRequest(proxyConfig, rpcRequest)
+            if (!proxyResult.ok) {
+              throw new Error(proxyResult.error)
+            }
+            // Cache the entire response
+            return proxyResult.result
+          },
+          CACHE_TTL
         )
-      }
-      result = proxyResult.result
-      cacheStatus = 'BYPASS'
-    } else {
-      // Use caching
-      const cached = await getOrSetCached(
-        chainId,
-        rpcRequest.method,
-        params,
-        epoch,
-        CACHE_NAMESPACE,
-        async () => {
-          const proxyResult = await proxyRequest(proxyConfig, rpcRequest)
-          if (!proxyResult.ok) {
-            throw new Error(proxyResult.error)
-          }
-          // Cache the entire response
-          return proxyResult.result
-        },
-        CACHE_TTL
-      )
 
-      result = cached.result as JsonRpcResponse
-      cacheStatus = cached.status
+        result = cached.result as JsonRpcResponse
+        cacheStatus = cached.status
+      }
+    } catch (err) {
+      const message = err instanceof Error ? err.message : 'Upstream request failed'
+      return rpcResponse(
+        jsonRpcError(rpcRequest.id, JSON_RPC_ERROR_CODES.SERVER_ERROR, message),
+        502
+      )
     }
 
     // Return response with headers
