@@ -227,9 +227,18 @@ export async function fetchContractArtifact(
     }
   }
 
-  // Try to fetch verified source from Basescan
-  const apiKey = chainId === 8453 ? config.basescanApiKey : config.etherscanApiKey
-  const verified = await fetchVerifiedSource(address, chainId, apiKey)
+  // Try to fetch verified source from Basescan (Base only for MVP)
+  if (!SUPPORTED_CHAINS.has(chainId)) {
+    return {
+      address,
+      chainId,
+      verified: false,
+      fetchedAt: now,
+      bytecodeHash: hashBytecode(bytecode),
+    }
+  }
+
+  const verified = await fetchVerifiedSource(address, chainId, config.basescanApiKey)
 
   if (verified?.verified && verified.abi) {
     return {
