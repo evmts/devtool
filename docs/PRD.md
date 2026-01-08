@@ -44,7 +44,7 @@ Base-first, local-first block explorer with Tenderly-class simulation + step deb
 3. Enter debugger -> step through execution with source highlighting (if verified)
 
 ### J3: Simulate before sending
-1. Choose contract+function (or raw calldata), set from/value/gas, optionally pin block
+1. Choose contract+function (or raw calldata), set from/value/gas (latest only in UI)
 2. Run simulation -> get same artifact set as real tx: trace, diffs, logs, gas
 3. Iterate quickly (re-simulate)
 
@@ -70,6 +70,7 @@ Base-first, local-first block explorer with Tenderly-class simulation + step deb
 - **Debugging-first**: prioritize debugger UX over non-critical explorer cosmetics
 - **Base-native**: smart accounts, bundlers, paymasters treated as first-class objects
 - **Local-first**: app is usable without network; network adds freshness and deep fetches
+- **Latest-only UX**: users see a single "latest" view; internal pinning is allowed but never exposed
 
 ---
 
@@ -94,7 +95,7 @@ Base-first, local-first block explorer with Tenderly-class simulation + step deb
 - **Replay**: open any tx hash and produce full debugging artifacts
 - **Simulate**:
   - Inputs: chain (Base default), from, to, value, calldata/function params, gas
-  - Block context: latest + pinned block number option
+  - Block context: latest only in UI (internal pinning allowed)
   - Optional advanced: state overrides (at least raw slot overrides via JSON)
 - **Debugger UI**:
   - 4-panel layout (Tenderly-like):
@@ -112,6 +113,10 @@ Base-first, local-first block explorer with Tenderly-class simulation + step deb
   - EntryPoint interactions (validation + execution)
   - Bundler tx that included the UserOp(s)
   - Paymaster usage (sponsored vs not)
+- Discovery:
+  - Search by UserOp hash
+  - Link from bundler tx to UserOp detail
+  - UserOp list on smart-account address pages
 - UX expectations:
   - UserOp detail view that explains outcome clearly
   - Links between UserOp <-> bundler tx <-> inner calls/events/state changes
@@ -125,6 +130,7 @@ Base-first, local-first block explorer with Tenderly-class simulation + step deb
 ### P0: Local-first / PWA behavior
 - Installable PWA with app scope `/app/`
 - Offline: app shell offline, previously visited key pages offline, clear "last synced block" indicator
+- Local cache: persisted client storage with explicit eviction policy (LRU/size); stale data is labeled
 - Sync: long-poll "next blocks" feed (stateless retry), incremental updates, "X new blocks available -> update" affordance
 
 ### P0: Sharing

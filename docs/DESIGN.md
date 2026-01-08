@@ -72,6 +72,10 @@
 | Elevation | 3 levels: background, card, panel |
 | Color | neutral base + semantic states (Success, Warning, Error, Stale/Offline) |
 
+### PWA + Service Worker Scope
+- Service worker registered at `/sw.js` with scope `/` (so marketing pages have basic offline)
+- PWA manifest scope + start_url: `/app/` (installed app is app-only)
+
 ### Global Affordances
 - Copy chips everywhere for: address, tx hash, userOp hash, calldata
 - Open in new tab icon for deep links
@@ -167,6 +171,10 @@ On enter: redirect to canonical page; no "results list" unless ambiguous.
 | State Changes | Grouped by address (Balance, Nonce, Storage) |
 | Debugger | Full 4-panel view |
 
+**EIP-4337 Discovery (tx detail)**:
+- If tx is a bundler tx: show "UserOperations" panel with list + links
+- If tx maps to a single UserOp: show a direct link to UserOp detail
+
 **Trace Tab Toolbar**:
 - Search within trace
 - Toggle: Calls only / Full
@@ -254,7 +262,7 @@ Toolbar (sticky bottom): [Prev] [Next] [Step Over] [Step Out] [Jump to Revert]
 - From address input
 - Value (ETH) input
 - Gas limit (optional; default auto)
-- Advanced (collapsible): Block number pin, State overrides (JSON editor), Timestamp override
+- Advanced (collapsible): State overrides (JSON editor), Timestamp override
 
 **Submit**: Primary "Simulate", Secondary "Reset"
 
@@ -314,6 +322,11 @@ Reuse Tx detail UI 1:1 with differences:
 - Top bar: Online/offline state
 - Near blocks list: "Live" + pulsing dot when streaming
 - On reconnect after gap: toast "Catching up..." then "Updated" (or silent)
+
+### Local Cache + Eviction (UI-visible)
+- Storage: IndexedDB for page payloads + debugger artifacts; Cache Storage for assets
+- Eviction: LRU by size + age; surface "Cache cleared" toast when a page is evicted
+- Staleness: subtle badge on cached pages ("Cached", "Stale") with last-updated time
 
 ---
 

@@ -26,8 +26,10 @@
 
 ### Product Invariants (engineering implications)
 - UI shows "latest" only (no user-facing block pin); internal pinning allowed for determinism
+- "Latest" shown to users maps to `processedHead` (not raw upstream head)
 - App must run offline: cached navigation + cached pages + cached artifacts
 - Step debugger runs client-side (prefer off-main-thread) and works offline for cached artifacts
+ - Root service worker scope `/`, PWA manifest scope `/app/`
 
 ---
 
@@ -101,6 +103,14 @@ prompts/                # prompt files referenced in git notes
 - `AGENTS.md`: read Voltaire + Tevm llms.txt; follow conventions; how to run dev/test/deploy
 - `CONTRIBUTING.md`: small commits + git notes process
 
+**Dev Orchestration**
+- Single command target (future `zig build dev`) should start Astro dev + Wrangler dev for workers + DO emulation + `.dev.vars` injection
+
+**Git Notes (prompt capture)**
+- Prompts stored in `prompts/`
+- Each commit includes a git note with prompt file reference
+- CI reminder if commits touch prod code without a prompt note
+
 ---
 
 ## 3) Core Data Planes
@@ -115,12 +125,22 @@ prompts/                # prompt files referenced in git notes
 
 ---
 
+## 3.1) IndexSupply Query Layer (server-only)
+**Rule**: client never sends raw SQL. All IndexSupply queries are templated and parameterized in Workers.
+
+**Required query families**:
+- blocks list + block detail
+- tx list + tx detail (by block, by address)
+- logs/events by address + topic
+- UserOp events by entrypoint + userOpHash
+
 ## 4) "Latest" Semantics + Local-first Sync Model
 
 ### Key Model
 - Browser keeps `cursor = lastBlockSeen`
 - Browser keeps `epoch[address] = lastWriteBlockSeenForAddress` (coarse invalidation)
 - Browser caches `slotValue(address, slot, epoch[address])`
+- UI labels "latest" as `processedHead` and shows last synced time
 
 ### Long-poll Sync (stateless retry)
 
@@ -160,7 +180,7 @@ type WriteSet = {
 **DO Alarm Loop**:
 1. Poll Alchemy `eth_blockNumber`
 2. For each unseen block: fetch block + txs
-3. Execute txs in Tevm (instrument SSTORE/code/balance writes)
+3. Execute txs in Tevm (instrument writes only: SSTORE/code/balance)
 4. Store: `BlockSummary`, `WriteSet(block, addresses[])`
 5. Update `processedHead`
 6. Resolve waiting long-polls
@@ -196,6 +216,7 @@ No cache purges required; epoch change produces new key.
 - App Worker mints signed token (JWT/HMAC), sets as cookie or in bootstrap JSON
 - SW attaches token to `/rpc`, `/sync`, `/contracts` requests
 - Rate limit: per token + per IP
+- Token lifecycle: short-lived + silent refresh on app boot; SW retries once on 401
 
 ---
 
@@ -205,7 +226,8 @@ No cache purges required; epoch change produces new key.
 
 **Behavior**:
 1. Fetch via whatsabi (ABI mandatory; source/sourcemap best-effort)
-2. Cache: SW cache (local) -> Cloudflare edge cache (shared) -> R2 backing store (optional)
+2. Cache: SW cache (local) -> Cloudflare edge cache (shared) -> R2 backing store (recommended)
+3. TTL: long-lived with stale-while-revalidate; re-fetch on cache miss or explicit refresh
 
 **Artifact Shape**:
 ```typescript
@@ -236,7 +258,7 @@ type ContractArtifact = {
 - Artifact generation (call tree, steps, state diff, logs)
 
 **Service Worker** provides:
-- Offline asset caching + cached page data
+- Offline asset caching (Cache Storage) + cached page data/artifacts (IndexedDB)
 - State read caching (slots/code/balance)
 - Sync long-poll loop
 
@@ -258,6 +280,11 @@ Keep one canonical schema in `packages/shared/schemas/*`.
 Use IndexSupply logs for EntryPoint `UserOperationEvent` (and related events).
 
 Query by: `userOpHash` (topic1), sender/paymaster, tx_hash linkage.
+
+### Discovery
+- Search by `userOpHash` routes to `/app/userop/:hash`
+- Bundler tx detail links to UserOp detail
+- Smart account address page includes "UserOps" section
 
 ### UI Data Needs
 - userOpHash, sender, paymaster, nonce, success, gasCost, gasUsed
@@ -282,6 +309,10 @@ MVP: linking + explanation > perfect slicing.
 - RPC gateway cache hit rate
 - Error rates (5xx, upstream failures)
 - Long-poll concurrency and timeouts
+
+### Retention & Export
+- Analytics Engine retention set per env (documented)
+- Scheduled export (later) for long-term storage if needed
 
 ---
 
@@ -360,4 +391,4 @@ MVP: linking + explanation > perfect slicing.
 |----------|---------|----------------|
 | Invalidation granularity MVP | per-address vs per-slot | per-address |
 | Journal retention window | N blocks | 256 blocks; if older => client reset |
-| Simulation persistence MVP | rerun-on-open vs store full artifacts | rerun-on-open (store request only) |
+| Simulation persistence MVP | rerun-on-open vs store artifacts | store artifacts in R2 with TTL; re-run on miss |
