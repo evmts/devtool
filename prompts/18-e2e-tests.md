@@ -1,8 +1,8 @@
 # 18 E2E Tests
 
 ## Status
-- [ ] Research & Planning
-- [ ] Implementation
+- [x] Research & Planning
+- [x] Implementation
 - [ ] Testing
 - [ ] Verification
 - [ ] Review & Amend Previous Prompts
@@ -29,14 +29,14 @@ Playwright tests for core flows with deterministic fixtures.
 4. Plan: Fixed tx hashes for determinism
 
 ## Tasks
-- [ ] Setup Playwright config
-- [ ] Create fixtures/tx-hashes.ts - known txs
-- [ ] Create tests/explorer.spec.ts
-- [ ] Create tests/tx-detail.spec.ts
-- [ ] Create tests/debugger.spec.ts
-- [ ] Create tests/simulation.spec.ts
-- [ ] Create tests/offline.spec.ts
-- [ ] Create tests/userop.spec.ts
+- [x] Setup Playwright config
+- [x] Create fixtures/tx-hashes.ts - known txs
+- [x] Create tests/explorer.spec.ts
+- [x] Create tests/tx-detail.spec.ts
+- [x] Create tests/debugger.spec.ts
+- [x] Create tests/simulation.spec.ts
+- [x] Create tests/offline.spec.ts
+- [x] Create tests/userop.spec.ts
 
 ## Files to Create
 - `packages/e2e/playwright.config.ts`
