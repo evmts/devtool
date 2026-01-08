@@ -36,14 +36,48 @@ let status: WorkerStatus = {
   rpcUrl: '',
 }
 
+// Store init options to recreate client after state-mutating operations
+let initOptions: TevmWorkerOptions | null = null
+
 // Cached step trace from last execution
 let cachedStepTrace: TraceStep[] = []
 
+/** Recreate client with fresh forked state (for isolation after state overrides) */
+async function recreateClient(): Promise<void> {
+  if (!initOptions) throw new Error('Worker not initialized')
+
+  const { rpcUrl, authToken } = initOptions
+
+  client = createMemoryClient({
+    common: base,
+    fork: {
+      transport: http(rpcUrl, {
+        fetchOptions: authToken ? {
+          headers: { Authorization: `Bearer ${authToken}` },
+        } : undefined,
+      }),
+    },
+  })
+
+  await client.tevmReady()
+}
+
+// Base chain ID - MVP is Base-only per CLAUDE.md constraints
+const BASE_CHAIN_ID = 8453
+
 const api: TevmWorkerApi = {
   async init(options: TevmWorkerOptions): Promise<void> {
-    const { rpcUrl, chainId = 8453, authToken } = options
+    const { rpcUrl, chainId, authToken } = options
+
+    // MVP: Base-only - reject other chains
+    if (chainId !== undefined && chainId !== BASE_CHAIN_ID) {
+      throw new Error(`Only Base (chainId ${BASE_CHAIN_ID}) is supported. Got: ${chainId}`)
+    }
 
     try {
+      // Store options for recreating client after state-mutating operations
+      initOptions = options
+
       client = createMemoryClient({
         common: base,
         fork: {
@@ -59,7 +93,7 @@ const api: TevmWorkerApi = {
 
       status = {
         initialized: true,
-        chainId,
+        chainId: BASE_CHAIN_ID,
         rpcUrl,
       }
     } catch (err) {
@@ -166,7 +200,14 @@ const api: TevmWorkerApi = {
       skipBalance: true,
     })
 
-    return convertTevmResult(result, includeTrace)
+    const executionResult = convertTevmResult(result, includeTrace)
+
+    // Reset client if state overrides were applied to ensure isolation
+    if (stateOverrides && Object.keys(stateOverrides).length > 0) {
+      await recreateClient()
+    }
+
+    return executionResult
   },
 
   async getSteps(params: GetStepsParams): Promise<TraceStep[]> {
@@ -189,6 +230,7 @@ const api: TevmWorkerApi = {
   async reset(): Promise<void> {
     cachedStepTrace = []
     client = null
+    initOptions = null
     status = {
       initialized: false,
       chainId: 8453,
