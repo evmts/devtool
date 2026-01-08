@@ -1,4 +1,5 @@
 import { createSignal, For, onMount, onCleanup } from "solid-js";
+import "./Sidebar.css";
 
 interface NavItem {
 	label: string;
@@ -55,45 +56,12 @@ export default function Sidebar() {
 	});
 
 	return (
-		<aside
-			class="sidebar"
-			classList={{ collapsed: collapsed() }}
-			style={{
-				width: collapsed() ? "60px" : "var(--sidebar-width)",
-				"min-width": collapsed() ? "60px" : "var(--sidebar-width)",
-				background: "var(--color-bg-elevated)",
-				"border-right": "1px solid var(--color-border)",
-				display: "flex",
-				"flex-direction": "column",
-				transition: "width 0.2s ease",
-			}}
-		>
-			<div
-				style={{
-					padding: "16px",
-					"border-bottom": "1px solid var(--color-border)",
-					display: "flex",
-					"align-items": "center",
-					"justify-content": collapsed() ? "center" : "space-between",
-				}}
-			>
-				{!collapsed() && (
-					<span style={{ "font-weight": "600", "font-size": "14px" }}>
-						Base Explorer
-					</span>
-				)}
+		<aside class="sidebar" classList={{ collapsed: collapsed() }}>
+			<div class="sidebar-header">
+				{!collapsed() && <span class="sidebar-title">Base Explorer</span>}
 				<button
 					onClick={() => setCollapsed(!collapsed())}
-					style={{
-						background: "transparent",
-						border: "none",
-						color: "var(--color-text-muted)",
-						cursor: "pointer",
-						padding: "4px",
-						display: "flex",
-						"align-items": "center",
-						"justify-content": "center",
-					}}
+					class="collapse-button"
 					aria-label={collapsed() ? "Expand sidebar" : "Collapse sidebar"}
 				>
 					<svg
@@ -114,35 +82,18 @@ export default function Sidebar() {
 					</svg>
 				</button>
 			</div>
-			<nav style={{ flex: 1, padding: "8px" }}>
+			<nav class="sidebar-nav">
 				<For each={navItems}>
 					{(item) => (
 						<a
 							href={item.href}
+							class="nav-item"
+							classList={{ active: currentPath() === item.href }}
 							aria-label={item.label}
 							title={collapsed() ? item.label : undefined}
-							style={{
-								display: "flex",
-								"align-items": "center",
-								gap: collapsed() ? "0" : "12px",
-								padding: "10px 12px",
-								"border-radius": "6px",
-								color:
-									currentPath() === item.href
-										? "var(--color-text)"
-										: "var(--color-text-muted)",
-								background:
-									currentPath() === item.href
-										? "var(--color-bg-panel)"
-										: "transparent",
-								"text-decoration": "none",
-								"font-size": "14px",
-								transition: "background 0.15s ease",
-								"justify-content": collapsed() ? "center" : "flex-start",
-							}}
 						>
 							<NavIcon name={item.icon} />
-							{!collapsed() && <span>{item.label}</span>}
+							<span class="nav-text">{item.label}</span>
 						</a>
 					)}
 				</For>
