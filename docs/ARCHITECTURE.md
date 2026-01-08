@@ -1,0 +1,363 @@
+# Engineering Architecture Design Doc v0.1
+## Base Explorer + Tevm Debugger (MVP)
+
+**Scope**: Base (chainId=8453) only; Explorer + Tenderly-class simulate/replay/debug; local-first PWA; Cloudflare Workers (no Pages); IaC via Terraform; TS-first.
+
+---
+
+## 0) Goals, Constraints, Invariants
+
+### Goals
+- **Local-first feel**: browser behaves like "a Base node" (Tevm exec + cached state), Cloudflare is sync + cache + proxy
+- **Tenderly parity core**: simulation + replay + call trace + events + state changes + step debugger with source mapping
+- **Base-native**: EIP-4337 UserOperations first-class; CDP "smart accounts" = 4337
+- **Fast**: minimize storage-slot waterfall; shared caching via Cloudflare; aggressive client caching
+
+### Hard Constraints
+| Constraint | Detail |
+|------------|--------|
+| Infra | Deploy only Cloudflare Workers (no Pages) |
+| IaC | Terraform provisions all infra; secrets injected via CI for staging/prod; dev uses gitignored `.dev.vars` |
+| Language | All code TypeScript (Zig only if later required) |
+| Package Manager | pnpm monorepo |
+| Linting | Biome |
+| Testing | Vitest unit tests; Playwright E2E w/ real RPC key |
+| Data Sources | IndexSupply (server-side only), whatsabi (verified contracts), Alchemy (RPC) |
+
+### Product Invariants (engineering implications)
+- UI shows "latest" only (no user-facing block pin); internal pinning allowed for determinism
+- App must run offline: cached navigation + cached pages + cached artifacts
+- Step debugger runs client-side (prefer off-main-thread) and works offline for cached artifacts
+
+---
+
+## 1) System Overview
+
+### Components
+
+**Browser**:
+- Astro app in SPA navigation mode (client router + SSR pages)
+- Root Service Worker (scope `/`) for offline, caching, sync coordination
+- Tevm execution in Web Worker to avoid blocking UI; fetches go through SW
+
+**Cloudflare**:
+| Worker | Route | Purpose |
+|--------|-------|---------|
+| app | `/app/*` | SSR HTML + assets; injects bootstrap config + auth token |
+| rpc | `/rpc/:chainId` | Scoped JSON-RPC gateway to Alchemy; caching; method allowlist; rate limits |
+| sync | `/sync/*` | Long-poll block stream + invalidation journal |
+| block-processor | (DO leader + alarm) | Polls head, executes blocks with Tevm, emits write-sets |
+| contracts | `/contracts/*` | Verified ABI/source fetch via whatsabi; caches results |
+| metrics | `/m` | First-party analytics ingest to Analytics Engine |
+
+**External**:
+- Alchemy: upstream JSON-RPC
+- IndexSupply: SQL for blocks/txs/logs (and EIP-4337 event queries)
+- whatsabi: verified ABI/source acquisition
+
+### High-level Diagram
+```
+Browser (Astro SPA + SW + Tevm Worker)
+  |  /app/* (SSR + assets)
+  |  /m (analytics)
+  |  /sync/* (long-poll blocks+invalidation)
+  |  /contracts/* (ABI/source)
+  |  /rpc/8453 (JSON-RPC proxy + cache)
+  v
+Cloudflare Workers
+  - app
+  - sync + DO (BlockFeed)
+  - rpc
+  - contracts
+  - metrics
+  - block-processor (Tevm per block)
+  v
+External: Alchemy / IndexSupply / whatsabi
+```
+
+---
+
+## 2) Repo & Package Layout
+
+**Principles**: flat-ish, "one responsibility per package", TS-first, "one item per file" where reasonable.
+
+```
+packages/
+  app/                  # Astro SSR app worker: /app/* + manifest + sw registration
+  worker-rpc/           # /rpc/:chainId JSON-RPC gateway
+  worker-sync/          # /sync/* HTTP endpoints + DO binding client
+  worker-block/         # block processor entry (optional if all in DO)
+  worker-contracts/     # /contracts/* (whatsabi fetch + cache)
+  worker-metrics/       # /m ingestion to Analytics Engine
+  shared/               # types, schemas, cache keys, auth, utilities
+  e2e/                  # Playwright tests + fixtures
+  infra/                # terraform modules + envs/dev|staging|prod
+tools/
+  scripts/              # dev orchestration, git-notes helpers
+prompts/                # prompt files referenced in git notes
+```
+
+**Required Repo Docs**:
+- `AGENTS.md`: read Voltaire + Tevm llms.txt; follow conventions; how to run dev/test/deploy
+- `CONTRIBUTING.md`: small commits + git notes process
+
+---
+
+## 3) Core Data Planes
+
+| Plane | Source | Usage |
+|-------|--------|-------|
+| **Explorer** (blocks/txs/logs/userops) | IndexSupply via CF Worker proxy | Lists, search (never from browser) |
+| **State read** (Tevm execution) | `/rpc/8453` -> Alchemy | All eth_getStorageAt, eth_getCode, eth_getBalance, etc. |
+| **Sync** (real-time) | `/sync/*` via DO | Long-poll blocks + invalidations |
+| **Contract metadata** (decoding + source) | `/contracts/:chainId/:address` | whatsabi + cache |
+| **Telemetry** | `/m` | Analytics Engine |
+
+---
+
+## 4) "Latest" Semantics + Local-first Sync Model
+
+### Key Model
+- Browser keeps `cursor = lastBlockSeen`
+- Browser keeps `epoch[address] = lastWriteBlockSeenForAddress` (coarse invalidation)
+- Browser caches `slotValue(address, slot, epoch[address])`
+
+### Long-poll Sync (stateless retry)
+
+**Endpoint**: `GET /sync/blocks?cursor=<blockNumber>`
+
+**Behavior**:
+- If `cursor < processedHead`: return immediately with `[cursor+1..processedHead]`
+- Else: hold request until new block processed or timeout (20-25s), then return (possibly empty)
+- If cursor too old (beyond journal retention): return `reset=true` and current head; client clears caches
+
+**Response Shape**:
+```typescript
+type SyncResponse = {
+  head: number;               // latest processed block
+  reset?: boolean;            // client must drop local state
+  blocks?: BlockSummary[];    // consecutive blocks after cursor
+  writes?: WriteSet[];        // invalidations keyed by block
+};
+
+type WriteSet = {
+  block: number;
+  addresses: `0x${string}`[]; // addresses written (coarse invalidation)
+};
+```
+
+**Why Coarse Invalidation (MVP)**:
+- Aligns with "invalidate huge chunks after gap" approach
+- Keeps client state small and update logic simple
+- Reduces waterfall by encouraging refetching through Cloudflare cache
+
+---
+
+## 5) Block Processor (Cloudflare-side Tevm per block)
+
+**Implementation**: One Durable Object per chain (`BlockFeedDO(8453)`) as leader + journal + long-poll coordinator.
+
+**DO Alarm Loop**:
+1. Poll Alchemy `eth_blockNumber`
+2. For each unseen block: fetch block + txs
+3. Execute txs in Tevm (instrument SSTORE/code/balance writes)
+4. Store: `BlockSummary`, `WriteSet(block, addresses[])`
+5. Update `processedHead`
+6. Resolve waiting long-polls
+
+**Reorg Handling (MVP "crash-only")**:
+- Detect mismatch via parent hash
+- On reorg: set `reset=true` for clients, clear journal back to common ancestor, bump `reorgEpoch`
+
+---
+
+## 6) JSON-RPC Gateway Worker (`/rpc/:chainId`)
+
+### Requirements
+- Scoped (token required)
+- Allowlist methods (MVP):
+  - `eth_getStorageAt`, `eth_getCode`, `eth_getBalance`, `eth_getTransactionCount`
+  - `eth_getTransactionByHash`, `eth_getTransactionReceipt`
+  - `eth_blockNumber`, `eth_getBlockByNumber` (optional)
+- Deny send/mempool methods: `eth_sendRawTransaction`, etc.
+
+### Caching Model (coarse epochs)
+Client includes epoch header: `X-Tevm-Epoch: <number>`
+
+Cache key includes: `chainId + method + paramsHash + epoch`
+
+No cache purges required; epoch change produces new key.
+
+### Response Headers
+- `X-Processed-Head: <blockNumber>`
+- `X-Cache: HIT|MISS|BYPASS`
+
+### Token Scoping
+- App Worker mints signed token (JWT/HMAC), sets as cookie or in bootstrap JSON
+- SW attaches token to `/rpc`, `/sync`, `/contracts` requests
+- Rate limit: per token + per IP
+
+---
+
+## 7) Contract Artifacts (`/contracts`)
+
+**Endpoint**: `GET /contracts/:chainId/:address`
+
+**Behavior**:
+1. Fetch via whatsabi (ABI mandatory; source/sourcemap best-effort)
+2. Cache: SW cache (local) -> Cloudflare edge cache (shared) -> R2 backing store (optional)
+
+**Artifact Shape**:
+```typescript
+type ContractArtifact = {
+  address: `0x${string}`;
+  chainId: number;
+  abi?: unknown;                     // JSON ABI
+  sources?: Record<string, string>;  // filename -> source
+  sourcemaps?: Record<string, string>;
+  verified: boolean;
+  fetchedAt: number;
+};
+```
+
+**Usage**: function decode, event decode, custom error decode, debugger source panel
+
+**Fallback**: no source => show disassembly
+
+---
+
+## 8) Tevm Execution Placement (client-first)
+
+### Runtime Split
+**Web Worker** runs Tevm for:
+- Replay tx
+- Simulation
+- Stepping
+- Artifact generation (call tree, steps, state diff, logs)
+
+**Service Worker** provides:
+- Offline asset caching + cached page data
+- State read caching (slots/code/balance)
+- Sync long-poll loop
+
+### Artifact Contract (what UI consumes)
+MVP must output:
+- Execution summary: status, revert reason, gas used
+- Call tree (calls-only view)
+- Event list (decoded + raw)
+- State changes (balances + storage writes; coarse OK)
+- Step trace (for debugger; can be streamed/virtualized)
+
+Keep one canonical schema in `packages/shared/schemas/*`.
+
+---
+
+## 9) EIP-4337 UserOperations (Base P0)
+
+### Data Source
+Use IndexSupply logs for EntryPoint `UserOperationEvent` (and related events).
+
+Query by: `userOpHash` (topic1), sender/paymaster, tx_hash linkage.
+
+### UI Data Needs
+- userOpHash, sender, paymaster, nonce, success, gasCost, gasUsed
+- bundler tx hash + block/time
+- entrypoint address/version
+
+### Debugging Strategy
+Debugger anchors at bundler tx, with filter mode: focus on calls/events attributed to this userOp.
+MVP: linking + explanation > perfect slicing.
+
+---
+
+## 10) Observability & Analytics
+
+### Product Analytics (adblock-resistant)
+- Browser + server emit events to `POST /m`
+- metrics worker writes to Analytics Engine (dataset per env)
+- Event schema: `event, ts, sessionId, path, props` (keep props small)
+
+### Operational Signals (must monitor)
+- Block processor lag: `upstreamHead - processedHead`
+- RPC gateway cache hit rate
+- Error rates (5xx, upstream failures)
+- Long-poll concurrency and timeouts
+
+---
+
+## 11) Infrastructure & Deployment (Terraform + CI)
+
+### Environments
+`dev` / `staging` / `prod` (separate keys, datasets, DO namespaces)
+
+### Terraform Responsibilities
+- Workers (scripts, routes, bindings)
+- Durable Object namespaces + bindings
+- Analytics Engine dataset bindings
+- (Optional) R2 buckets for artifacts
+- DNS/routes
+
+### Secrets Strategy
+- **dev**: `.dev.vars` gitignored; `wrangler dev`
+- **staging/prod**: GitHub Actions secrets -> `wrangler secret put` after deploy
+
+### CI Pipeline (per env)
+1. biome + typecheck
+2. vitest
+3. build bundles
+4. terraform plan/apply
+5. wrangler deploy each worker
+6. wrangler secrets (if changed)
+7. playwright smoke (staging)
+
+---
+
+## 12) Testing
+
+### Unit (Vitest)
+- Cache key canonicalization
+- Token verify/mint
+- IndexSupply query builders (template safety)
+- Sync journal window logic
+- Trace navigation helpers (step over/out)
+
+### E2E (Playwright, staging)
+- search -> tx detail -> debugger jump to revert
+- simulate -> sim result -> debugger
+- userOp -> bundler tx link -> debugger
+- offline mode smoke: load once online, toggle offline, revisit cached tx page renders
+
+**Determinism**: use fixed tx hashes known to exist on Base; avoid asserting on rapidly changing lists.
+
+---
+
+## 13) Security / Abuse Controls (MVP must-haves)
+
+| Control | Implementation |
+|---------|----------------|
+| Auth | `/rpc`, `/sync`, `/contracts` require token |
+| Method allowlist | `/rpc` strict allowlist |
+| Rate limits | Per-IP + per-token |
+| CORS | Restricted to your origin |
+| SQL safety | IndexSupply: only templated queries, no arbitrary SQL from client |
+| Size limits | Request body limits (calldata, sim inputs) |
+
+---
+
+## 14) Performance Notes (critical path)
+
+- Default trace view = calls-only; full opcode trace is virtualized + lazy
+- Avoid storage waterfall:
+  - SW caches aggressively
+  - Future: add `prefetchCall` endpoint to return read-set/value bundle (post-MVP)
+- SSR should only render: summary + calls-only trace skeleton; defer heavy Tevm execution to client worker
+
+---
+
+## 15) Open Decisions
+
+| Decision | Options | Recommendation |
+|----------|---------|----------------|
+| Invalidation granularity MVP | per-address vs per-slot | per-address |
+| Journal retention window | N blocks | 256 blocks; if older => client reset |
+| Simulation persistence MVP | rerun-on-open vs store full artifacts | rerun-on-open (store request only) |
