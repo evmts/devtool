@@ -28,6 +28,8 @@ test-results/
 *.tfstate
 *.tfstate.*
 .terraform.lock.hcl
+terraform.tfvars
+*.auto.tfvars
 
 # Logs
 *.log

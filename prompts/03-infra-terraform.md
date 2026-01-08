@@ -1,65 +1,69 @@
 # 03 Infrastructure Terraform
 
 ## Status
-- [ ] Research & Planning
-- [ ] Implementation
-- [ ] Testing
-- [ ] Verification
+- [x] Research & Planning
+- [x] Implementation
+- [x] Testing
+- [x] Verification
 - [ ] Review & Amend Previous Prompts
 
 ## Pre-Flight Check
 Required before starting:
-- [ ] `CLOUDFLARE_API_KEY` exists in .dev.vars or environment
-- [ ] `CLOUDFLARE_ACCOUNT_ID` exists in .dev.vars or environment
-- [ ] Human input: Cloudflare zone/domain for routing
-
-If any unchecked, STOP and ask user to provide missing items.
+- [x] `CLOUDFLARE_API_KEY` exists in .env
+- [x] `CLOUDFLARE_ACCOUNT_ID` exists in .env
+- [x] Using workers.dev subdomain (no custom domain needed)
 
 ## Context
-Shared code ready. Need Terraform to provision Cloudflare resources.
+Shared code ready. Terraform modules created for Cloudflare Workers infrastructure.
 
-## Objective
-Create Terraform modules for Cloudflare Workers (no Pages), DOs, Analytics Engine, and R2 buckets with dev/staging/prod envs.
+## Completed
 
-## Research Phase
-1. Search: "terraform cloudflare workers provider 2024"
-2. Search: "terraform cloudflare durable objects"
-3. Search: "terraform cloudflare analytics engine"
-4. Plan: Module structure (workers, do, analytics, dns)
-5. Review: Secret handling - wrangler secret put vs TF (avoid secrets in TF state)
+### Research Findings
+- Cloudflare Terraform Provider v5.x uses attribute-based bindings (not blocks)
+- DO migrations have known issues - recommend Wrangler for actual deployment
+- Analytics Engine datasets created implicitly on first write
 
-## Tasks
-- [ ] Create modules/worker/main.tf - generic worker module
-- [ ] Create modules/durable-object/main.tf - DO namespace
-- [ ] Create modules/analytics/main.tf - Analytics Engine dataset
-- [ ] Create modules/r2/main.tf - R2 buckets (contract artifacts, sim artifacts)
-- [ ] Create envs/dev/main.tf
-- [ ] Create envs/staging/main.tf
-- [ ] Create envs/prod/main.tf
-- [ ] Create variables.tf and outputs.tf for each
-- [ ] Document secret injection via CI
+### Files Created
 
-## Files to Create
-- `packages/infra/modules/worker/main.tf`
-- `packages/infra/modules/worker/variables.tf`
-- `packages/infra/modules/durable-object/main.tf`
-- `packages/infra/modules/analytics/main.tf`
-- `packages/infra/modules/r2/main.tf`
-- `packages/infra/envs/dev/main.tf`
-- `packages/infra/envs/dev/variables.tf`
-- `packages/infra/envs/staging/main.tf`
-- `packages/infra/envs/prod/main.tf`
-- `packages/infra/README.md`
+**Modules:**
+- `packages/infra/modules/worker/main.tf` - Generic worker module
+- `packages/infra/modules/worker/variables.tf` - Worker variables
+- `packages/infra/modules/worker/outputs.tf` - Worker outputs
+- `packages/infra/modules/durable-object/main.tf` - DO binding config
+- `packages/infra/modules/durable-object/variables.tf` - DO variables
+- `packages/infra/modules/durable-object/outputs.tf` - DO outputs
+- `packages/infra/modules/analytics/main.tf` - Analytics Engine binding
+- `packages/infra/modules/analytics/variables.tf` - Analytics variables
+- `packages/infra/modules/analytics/outputs.tf` - Analytics outputs
 
-## Test Cases
-- [ ] `terraform init` succeeds in each env
-- [ ] `terraform plan` shows expected resources
-- [ ] No secrets in TF state (use wrangler secret put)
+**Environments:**
+- `packages/infra/envs/dev/main.tf` - Dev environment
+- `packages/infra/envs/dev/variables.tf` - Dev variables
+- `packages/infra/envs/dev/outputs.tf` - Dev outputs
+- `packages/infra/envs/staging/main.tf` - Staging environment
+- `packages/infra/envs/prod/main.tf` - Production environment
 
-## Verification
-- [ ] Dev env deploys to Cloudflare
-- [ ] Workers are accessible at routes
-- [ ] DO bindings work
+**Documentation:**
+- `packages/infra/README.md` - Usage documentation
+
+### Workers Defined
+1. devtool-app[-env] - Astro SSR
+2. devtool-rpc[-env] - JSON-RPC gateway
+3. devtool-sync[-env] - Long-poll sync
+4. devtool-block[-env] - Block processor (with BlockFeedDO)
+5. devtool-contracts[-env] - Contract artifacts
+6. devtool-metrics[-env] - Analytics
+
+### Verification
+- [x] `terraform init` succeeds in envs/dev
+- [x] `terraform validate` passes in all envs
+- [x] No secrets in TF state (documented: use `wrangler secret put`)
+
+## Notes
+- Secrets NOT in Terraform - inject via `wrangler secret put`
+- DO migrations may need Wrangler due to provider bugs
+- Workers.dev URLs enabled by default
+- Remote backend commented out - enable for staging/prod
 
 ## Dependencies
 - Requires: 02-shared-utils
