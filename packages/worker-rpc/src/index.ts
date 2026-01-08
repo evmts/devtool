@@ -176,13 +176,18 @@ export default {
     // Parse request body
     const parseResult = await parseBody(request)
     if (!parseResult.ok) {
+      // JSON-RPC spec: -32700 for invalid JSON, -32600 for invalid request structure
+      const isParseError = parseResult.error === 'parse'
+      const code = isParseError
+        ? JSON_RPC_ERROR_CODES.PARSE_ERROR
+        : JSON_RPC_ERROR_CODES.INVALID_REQUEST
       const errorMsg = parseResult.error === 'batch'
         ? 'Batch requests not supported'
         : parseResult.error === 'parse'
         ? 'Invalid JSON'
         : 'Invalid JSON-RPC request'
       return rpcResponse(
-        jsonRpcError(null, JSON_RPC_ERROR_CODES.PARSE_ERROR, errorMsg),
+        jsonRpcError(null, code, errorMsg),
         400
       )
     }

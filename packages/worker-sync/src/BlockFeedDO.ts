@@ -33,6 +33,8 @@ export class BlockFeedDO implements DurableObject {
   // Cached state (loaded on first request)
   private processedHead: number | null = null
   private reorgEpoch: number | null = null
+  // Track client's last known reorg epoch for reset detection
+  private lastClientReorgEpoch: number | null = null
 
   constructor(state: DurableObjectState, _env: unknown) {
     this.state = state
@@ -60,16 +62,26 @@ export class BlockFeedDO implements DurableObject {
   }
 
   /**
-   * Handle sync request: GET /sync/blocks?cursor=<n>
+   * Handle sync request: GET /sync/blocks?cursor=<n>&epoch=<n>
    *
    * Returns SyncResponseWire:
    * - cursor < head: return blocks [cursor+1..head] immediately
    * - cursor >= head: long-poll until new block or timeout
    * - cursor too old: return reset=true
+   * - reorg detected (epoch mismatch): return reset=true
    */
-  async handleSync(cursor: number): Promise<SyncResponseWire> {
+  async handleSync(cursor: number, clientEpoch?: number): Promise<SyncResponseWire> {
     await this.loadState()
     const head = this.processedHead!
+    const epoch = this.reorgEpoch!
+
+    // Reorg detected: client has stale epoch
+    if (clientEpoch !== undefined && clientEpoch !== epoch) {
+      return {
+        head,
+        reset: true,
+      }
+    }
 
     // Cursor too old (beyond journal retention)
     if (cursor < head && !this.journal.isWithinRetention(cursor, head)) {
@@ -81,18 +93,29 @@ export class BlockFeedDO implements DurableObject {
 
     // Cursor behind head: return available blocks
     if (cursor < head) {
-      return this.buildResponse(cursor + 1, head)
+      return this.buildResponse(cursor + 1, head, epoch)
     }
 
     // Cursor at head: long-poll
+    const epochBeforeWait = epoch
     const notified = await this.longPoll.wait(LONG_POLL_TIMEOUT_MS)
 
-    // Re-check head after wait (may have advanced)
+    // Reload state after wait (may have changed)
+    this.processedHead = null // Force reload
     await this.loadState()
     const newHead = this.processedHead!
+    const newEpoch = this.reorgEpoch!
+
+    // Check for reorg during wait
+    if (newEpoch !== epochBeforeWait) {
+      return {
+        head: newHead,
+        reset: true,
+      }
+    }
 
     if (newHead > cursor) {
-      return this.buildResponse(cursor + 1, newHead)
+      return this.buildResponse(cursor + 1, newHead, newEpoch)
     }
 
     // Timeout or no new blocks
@@ -102,7 +125,7 @@ export class BlockFeedDO implements DurableObject {
   /**
    * Build response with blocks and write-sets for range [start, end]
    */
-  private async buildResponse(start: number, end: number): Promise<SyncResponseWire> {
+  private async buildResponse(start: number, end: number, _epoch: number): Promise<SyncResponseWire> {
     const [blocks, writes] = await Promise.all([
       this.getBlockSummaries(start, end),
       this.journal.getRange(start, end),
@@ -168,23 +191,14 @@ export class BlockFeedDO implements DurableObject {
     this.longPoll.notifyAll()
   }
 
-  /** Clean up block summaries older than retention window */
+  /** Clean up block summaries older than retention window (O(1) per block) */
   private async cleanupOldBlocks(head: number): Promise<void> {
     const oldest = this.journal.oldestRetainedBlock(head)
-    if (oldest <= 0) return
+    if (oldest <= 1) return
 
-    const allBlocks = await this.state.storage.list<BlockSummaryWire>({ prefix: BLOCK_PREFIX })
-    const toDelete: string[] = []
-
-    for (const [key, block] of allBlocks) {
-      if (block.number < oldest) {
-        toDelete.push(key)
-      }
-    }
-
-    if (toDelete.length > 0) {
-      await this.state.storage.delete(toDelete)
-    }
+    // Delete by computed key (one block per call, the one that just fell out of window)
+    const toDelete = `${BLOCK_PREFIX}${oldest - 1}`
+    await this.state.storage.delete(toDelete)
   }
 
   /**
@@ -221,10 +235,12 @@ export class BlockFeedDO implements DurableObject {
   async fetch(request: Request): Promise<Response> {
     const url = new URL(request.url)
 
-    // GET /sync/blocks?cursor=<n>
+    // GET /sync/blocks?cursor=<n>&epoch=<n>
     if (url.pathname === '/sync/blocks' && request.method === 'GET') {
       const cursorParam = url.searchParams.get('cursor')
+      const epochParam = url.searchParams.get('epoch')
       const cursor = cursorParam ? parseInt(cursorParam, 10) : 0
+      const clientEpoch = epochParam ? parseInt(epochParam, 10) : undefined
 
       if (isNaN(cursor) || cursor < 0) {
         return new Response(JSON.stringify({ error: 'invalid cursor' }), {
@@ -233,16 +249,19 @@ export class BlockFeedDO implements DurableObject {
         })
       }
 
-      const response = await this.handleSync(cursor)
+      const response = await this.handleSync(cursor, clientEpoch)
+      await this.loadState()
       return new Response(JSON.stringify(response), {
         headers: {
           'Content-Type': 'application/json',
           'X-Processed-Head': String(response.head),
+          'X-Reorg-Epoch': String(this.reorgEpoch),
         },
       })
     }
 
     // POST /sync/block - record new block (internal API)
+    // TODO: Add auth check - verify request comes from block processor worker
     if (url.pathname === '/sync/block' && request.method === 'POST') {
       const body = await request.json() as {
         block: BlockSummaryWire
@@ -256,6 +275,7 @@ export class BlockFeedDO implements DurableObject {
     }
 
     // POST /sync/reorg - handle reorg (internal API)
+    // TODO: Add auth check - verify request comes from block processor worker
     if (url.pathname === '/sync/reorg' && request.method === 'POST') {
       const body = await request.json() as { newHead: number }
       await this.handleReorg(body.newHead)

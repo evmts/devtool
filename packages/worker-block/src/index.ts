@@ -59,6 +59,12 @@ export class BlockFeedDO implements DurableObject {
 
   /** Alarm handler - triggered periodically to process blocks */
   async alarm(): Promise<void> {
+    // Check if we should continue running (stop flag)
+    const running = await this.state.storage.get<boolean>('running')
+    if (running === false) {
+      return // Don't reschedule if explicitly stopped
+    }
+
     try {
       await this.processBlocks()
     } catch (e) {
@@ -83,6 +89,7 @@ export class BlockFeedDO implements DurableObject {
 
   /** Start processing */
   private async handleStart(): Promise<Response> {
+    await this.state.storage.put('running', true)
     const existingAlarm = await this.state.storage.getAlarm()
     if (!existingAlarm) {
       await this.scheduleNextAlarm()
@@ -92,6 +99,7 @@ export class BlockFeedDO implements DurableObject {
 
   /** Stop processing */
   private async handleStop(): Promise<Response> {
+    await this.state.storage.put('running', false)
     await this.state.storage.deleteAlarm()
     return Response.json({ stopped: true })
   }
@@ -152,9 +160,9 @@ export class BlockFeedDO implements DurableObject {
     // Get our processed head
     let processedHead = await this.state.storage.get<number>('processedHead')
 
-    // Initialize if first run
+    // Initialize if first run (clamp to 0 for genesis edge case)
     if (processedHead === undefined) {
-      processedHead = upstreamHead - 1
+      processedHead = Math.max(0, upstreamHead - 1)
       await this.state.storage.put('processedHead', processedHead)
       console.log(`Initialized processedHead to ${processedHead}`)
       return
@@ -243,7 +251,9 @@ export default {
     if (url.pathname.startsWith('/feed/')) {
       const id = env.BLOCK_FEED.idFromName('base-8453')
       const stub = env.BLOCK_FEED.get(id)
-      const doUrl = new URL(url.pathname.replace('/feed', ''), url.origin)
+      // Preserve query string when routing to DO
+      const doPath = url.pathname.replace('/feed', '') + url.search
+      const doUrl = new URL(doPath, url.origin)
       return stub.fetch(new Request(doUrl, request))
     }
 
