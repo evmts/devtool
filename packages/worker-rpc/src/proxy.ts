@@ -1,14 +1,12 @@
 /**
- * Upstream Alchemy proxy for JSON-RPC requests.
- * Handles single and batch requests to Alchemy.
+ * Upstream JSON-RPC proxy.
+ * Handles single and batch requests to any RPC endpoint.
  */
 
 import type { JsonRpcRequest, JsonRpcResponse, JsonRpcBatchResponse } from '@devtool/shared'
 
-const ALCHEMY_BASE_URL = 'https://base-mainnet.g.alchemy.com/v2'
-
 export type ProxyConfig = {
-  apiKey: string
+  rpcUrl: string
   timeout?: number // ms, default 30000
 }
 
@@ -16,12 +14,7 @@ export type ProxyResult<T> =
   | { ok: true; result: T }
   | { ok: false; error: string; status?: number }
 
-/** Build Alchemy URL for chain */
-export function buildAlchemyUrl(apiKey: string): string {
-  return `${ALCHEMY_BASE_URL}/${apiKey}`
-}
-
-/** Proxy single JSON-RPC request to Alchemy */
+/** Proxy single JSON-RPC request to upstream RPC */
 export async function proxyRequest(
   config: ProxyConfig,
   request: JsonRpcRequest
@@ -31,7 +24,7 @@ export async function proxyRequest(
   const timeoutId = setTimeout(() => controller.abort(), timeout)
 
   try {
-    const response = await fetch(buildAlchemyUrl(config.apiKey), {
+    const response = await fetch(config.rpcUrl, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(request),
@@ -59,7 +52,7 @@ export async function proxyRequest(
   }
 }
 
-/** Proxy batch JSON-RPC request to Alchemy */
+/** Proxy batch JSON-RPC request to upstream RPC */
 export async function proxyBatchRequest(
   config: ProxyConfig,
   requests: readonly JsonRpcRequest[]
@@ -69,7 +62,7 @@ export async function proxyBatchRequest(
   const timeoutId = setTimeout(() => controller.abort(), timeout)
 
   try {
-    const response = await fetch(buildAlchemyUrl(config.apiKey), {
+    const response = await fetch(config.rpcUrl, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(requests),

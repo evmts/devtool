@@ -26,8 +26,8 @@ import {
 interface Env {
   /** R2 bucket for contract artifacts */
   CONTRACTS_BUCKET: R2Bucket
-  /** RPC endpoint URL (Alchemy) */
-  ALCHEMY_RPC_URL: string
+  /** JSON-RPC endpoint URL */
+  JSON_RPC_URL: string
   /** Basescan API key */
   BASESCAN_API_KEY?: string
   /** Auth token secret */
@@ -198,7 +198,7 @@ export default {
 
     // Whatsabi config
     const whatsabiConfig: WhatsAbiConfig = {
-      rpcUrl: env.ALCHEMY_RPC_URL,
+      rpcUrl: env.JSON_RPC_URL,
       basescanApiKey: env.BASESCAN_API_KEY,
     }
 

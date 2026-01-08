@@ -1,179 +1,80 @@
-# Infrastructure (Terraform)
+# Infrastructure (Alchemy)
 
-Terraform modules for Cloudflare Workers infrastructure.
+Infrastructure-as-code for Cloudflare Workers using Alchemy (https://alchemy.run).
 
 ## Structure
 
 ```
-infra/
-  modules/
-    worker/           # Generic worker module
-    durable-object/   # DO binding configuration
-    analytics/        # Analytics Engine binding
-  envs/
-    dev/              # Development environment
-    staging/          # Staging environment
-    prod/             # Production environment
+packages/infra/
+  alchemy.run.ts      # Alchemy app + worker resources
+  envs/               # Legacy Terraform (deprecated)
+  modules/            # Legacy Terraform (deprecated)
 ```
 
 ## Prerequisites
 
-1. Terraform >= 1.0
-2. Cloudflare account with Workers enabled
-3. API token with Workers permissions
+1. Node.js >= 20
+2. pnpm
+3. Cloudflare auth (run `pnpm dlx alchemy login` or set `CLOUDFLARE_API_TOKEN`)
+4. `ALCHEMY_PASSWORD` for encrypting secrets in Alchemy state
 
-## Setup
+## Required Environment Variables
 
-### 1. Create API Token
+```
+ALCHEMY_PASSWORD=change-me
+JSON_RPC_URL=https://base-mainnet.g.alchemy.com/v2/YOUR_API_KEY
+AUTH_SECRET=...
+```
 
-Create a Cloudflare API token with these permissions:
-- Account: Workers Scripts:Edit
-- Account: Workers R2 Storage:Edit (if using R2)
-- Account: Analytics:Read (for Analytics Engine)
+Optional:
 
-### 2. Set Environment Variables
+```
+BASESCAN_API_KEY=...
+ALLOWED_ORIGIN=https://your.domain
+```
+
+## Build (Astro app)
+
+The app worker expects a prebuilt `packages/app/dist` bundle:
 
 ```bash
-export TF_VAR_cloudflare_api_token="your-api-token"
-export TF_VAR_cloudflare_account_id="your-account-id"
+pnpm --filter @devtool/app build
 ```
 
-Or create `terraform.tfvars` (gitignored):
+## Deploy
 
-```hcl
-cloudflare_api_token  = "your-api-token"
-cloudflare_account_id = "your-account-id"
-```
-
-## Usage
-
-### Initialize
+From repo root:
 
 ```bash
-cd packages/infra/envs/dev
-terraform init
+pnpm dlx alchemy deploy --cwd packages/infra --stage dev
+pnpm dlx alchemy deploy --cwd packages/infra --stage staging
+pnpm dlx alchemy deploy --cwd packages/infra --stage prod
 ```
 
-### Plan
+On the first migration, use `--adopt` to attach to existing Workers:
 
 ```bash
-terraform plan
+pnpm dlx alchemy deploy --cwd packages/infra --stage prod --adopt
 ```
 
-### Apply
+## Dev
 
 ```bash
-terraform apply
+pnpm dlx alchemy dev --cwd packages/infra --stage dev
 ```
 
-## Environments
-
-| Environment | Worker Suffix | Analytics Dataset |
-|-------------|---------------|-------------------|
-| dev | `-dev` | `devtool_metrics_dev` |
-| staging | `-staging` | `devtool_metrics_staging` |
-| prod | (none) | `devtool_metrics_prod` |
-
-## Workers Deployed
-
-| Worker | Purpose |
-|--------|---------|
-| devtool-app | Astro SSR app |
-| devtool-rpc | JSON-RPC gateway |
-| devtool-sync | Long-poll sync + DO |
-| devtool-block | Block processor |
-| devtool-contracts | Contract artifacts |
-| devtool-metrics | Analytics ingestion |
-
-## Secrets Management
-
-**IMPORTANT**: Secrets are NOT managed by Terraform (to avoid storing in state).
-
-Inject secrets via Wrangler after Terraform apply:
+## Destroy
 
 ```bash
-# Dev (local)
-echo "your-secret" | wrangler secret put ALCHEMY_API_KEY --name devtool-rpc-dev
-
-# Staging/Prod (CI)
-echo "$ALCHEMY_API_KEY" | wrangler secret put ALCHEMY_API_KEY --name devtool-rpc-staging
+pnpm dlx alchemy destroy --cwd packages/infra --stage dev
 ```
 
-### Required Secrets per Worker
+## Notes
 
-| Worker | Secrets |
-|--------|---------|
-| devtool-rpc | `ALCHEMY_API_KEY` |
-| devtool-sync | `ALCHEMY_API_KEY` |
-| devtool-block | `ALCHEMY_API_KEY` |
-| devtool-contracts | (none) |
-| devtool-metrics | (none) |
-| devtool-app | `AUTH_SECRET` |
+- Worker names keep the existing suffix pattern: `devtool-<name>-<stage>` except prod.
+- Secrets are provided at deploy time (no `wrangler secret put` step).
+- Alchemy encrypts secrets in `.alchemy/` using `ALCHEMY_PASSWORD`.
 
-## Durable Objects
+## Legacy Terraform (Deprecated)
 
-The `devtool-block` worker contains the `BlockFeedDO` Durable Object class.
-
-Due to known issues with Terraform DO migrations:
-1. Terraform creates the worker shell
-2. Wrangler deploys the actual code with migrations
-
-See: https://github.com/cloudflare/terraform-provider-cloudflare/issues/5898
-
-## Workers.dev URLs
-
-After deployment, workers are accessible at:
-
-```
-https://devtool-app-dev.<subdomain>.workers.dev
-https://devtool-rpc-dev.<subdomain>.workers.dev
-...
-```
-
-The subdomain is configured in Cloudflare dashboard under Workers & Pages > Your subdomain.
-
-## CI/CD Pipeline
-
-```yaml
-# Example GitHub Actions
-- name: Terraform Init
-  run: terraform init
-  working-directory: packages/infra/envs/staging
-
-- name: Terraform Apply
-  run: terraform apply -auto-approve
-  env:
-    TF_VAR_cloudflare_api_token: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-    TF_VAR_cloudflare_account_id: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-
-- name: Deploy Workers
-  run: pnpm wrangler deploy
-  # Wrangler deploys actual bundle over Terraform placeholder
-  env:
-    CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-    CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-
-- name: Inject Secrets
-  run: |
-    echo "${{ secrets.ALCHEMY_API_KEY }}" | wrangler secret put ALCHEMY_API_KEY --name devtool-rpc-staging
-  env:
-    CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-    CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-```
-
-## Remote State (Staging/Prod)
-
-For staging/prod, configure remote backend (e.g., Cloudflare R2):
-
-```hcl
-backend "s3" {
-  bucket   = "devtool-terraform-state"
-  key      = "staging/terraform.tfstate"
-  region   = "auto"
-  endpoint = "https://<account_id>.r2.cloudflarestorage.com"
-
-  skip_credentials_validation = true
-  skip_metadata_api_check     = true
-  skip_region_validation      = true
-}
-```
+Terraform files remain in `packages/infra/envs` and `packages/infra/modules` for reference only.

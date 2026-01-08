@@ -2,18 +2,40 @@ name = "devtool-rpc"
 main = "src/index.ts"
 compatibility_date = "2024-12-30"
 
+[dev]
+port = 8781
+inspector_port = 9230
+
 [observability]
 enabled = true
 
+# Analytics Engine binding
+[[analytics_engine_datasets]]
+binding = "METRICS"
+dataset = "devtool_metrics_prod"
+
 # Environment variables (secrets set via wrangler secret put)
 # Required:
-#   ALCHEMY_API_KEY - Alchemy API key for upstream RPC
+#   JSON_RPC_URL - JSON-RPC endpoint URL (e.g. https://base-mainnet.g.alchemy.com/v2/YOUR_KEY)
 #   AUTH_SECRET - HMAC secret for token verification
+
+# Development environment
+[env.dev]
+name = "devtool-rpc-dev"
+[[env.dev.analytics_engine_datasets]]
+binding = "METRICS"
+dataset = "devtool_metrics_dev"
 
 # Staging environment
 [env.staging]
 name = "devtool-rpc-staging"
+[[env.staging.analytics_engine_datasets]]
+binding = "METRICS"
+dataset = "devtool_metrics_staging"
 
 # Production environment
 [env.production]
-name = "devtool-rpc-production"
+name = "devtool-rpc"
+[[env.production.analytics_engine_datasets]]
+binding = "METRICS"
+dataset = "devtool_metrics_prod"

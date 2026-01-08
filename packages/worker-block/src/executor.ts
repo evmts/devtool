@@ -13,8 +13,8 @@ import type { WriteSet } from '@devtool/shared'
  * Configuration for block executor.
  */
 export type ExecutorConfig = {
-  /** Alchemy API key for forking state */
-  alchemyApiKey: string
+  /** JSON-RPC URL for forking state */
+  rpcUrl: string
   /** Chain ID (8453 for Base) */
   chainId?: number
 }
@@ -109,7 +109,7 @@ export async function executeBlockWithTevm(
   //
   // const client = createMemoryClient({
   //   fork: {
-  //     transport: http(`https://base-mainnet.g.alchemy.com/v2/${config.alchemyApiKey}`),
+  //     transport: http(config.rpcUrl),
   //     blockTag: block.number - 1, // Fork from parent block
   //   },
   // })

@@ -23,7 +23,7 @@ import { checkLimits, getClientIp, rateLimitError } from './rate-limit.js'
 import { proxyRequest, type ProxyConfig } from './proxy.js'
 
 export interface Env {
-  ALCHEMY_API_KEY: string
+  JSON_RPC_URL: string
   AUTH_SECRET: string
 }
 
@@ -207,7 +207,7 @@ export default {
     const params = Array.isArray(rpcRequest.params) ? rpcRequest.params : []
 
     // Build proxy config
-    const proxyConfig: ProxyConfig = { apiKey: env.ALCHEMY_API_KEY }
+    const proxyConfig: ProxyConfig = { rpcUrl: env.JSON_RPC_URL }
 
     // Process request with caching
     let cacheStatus: CacheStatus = 'BYPASS'

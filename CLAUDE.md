@@ -174,7 +174,7 @@ See "Git Workflow" section above. Use `/commit` command for automated commit cre
 
 ### Dev (`.dev.vars`, gitignored)
 ```
-ALCHEMY_API_KEY=...
+JSON_RPC_URL=https://base-mainnet.g.alchemy.com/v2/YOUR_API_KEY
 INDEXSUPPLY_API_KEY=...
 ```
 

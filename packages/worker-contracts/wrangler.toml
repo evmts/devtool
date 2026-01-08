@@ -2,31 +2,56 @@ name = "devtool-contracts"
 main = "src/index.ts"
 compatibility_date = "2024-12-30"
 
+[dev]
+port = 8784
+inspector_port = 9233
+
 [observability]
 enabled = true
 
-# R2 bucket for contract artifact cache (dev environment)
+# Analytics Engine binding
+[[analytics_engine_datasets]]
+binding = "METRICS"
+dataset = "devtool_metrics_prod"
+
+# R2 bucket for contract artifact cache
 [[r2_buckets]]
 binding = "CONTRACTS_BUCKET"
-bucket_name = "devtool-contracts-dev"
+bucket_name = "devtool-contracts-production"
 preview_bucket_name = "devtool-contracts-dev"
 
 # Environment variables (secrets set via wrangler secret put)
 # Required:
 #   AUTH_SECRET - HMAC secret for token verification
-#   ALCHEMY_RPC_URL - RPC endpoint for bytecode fetch
+#   JSON_RPC_URL - JSON-RPC endpoint URL (e.g. https://base-mainnet.g.alchemy.com/v2/YOUR_KEY)
 # Optional:
 #   BASESCAN_API_KEY - For verified source fetch
 #   ALLOWED_ORIGIN - CORS allowed origin
 
+[env.dev]
+name = "devtool-contracts-dev"
+[[env.dev.analytics_engine_datasets]]
+binding = "METRICS"
+dataset = "devtool_metrics_dev"
+[[env.dev.r2_buckets]]
+binding = "CONTRACTS_BUCKET"
+bucket_name = "devtool-contracts-dev"
+preview_bucket_name = "devtool-contracts-dev"
+
 [env.staging]
 name = "devtool-contracts-staging"
+[[env.staging.analytics_engine_datasets]]
+binding = "METRICS"
+dataset = "devtool_metrics_staging"
 [[env.staging.r2_buckets]]
 binding = "CONTRACTS_BUCKET"
 bucket_name = "devtool-contracts-staging"
 
 [env.production]
-name = "devtool-contracts-production"
+name = "devtool-contracts"
+[[env.production.analytics_engine_datasets]]
+binding = "METRICS"
+dataset = "devtool_metrics_prod"
 [[env.production.r2_buckets]]
 binding = "CONTRACTS_BUCKET"
 bucket_name = "devtool-contracts-production"

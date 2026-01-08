@@ -6,13 +6,13 @@
 
 import type { Hex, BlockSummary, WriteSet } from '@devtool/shared'
 import { asBlockNumber, asTimestamp, toHash } from '@devtool/shared'
-import { getBlockNumber, getBlockByNumber, type AlchemyConfig, type BlockWithTxs } from './alchemy.js'
+import { getBlockNumber, getBlockByNumber, type RpcConfig, type BlockWithTxs } from './alchemy.js'
 import { executeBlock, type ExecutorConfig } from './executor.js'
 import { emptyWriteSet } from './write-set.js'
 
 /** Environment bindings */
 export interface Env {
-  ALCHEMY_API_KEY: string
+  JSON_RPC_URL: string
   BLOCK_FEED: DurableObjectNamespace
 }
 
@@ -151,8 +151,8 @@ export class BlockFeedDO implements DurableObject {
 
   /** Main block processing logic */
   private async processBlocks(): Promise<void> {
-    const config: AlchemyConfig = { apiKey: this.env.ALCHEMY_API_KEY }
-    const executorConfig: ExecutorConfig = { alchemyApiKey: this.env.ALCHEMY_API_KEY }
+    const config: RpcConfig = { rpcUrl: this.env.JSON_RPC_URL }
+    const executorConfig: ExecutorConfig = { rpcUrl: this.env.JSON_RPC_URL }
 
     // Get upstream head
     const upstreamHead = await getBlockNumber(config)
