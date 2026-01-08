@@ -1,8 +1,8 @@
 # 17 App UserOperation
 
 ## Status
-- [ ] Research & Planning
-- [ ] Implementation
+- [x] Research & Planning
+- [x] Implementation
 - [ ] Testing
 - [ ] Verification
 - [ ] Review & Amend Previous Prompts
@@ -27,11 +27,11 @@ UserOp detail page with lifecycle trace, bundler tx link, and search routing by 
 5. Plan: Query IndexSupply for UserOpEvent
 
 ## Tasks
-- [ ] Create pages/app/userop/[hash].astro
-- [ ] Create components/userop/UserOpHeader.tsx
-- [ ] Create components/userop/UserOpLifecycle.tsx
-- [ ] Create components/userop/BundlerTxLink.tsx
-- [ ] Create lib/userop.ts - query/parse UserOps
+- [x] Create pages/app/userop/[hash].astro
+- [x] Create components/userop/UserOpHeader.tsx
+- [x] Create components/userop/UserOpLifecycle.tsx
+- [x] Create components/userop/BundlerTxLink.tsx
+- [x] Create lib/userop.ts - query/parse UserOps
 - [ ] Link debugger with UserOp filter
 - [ ] Ensure search routes userOpHash -> /app/userop/:hash
 

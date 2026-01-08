@@ -1,8 +1,8 @@
 # 16 App Address & Contract Pages
 
 ## Status
-- [ ] Research & Planning
-- [ ] Implementation
+- [x] Research & Planning
+- [x] Implementation
 - [ ] Testing
 - [ ] Verification
 - [ ] Review & Amend Previous Prompts
@@ -24,14 +24,14 @@ Address detail (EOA/contract), contract code viewer.
 4. Plan: Multi-file source viewer
 
 ## Tasks
-- [ ] Create pages/app/address/[address].astro
-- [ ] Create pages/app/contract/[address].astro
-- [ ] Create components/AddressHeader.tsx
-- [ ] Create components/AddressTxList.tsx
+- [x] Create pages/app/address/[address].astro
+- [x] Create pages/app/contract/[address].astro
+- [x] Create components/AddressHeader.tsx
+- [x] Create components/AddressTxList.tsx
 - [ ] Create components/AddressUserOps.tsx (smart accounts)
-- [ ] Create components/ContractCode.tsx
-- [ ] Create components/ContractABI.tsx
-- [ ] Create components/CodeViewer.tsx - syntax highlight
+- [x] Create components/ContractCode.tsx
+- [x] Create components/ContractABI.tsx
+- [x] Create components/CodeViewer.tsx - syntax highlight
 
 ## Files to Create
 - `packages/app/src/pages/app/address/[address].astro`
