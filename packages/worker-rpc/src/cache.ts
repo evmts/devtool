@@ -36,8 +36,8 @@ export function buildCacheKey(
 
 /** Build cache URL for Cloudflare Cache API */
 export function buildCacheUrl(cacheKey: string, namespace: string): string {
-  // Cache API requires a valid URL
-  return `https://cache.internal/${namespace}/${cacheKey}`
+  // Cache API requires a valid URL; encode key to handle special chars
+  return `https://cache.internal/${namespace}/${encodeURIComponent(cacheKey)}`
 }
 
 export type CachedResponse = {
