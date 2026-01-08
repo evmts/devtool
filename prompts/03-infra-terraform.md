@@ -6,7 +6,7 @@
 - [x] Implementation
 - [x] Testing
 - [x] Verification
-- [ ] Review & Amend Previous Prompts
+- [x] Review & Amend Previous Prompts
 
 ## Pre-Flight Check
 
