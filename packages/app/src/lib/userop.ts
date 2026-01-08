@@ -104,13 +104,14 @@ export async function computeUserOpHash(
 
   const userOpHash = keccak256(packedUserOp)
 
-  // Final hash = keccak256(userOpHash, entryPoint, chainId)
-  const finalPacked = encodePacked(
-    ['bytes32', 'address', 'uint256'],
+  // Final hash = keccak256(abi.encode(userOpHash, entryPoint, chainId))
+  // Per EIP-4337 spec, uses abi.encode (padded) not encodePacked
+  const finalEncoded = encodeAbiParameters(
+    parseAbiParameters('bytes32, address, uint256'),
     [userOpHash, entryPoint, BigInt(chainId)]
   )
 
-  return keccak256(finalPacked) as Hash
+  return keccak256(finalEncoded) as Hash
 }
 
 /**

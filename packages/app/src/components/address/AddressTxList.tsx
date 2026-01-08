@@ -45,9 +45,14 @@ export default function AddressTxList(props: AddressTxListProps) {
   function formatValue(wei: bigint): string {
     if (wei === 0n) return '0'
     const ethStr = formatUnits(wei, 18)
-    const eth = parseFloat(ethStr)
-    if (eth < 0.0001) return '< 0.0001'
-    return eth.toFixed(4)
+    // Parse without losing precision for large values
+    const [intPart, decPart = ''] = ethStr.split('.')
+    if (intPart === '0' && (!decPart || decPart.slice(0, 4) === '0000')) {
+      return '< 0.0001'
+    }
+    // Truncate to 4 decimal places
+    const truncatedDec = decPart.slice(0, 4).padEnd(4, '0')
+    return `${intPart}.${truncatedDec}`
   }
 
   function formatAge(date: Date): string {

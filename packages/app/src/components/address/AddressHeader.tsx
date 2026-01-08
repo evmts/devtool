@@ -28,9 +28,14 @@ export default function AddressHeader(props: AddressHeaderProps) {
   function formatBalance(wei: bigint): string {
     if (wei === 0n) return '0 ETH'
     const ethStr = formatUnits(wei, 18)
-    const eth = parseFloat(ethStr)
-    if (eth < 0.0001) return '< 0.0001 ETH'
-    return `${eth.toFixed(4)} ETH`
+    // Parse without losing precision for large values
+    const [intPart, decPart = ''] = ethStr.split('.')
+    if (intPart === '0' && (!decPart || decPart.slice(0, 4) === '0000')) {
+      return '< 0.0001 ETH'
+    }
+    // Truncate to 4 decimal places
+    const truncatedDec = decPart.slice(0, 4).padEnd(4, '0')
+    return `${intPart}.${truncatedDec} ETH`
   }
 
   function shortenAddress(addr: string): string {
