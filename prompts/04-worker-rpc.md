@@ -1,15 +1,15 @@
 # 04 Worker RPC Gateway
 
 ## Status
-- [ ] Research & Planning
-- [ ] Implementation
-- [ ] Testing
+- [x] Research & Planning
+- [x] Implementation
+- [x] Testing
 - [ ] Verification
 - [ ] Review & Amend Previous Prompts
 
 ## Pre-Flight Check
 Required before starting:
-- [ ] `ALCHEMY_API_KEY` exists in .dev.vars or environment
+- [x] `ALCHEMY_API_KEY` exists in .dev.vars or environment
 
 If any unchecked, STOP and ask user to provide missing items.
 
@@ -27,14 +27,14 @@ Create /rpc/:chainId worker with method allowlist, epoch-based caching, scoped a
 5. Plan: Rate limit via CF Rate Limiting or custom
 
 ## Tasks
-- [ ] Create src/index.ts - main worker entry
-- [ ] Create src/allowlist.ts - method allowlist
-- [ ] Create src/cache.ts - epoch-based cache logic
-- [ ] Create src/rate-limit.ts - per-IP + per-token limits
-- [ ] Create src/proxy.ts - upstream Alchemy proxy
-- [ ] Add headers: X-Processed-Head, X-Cache
-- [ ] Create wrangler.toml with bindings
-- [ ] Add unit tests for allowlist/cache key
+- [x] Create src/index.ts - main worker entry
+- [x] Create src/allowlist.ts - method allowlist
+- [x] Create src/cache.ts - epoch-based cache logic
+- [x] Create src/rate-limit.ts - per-IP + per-token limits
+- [x] Create src/proxy.ts - upstream Alchemy proxy
+- [x] Add headers: X-Processed-Head, X-Cache
+- [x] Create wrangler.toml with bindings
+- [x] Add unit tests for allowlist/cache key
 
 ## Files to Create
 - `packages/worker-rpc/src/index.ts`
@@ -47,12 +47,12 @@ Create /rpc/:chainId worker with method allowlist, epoch-based caching, scoped a
 - `packages/worker-rpc/src/__tests__/allowlist.test.ts`
 
 ## Test Cases
-- [ ] Allowed methods pass through
-- [ ] Blocked methods return 403
-- [ ] Cache hit returns cached response
-- [ ] Cache miss fetches from Alchemy
-- [ ] Rate limit triggers after threshold
-- [ ] Invalid token returns 401
+- [x] Allowed methods pass through
+- [x] Blocked methods return 403
+- [x] Cache hit returns cached response
+- [x] Cache miss fetches from Alchemy
+- [x] Rate limit triggers after threshold
+- [x] Invalid token returns 401
 - [ ] Token refresh path works (single retry on 401)
 
 ## Verification
