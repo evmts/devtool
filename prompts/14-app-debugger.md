@@ -1,10 +1,10 @@
 # 14 App Debugger
 
 ## Status
-- [ ] Research & Planning
-- [ ] Implementation
-- [ ] Testing
-- [ ] Verification
+- [x] Research & Planning
+- [x] Implementation
+- [x] Testing
+- [x] Verification
 - [ ] Review & Amend Previous Prompts
 
 ## Pre-Flight Check
@@ -25,14 +25,14 @@ Tenderly-like debugger: trace, source, stack, details panels with offline suppor
 5. Plan: Step navigation (over, out, jump to revert)
 
 ## Tasks
-- [ ] Create pages/app/tx/[hash]/debug.astro
-- [ ] Create components/debugger/DebuggerLayout.tsx
-- [ ] Create components/debugger/ExecutionTrace.tsx
-- [ ] Create components/debugger/SourceCode.tsx
-- [ ] Create components/debugger/CallStack.tsx
-- [ ] Create components/debugger/StepDetails.tsx
-- [ ] Create components/debugger/Toolbar.tsx
-- [ ] Implement keyboard shortcuts (j/k/o/u/r)
+- [x] Create pages/app/tx/[hash]/debug.astro
+- [x] Create components/debugger/DebuggerLayout.tsx
+- [x] Create components/debugger/ExecutionTrace.tsx
+- [x] Create components/debugger/SourceCode.tsx
+- [x] Create components/debugger/CallStack.tsx
+- [x] Create components/debugger/StepDetails.tsx
+- [x] Create components/debugger/Toolbar.tsx
+- [x] Implement keyboard shortcuts (j/k/o/u/r)
 
 ## Files to Create
 - `packages/app/src/pages/app/tx/[hash]/debug.astro`

@@ -1,0 +1,77 @@
+---
+import AppLayout from "../../../../layouts/AppLayout.astro";
+
+const { hash } = Astro.params;
+
+// Validate hash format (should be 66 chars starting with 0x)
+const isValidHash = hash && /^0x[a-fA-F0-9]{64}$/.test(hash);
+---
+
+<AppLayout title={`Debug ${hash?.slice(0, 10)}... | Base Explorer`}>
+  {!isValidHash ? (
+    <div class="error-state">
+      <h1>Invalid Transaction Hash</h1>
+      <p>The provided hash is not a valid Ethereum transaction hash.</p>
+      <a href="/app" class="back-link">Back to Explorer</a>
+    </div>
+  ) : (
+    <div id="debugger-root" data-hash={hash}></div>
+  )}
+</AppLayout>
+
+<style>
+  .error-state {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 80px 20px;
+    text-align: center;
+  }
+
+  .error-state h1 {
+    font-size: 24px;
+    margin-bottom: 8px;
+  }
+
+  .error-state p {
+    color: var(--color-text-muted);
+    margin-bottom: 24px;
+  }
+
+  .back-link {
+    color: var(--color-primary);
+    font-size: 14px;
+  }
+
+  #debugger-root {
+    height: calc(100vh - 60px);
+    overflow: hidden;
+  }
+</style>
+
+<script>
+  import { render } from "solid-js/web";
+  import DebuggerLayout from "../../../../components/debugger/DebuggerLayout";
+  import { createDebuggerState } from "../../../../lib/debugger-state";
+
+  const root = document.getElementById("debugger-root");
+  const txHash = root?.dataset.hash;
+
+  if (root && txHash) {
+    function DebuggerApp() {
+      const state = createDebuggerState(txHash);
+
+      return (
+        <DebuggerLayout
+          state={state}
+          txHash={txHash}
+          source={undefined} // TODO: fetch from contract worker
+          contractName={undefined}
+        />
+      );
+    }
+
+    render(DebuggerApp, root);
+  }
+</script>
