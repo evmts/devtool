@@ -25,19 +25,8 @@ export default function TxTabs(props: TxTabsProps) {
 	];
 
 	return (
-		<div class="tx-tabs">
-			<div
-				class="tab-list"
-				role="tablist"
-				style={{
-					display: "flex",
-					gap: "4px",
-					background: "var(--color-bg-elevated)",
-					padding: "4px",
-					"border-radius": "8px",
-					"margin-bottom": "16px",
-				}}
-			>
+		<div>
+			<div class="tab-list" role="tablist">
 				<For each={tabs}>
 					{(tab) => (
 						<button
@@ -45,31 +34,16 @@ export default function TxTabs(props: TxTabsProps) {
 							role="tab"
 							aria-selected={props.activeTab === tab.id}
 							onClick={() => props.onTabChange(tab.id)}
-							style={{
-								background: props.activeTab === tab.id ? "var(--color-bg-panel)" : "transparent",
-								border: "none",
-								"border-radius": "6px",
-								padding: "8px 16px",
-								color: props.activeTab === tab.id ? "var(--color-text)" : "var(--color-text-muted)",
-								"font-size": "13px",
-								"font-weight": props.activeTab === tab.id ? "500" : "400",
-								cursor: "pointer",
-								display: "flex",
-								"align-items": "center",
-								gap: "6px",
-								transition: "background 0.15s ease, color 0.15s ease",
-							}}
+							class="tab-btn btn"
+							classList={{active: props.activeTab === tab.id}}
 						>
 							{tab.label}
 							<Show when={tab.count !== undefined && tab.count > 0}>
 								<span
+									class="tab-count"
 									style={{
 										background: props.activeTab === tab.id ? "var(--color-primary)" : "var(--color-border)",
 										color: props.activeTab === tab.id ? "#fff" : "var(--color-text-muted)",
-										"font-size": "10px",
-										padding: "2px 6px",
-										"border-radius": "10px",
-										"font-weight": "500",
 									}}
 								>
 									{tab.count}
@@ -80,16 +54,7 @@ export default function TxTabs(props: TxTabsProps) {
 				</For>
 			</div>
 
-			<div
-				class="tab-content"
-				role="tabpanel"
-				style={{
-					background: "var(--color-bg-elevated)",
-					border: "1px solid var(--color-border)",
-					"border-radius": "8px",
-					"min-height": "300px",
-				}}
-			>
+			<div class="tab-content" role="tabpanel">
 				{props.children}
 			</div>
 		</div>
