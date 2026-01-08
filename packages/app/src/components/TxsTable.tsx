@@ -71,10 +71,10 @@ export default function TxsTable(props: Props) {
   }
 
   return (
-    <div class="txs-table">
+    <div class="table-wrapper">
       <Show when={props.showHeader}>
-        <div class="table-header">
-          <span class="table-title">
+        <div class="d-flex align-items-center" style={{ padding: '16px', 'border-bottom': '1px solid var(--color-border)'}}>
+          <span class="font-sans" style={{'font-weight': '600'}}>
             {props.blockNumber !== undefined
               ? `Transactions in Block #${props.blockNumber.toLocaleString()}`
               : 'Latest Transactions'}
@@ -83,7 +83,7 @@ export default function TxsTable(props: Props) {
       </Show>
 
       <div class="table-container">
-        <table>
+        <table class="table">
           <thead>
             <tr>
               <th>Hash</th>
@@ -96,41 +96,41 @@ export default function TxsTable(props: Props) {
           <tbody>
             <Show when={loading()}>
               <tr>
-                <td colspan="5" class="loading">Loading...</td>
+                <td colspan="5" class="text-center text-muted">Loading...</td>
               </tr>
             </Show>
 
             <Show when={error()}>
               <tr>
-                <td colspan="5" class="error">{error()}</td>
+                <td colspan="5" class="text-center color-error">{error()}</td>
               </tr>
             </Show>
 
-            <Show when={!loading() && !error()}>
+            <Show when={!loading() && !error() && txs().length > 0}>
               <For each={txs()}>
                 {(tx) => (
                   <tr>
                     <td>
-                      <a href={`/app/tx/${tx.hash}`} class="tx-link">
+                      <a href={`/app/tx/${tx.hash}`} class="link">
                         {shortenHash(tx.hash)}
                       </a>
                     </td>
                     <td>
-                      <a href={`/app/address/${tx.from}`} class="address-link">
+                      <a href={`/app/address/${tx.from}`} class="link">
                         {shortenAddress(tx.from)}
                       </a>
                     </td>
                     <td>
                       {tx.to ? (
-                        <a href={`/app/address/${tx.to}`} class="address-link">
+                        <a href={`/app/address/${tx.to}`} class="link">
                           {shortenAddress(tx.to)}
                         </a>
                       ) : (
-                        <span class="contract-create">Contract Create</span>
+                        <span class="text-warning font-sm">Contract Create</span>
                       )}
                     </td>
-                    <td class="method">{getMethodId(tx.input)}</td>
-                    <td class="value">{formatEth(tx.value)} ETH</td>
+                    <td class="text-muted font-sm">{getMethodId(tx.input)}</td>
+                    <td class="text-muted">{formatEth(tx.value)} ETH</td>
                   </tr>
                 )}
               </For>
@@ -138,74 +138,12 @@ export default function TxsTable(props: Props) {
 
             <Show when={!loading() && !error() && txs().length === 0}>
               <tr>
-                <td colspan="5" class="empty">No transactions</td>
+                <td colspan="5" class="text-center text-muted">No transactions</td>
               </tr>
             </Show>
           </tbody>
         </table>
       </div>
-
-      <style>{`
-        .txs-table {
-          width: 100%;
-        }
-        .table-header {
-          display: flex;
-          justify-content: space-between;
-          align-items: center;
-          padding: 16px;
-          border-bottom: 1px solid var(--color-border);
-        }
-        .table-title {
-          font-size: 14px;
-          font-weight: 600;
-        }
-        .table-container {
-          overflow-x: auto;
-        }
-        table {
-          width: 100%;
-          border-collapse: collapse;
-          font-size: 13px;
-        }
-        th, td {
-          padding: 10px 16px;
-          text-align: left;
-          border-bottom: 1px solid var(--color-border);
-        }
-        th {
-          background: var(--color-bg-panel);
-          color: var(--color-text-muted);
-          font-weight: 500;
-          font-size: 12px;
-          text-transform: uppercase;
-        }
-        td {
-          font-family: var(--font-mono);
-        }
-        .tx-link, .address-link {
-          color: var(--color-primary);
-        }
-        .contract-create {
-          color: var(--color-warning);
-          font-size: 12px;
-        }
-        .method {
-          color: var(--color-text-muted);
-          font-size: 12px;
-        }
-        .value {
-          color: var(--color-text-muted);
-        }
-        .loading, .error, .empty {
-          text-align: center;
-          color: var(--color-text-muted);
-          font-family: var(--font-sans);
-        }
-        .error {
-          color: var(--color-error);
-        }
-      `}</style>
     </div>
   )
 }
