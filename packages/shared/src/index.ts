@@ -31,8 +31,11 @@ export {
 // Sync types (long-poll block stream)
 export {
   type BlockSummary,
+  type BlockSummaryWire,
   type WriteSet,
+  type WriteSetWire,
   type SyncResponse,
+  type SyncResponseWire,
   type SyncCursor,
   type SyncRequest,
 } from './schemas/sync.js'
