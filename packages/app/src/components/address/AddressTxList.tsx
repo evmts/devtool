@@ -101,34 +101,38 @@ export default function AddressTxList(props: AddressTxListProps) {
   }
 
   return (
-    <div class="tx-list">
-      <div class="list-header">
-        <span class="list-title">Transactions</span>
+    <div class="tx-list-container">
+      <div class="tx-list-header">
+        <span class="card-title">Transactions</span>
         <div class="filter-group">
           <button
             type="button"
-            class={`filter-btn ${filter() === 'all' ? 'active' : ''}`}
+            class="filter-btn"
+            classList={{ active: filter() === 'all' }}
             onClick={() => setFilter('all')}
           >
             All
           </button>
           <button
             type="button"
-            class={`filter-btn ${filter() === 'in' ? 'active' : ''}`}
+            class="filter-btn"
+            classList={{ active: filter() === 'in' }}
             onClick={() => setFilter('in')}
           >
             In
           </button>
           <button
             type="button"
-            class={`filter-btn ${filter() === 'out' ? 'active' : ''}`}
+            class="filter-btn"
+            classList={{ active: filter() === 'out' }}
             onClick={() => setFilter('out')}
           >
             Out
           </button>
           <button
             type="button"
-            class={`filter-btn ${filter() === 'failed' ? 'active' : ''}`}
+            class="filter-btn"
+            classList={{ active: filter() === 'failed' }}
             onClick={() => setFilter('failed')}
           >
             Failed
@@ -136,239 +140,70 @@ export default function AddressTxList(props: AddressTxListProps) {
         </div>
       </div>
 
-      <div class="tx-table">
-        <div class="table-header">
-          <span class="col-hash">Tx Hash</span>
-          <span class="col-method">Method</span>
-          <span class="col-dir">Direction</span>
-          <span class="col-from">From/To</span>
-          <span class="col-value">Value (ETH)</span>
-          <span class="col-age">Age</span>
-        </div>
-
-        <Show
-          when={!isLoading && filteredTxs().length > 0}
-          fallback={
-            <div class="empty-state">
-              {isLoading ? 'Loading...' : 'No transactions found'}
-            </div>
-          }
-        >
-          <For each={filteredTxs()}>
-            {(tx) => {
-              const dir = getDirection(tx)
-              const counterparty = dir === 'in' ? tx.from : (tx.to ?? '(create)')
-              return (
-                <a href={`/app/tx/${tx.hash}`} class="tx-row">
-                  <span class="col-hash">
-                    <span class={`status-dot status-${tx.status}`} />
-                    {shortenHash(tx.hash)}
-                  </span>
-                  <span class="col-method">
-                    <span class="method-badge">{tx.methodName ?? 'Transfer'}</span>
-                  </span>
-                  <span class="col-dir">
-                    <span class={`dir-badge dir-${dir}`}>
-                      {dir === 'in' ? 'IN' : dir === 'out' ? 'OUT' : 'SELF'}
-                    </span>
-                  </span>
-                  <span class="col-from" title={counterparty}>
-                    {shortenAddress(counterparty)}
-                  </span>
-                  <span class="col-value">{formatValue(tx.value)}</span>
-                  <span class="col-age">{formatAge(tx.timestamp)}</span>
-                </a>
-              )
-            }}
-          </For>
-        </Show>
+      <div class="table-container">
+        <table class="table">
+          <thead>
+            <tr>
+              <th>Tx Hash</th>
+              <th>Method</th>
+              <th>Direction</th>
+              <th>From/To</th>
+              <th style={{"text-align": "right"}}>Value (ETH)</th>
+              <th style={{"text-align": "right"}}>Age</th>
+            </tr>
+          </thead>
+          <tbody>
+            <Show
+              when={!isLoading && filteredTxs().length > 0}
+              fallback={
+                <tr>
+                  <td colspan="6" class="text-center text-muted" style={{padding: '40px 20px'}}>
+                    {isLoading ? 'Loading...' : 'No transactions found'}
+                  </td>
+                </tr>
+              }
+            >
+              <For each={filteredTxs()}>
+                {(tx) => {
+                  const dir = getDirection(tx)
+                  const counterparty = dir === 'in' ? tx.from : (tx.to ?? '(create)')
+                  return (
+                    <tr>
+                      <td>
+                        <a href={`/app/tx/${tx.hash}`} class="link d-flex align-items-center" style={{gap: '8px'}}>
+                          <span class={`status-dot status-${tx.status}`} />
+                          {shortenHash(tx.hash)}
+                        </a>
+                      </td>
+                      <td>
+                        <span class="method-badge">{tx.methodName ?? 'Transfer'}</span>
+                      </td>
+                      <td>
+                        <span class={`dir-badge dir-${dir}`}>
+                          {dir === 'in' ? 'IN' : dir === 'out' ? 'OUT' : 'SELF'}
+                        </span>
+                      </td>
+                      <td class="text-muted" title={counterparty}>
+                        {shortenAddress(counterparty)}
+                      </td>
+                      <td style={{"text-align": "right"}}>{formatValue(tx.value)}</td>
+                      <td class="text-muted" style={{"text-align": "right"}}>{formatAge(tx.timestamp)}</td>
+                    </tr>
+                  )
+                }}
+              </For>
+            </Show>
+          </tbody>
+        </table>
       </div>
 
       <Show when={hasMore && !isLoading}>
-        <div class="load-more">
-          <button type="button" class="load-more-btn" onClick={onLoadMore}>
+        <div style={{'padding': '16px', 'display': 'flex', 'justify-content': 'center'}}>
+          <button type="button" class="btn" onClick={onLoadMore}>
             Load More
           </button>
         </div>
       </Show>
-
-      <style>{`
-        .tx-list {
-          padding: 16px 24px;
-        }
-
-        .list-header {
-          display: flex;
-          justify-content: space-between;
-          align-items: center;
-          margin-bottom: 16px;
-        }
-
-        .list-title {
-          font-size: 14px;
-          font-weight: 600;
-        }
-
-        .filter-group {
-          display: flex;
-          gap: 4px;
-        }
-
-        .filter-btn {
-          padding: 4px 12px;
-          background: transparent;
-          border: 1px solid var(--color-border);
-          border-radius: 4px;
-          font-size: 12px;
-          color: var(--color-text-muted);
-          cursor: pointer;
-        }
-
-        .filter-btn:hover {
-          border-color: var(--color-text-muted);
-        }
-
-        .filter-btn.active {
-          background: var(--color-primary);
-          border-color: var(--color-primary);
-          color: white;
-        }
-
-        .tx-table {
-          border: 1px solid var(--color-border);
-          border-radius: 8px;
-          overflow: hidden;
-        }
-
-        .table-header {
-          display: grid;
-          grid-template-columns: 140px 100px 70px 1fr 100px 80px;
-          gap: 8px;
-          padding: 10px 16px;
-          background: var(--color-bg);
-          border-bottom: 1px solid var(--color-border);
-          font-size: 11px;
-          color: var(--color-text-muted);
-          text-transform: uppercase;
-        }
-
-        .tx-row {
-          display: grid;
-          grid-template-columns: 140px 100px 70px 1fr 100px 80px;
-          gap: 8px;
-          padding: 12px 16px;
-          border-bottom: 1px solid var(--color-border);
-          font-size: 13px;
-          text-decoration: none;
-          color: var(--color-text);
-        }
-
-        .tx-row:last-child {
-          border-bottom: none;
-        }
-
-        .tx-row:hover {
-          background: var(--color-bg-elevated);
-        }
-
-        .col-hash {
-          display: flex;
-          align-items: center;
-          gap: 6px;
-          font-family: var(--font-mono);
-          color: var(--color-primary);
-        }
-
-        .status-dot {
-          width: 6px;
-          height: 6px;
-          border-radius: 50%;
-        }
-
-        .status-success { background: #10b981; }
-        .status-revert { background: #ef4444; }
-        .status-error { background: #f59e0b; }
-
-        .method-badge {
-          padding: 2px 6px;
-          background: var(--color-bg-elevated);
-          border-radius: 3px;
-          font-size: 11px;
-        }
-
-        .dir-badge {
-          padding: 2px 6px;
-          border-radius: 3px;
-          font-size: 10px;
-          font-weight: 600;
-        }
-
-        .dir-in {
-          background: rgba(16, 185, 129, 0.15);
-          color: #10b981;
-        }
-
-        .dir-out {
-          background: rgba(239, 68, 68, 0.15);
-          color: #ef4444;
-        }
-
-        .dir-self {
-          background: rgba(59, 130, 246, 0.15);
-          color: #3b82f6;
-        }
-
-        .col-from {
-          font-family: var(--font-mono);
-          color: var(--color-text-muted);
-        }
-
-        .col-value {
-          font-family: var(--font-mono);
-          text-align: right;
-        }
-
-        .col-age {
-          color: var(--color-text-muted);
-          text-align: right;
-        }
-
-        .empty-state {
-          padding: 40px 20px;
-          text-align: center;
-          color: var(--color-text-muted);
-        }
-
-        .load-more {
-          display: flex;
-          justify-content: center;
-          padding: 16px;
-        }
-
-        .load-more-btn {
-          padding: 8px 24px;
-          background: var(--color-bg-elevated);
-          border: 1px solid var(--color-border);
-          border-radius: 6px;
-          font-size: 13px;
-          cursor: pointer;
-        }
-
-        .load-more-btn:hover {
-          border-color: var(--color-text-muted);
-        }
-
-        @media (max-width: 768px) {
-          .table-header {
-            display: none;
-          }
-
-          .tx-row {
-            grid-template-columns: 1fr 1fr;
-            grid-template-rows: auto auto auto;
-          }
-        }
-      `}</style>
     </div>
   )
 }
