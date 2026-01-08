@@ -57,12 +57,19 @@ type CallInput = {
   blockTag?: bigint
 }
 
+/** Known block tag keywords that should not be prefixed */
+const BLOCK_TAG_KEYWORDS = ['latest', 'earliest', 'pending', 'finalized', 'safe']
+
 /** Convert block tag to hex string for RPC */
 function toBlockTag(blockTag: bigint | string | number | undefined): string {
   if (blockTag === undefined) return 'latest'
   if (typeof blockTag === 'string') {
-    // Already a string (e.g., 'latest', '0x123')
-    return blockTag.startsWith('0x') ? blockTag : `0x${blockTag}`
+    // Known keywords should be returned as-is
+    if (BLOCK_TAG_KEYWORDS.includes(blockTag)) return blockTag
+    // Already hex-prefixed
+    if (blockTag.startsWith('0x')) return blockTag
+    // Assume numeric string, prefix with 0x
+    return `0x${blockTag}`
   }
   // Convert number/bigint to hex
   return `0x${BigInt(blockTag).toString(16)}`
