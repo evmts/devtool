@@ -144,28 +144,26 @@ export default function SourceCode(props: SourceCodeProps) {
 
   return (
     <div class="source-code">
-      <div class="source-header">
-        <span class="header-title">
+      <div class="panel-header" style={{gap: '12px'}}>
+        <span>
           {source ? (contractName || 'Source Code') : 'Disassembly'}
         </span>
         <Show when={!source}>
-          <span class="unverified-badge">Unverified</span>
+          <span class="badge badge-error" style={{'font-size': '10px'}}>Unverified</span>
         </Show>
         <Show when={currentStep()}>
-          <span class="pc-info">PC: {currentStep()?.pc}</span>
+          <span class="font-mono text-muted" style={{'margin-left': 'auto'}}>PC: {currentStep()?.pc}</span>
         </Show>
       </div>
 
-      <div class="source-content">
+      <div class="panel-content font-mono" style={{'font-size': '13px', 'padding': '8px 0'}}>
         <Show
           when={source}
           fallback={
-            <div class="disassembly">
+            <div>
               <For each={disassemblyLines()}>
                 {(line) => (
-                  <div
-                    class={`disasm-line ${line.pc === currentPc() ? 'active' : ''}`}
-                  >
+                  <div class="disasm-line" classList={{active: line.pc === currentPc()}}>
                     <span class="disasm-pc">{line.pc.toString(16).padStart(4, '0')}</span>
                     <span class="disasm-op">{line.op}</span>
                     <span class="disasm-desc">{line.description}</span>
@@ -175,12 +173,10 @@ export default function SourceCode(props: SourceCodeProps) {
             </div>
           }
         >
-          <div class="source-lines">
+          <div>
             <For each={sourceLines()}>
               {(line, index) => (
-                <div
-                  class={`source-line ${index() + 1 === currentSourceLine() ? 'active' : ''}`}
-                >
+                <div class="source-line" classList={{active: index() + 1 === currentSourceLine()}}>
                   <span class="line-number">{index() + 1}</span>
                   <span class="line-content">
                     <pre>{line || ' '}</pre>
@@ -191,103 +187,6 @@ export default function SourceCode(props: SourceCodeProps) {
           </div>
         </Show>
       </div>
-
-      <style>{`
-        .source-code {
-          display: flex;
-          flex-direction: column;
-          height: 100%;
-          background: var(--color-bg-panel);
-        }
-
-        .source-header {
-          display: flex;
-          align-items: center;
-          gap: 12px;
-          padding: 8px 12px;
-          background: var(--color-bg);
-          border-bottom: 1px solid var(--color-border);
-          font-size: 12px;
-          font-weight: 600;
-        }
-
-        .unverified-badge {
-          padding: 2px 6px;
-          background: rgba(239, 68, 68, 0.1);
-          color: #ef4444;
-          border-radius: 3px;
-          font-size: 10px;
-          font-weight: 500;
-        }
-
-        .pc-info {
-          margin-left: auto;
-          font-family: var(--font-mono);
-          color: var(--color-text-muted);
-          font-weight: normal;
-        }
-
-        .source-content {
-          flex: 1;
-          overflow: auto;
-          font-family: var(--font-mono);
-          font-size: 12px;
-        }
-
-        .source-lines,
-        .disassembly {
-          padding: 8px 0;
-        }
-
-        .source-line,
-        .disasm-line {
-          display: flex;
-          padding: 2px 12px;
-          line-height: 1.5;
-        }
-
-        .source-line.active,
-        .disasm-line.active {
-          background: rgba(59, 130, 246, 0.15);
-        }
-
-        .line-number {
-          width: 40px;
-          text-align: right;
-          padding-right: 12px;
-          color: var(--color-text-muted);
-          user-select: none;
-          flex-shrink: 0;
-        }
-
-        .line-content {
-          flex: 1;
-          overflow-x: auto;
-        }
-
-        .line-content pre {
-          margin: 0;
-          white-space: pre;
-        }
-
-        .disasm-pc {
-          width: 50px;
-          color: var(--color-text-muted);
-          flex-shrink: 0;
-        }
-
-        .disasm-op {
-          width: 100px;
-          color: var(--color-primary);
-          font-weight: 500;
-          flex-shrink: 0;
-        }
-
-        .disasm-desc {
-          color: var(--color-text-muted);
-          font-style: italic;
-        }
-      `}</style>
     </div>
   )
 }
