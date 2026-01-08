@@ -62,17 +62,17 @@ export class Journal {
     return result
   }
 
-  /** Truncate journal entries older than (head - JOURNAL_RETENTION) */
+  /** Truncate journal entries older than oldest retained (keeps exactly 256 blocks including head) */
   async truncate(head: number): Promise<void> {
-    const cutoff = head - JOURNAL_RETENTION
-    if (cutoff <= 0) return
+    const oldest = this.oldestRetainedBlock(head)
+    if (oldest <= 0) return
 
     // List all journal keys and delete old ones
     const allEntries = await this.storage.list<JournalEntry>({ prefix: 'journal:' })
     const toDelete: string[] = []
 
     for (const [key, entry] of allEntries) {
-      if (entry.block < cutoff) {
+      if (entry.block < oldest) {
         toDelete.push(key)
       }
     }
@@ -82,13 +82,13 @@ export class Journal {
     }
   }
 
-  /** Check if cursor is within journal retention window */
+  /** Check if cursor is within journal retention window (256 blocks including head) */
   isWithinRetention(cursor: number, head: number): boolean {
-    return cursor >= head - JOURNAL_RETENTION
+    return cursor >= this.oldestRetainedBlock(head)
   }
 
-  /** Get oldest block in retention window */
+  /** Get oldest block in retention window (head - 255 to retain exactly 256 blocks) */
   oldestRetainedBlock(head: number): number {
-    return Math.max(0, head - JOURNAL_RETENTION)
+    return Math.max(0, head - JOURNAL_RETENTION + 1)
   }
 }

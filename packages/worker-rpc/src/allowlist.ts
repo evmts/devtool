@@ -14,7 +14,7 @@ export function isAllowedMethod(method: string): boolean {
 export function isDeniedMethod(method: string): boolean {
   // Check exact matches
   if ((RPC_DENYLIST as readonly string[]).includes(method)) return true
-  // Check prefix matches (e.g., wallet_*)
+  // Check prefix matches (e.g., 'wallet_' matches 'wallet_connect')
   for (const denied of RPC_DENYLIST) {
     if (denied.endsWith('_') && method.startsWith(denied)) return true
   }

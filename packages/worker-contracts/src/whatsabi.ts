@@ -20,9 +20,7 @@ type WhatsAbiResult = {
 export type WhatsAbiConfig = {
   /** RPC endpoint URL */
   rpcUrl: string
-  /** Etherscan API key for verified source */
-  etherscanApiKey?: string
-  /** Basescan API key (for Base chain) */
+  /** Basescan API key (Base only for MVP) */
   basescanApiKey?: string
 }
 
@@ -49,17 +47,20 @@ type EtherscanSourceResponse = {
   }>
 }
 
+/** Supported chain IDs (Base only for MVP) */
+const SUPPORTED_CHAINS = new Set([8453, 84532])
+
 /**
- * Get Basescan API URL for chain
+ * Get Basescan API URL for chain (Base only for MVP)
  */
-function getExplorerApiUrl(chainId: ChainId): string {
+function getExplorerApiUrl(chainId: ChainId): string | null {
   switch (chainId) {
     case 8453:
       return 'https://api.basescan.org/api'
     case 84532: // Base Sepolia
       return 'https://api-sepolia.basescan.org/api'
     default:
-      return 'https://api.basescan.org/api'
+      return null // Unsupported chain
   }
 }
 
@@ -78,6 +79,7 @@ async function fetchVerifiedSource(
   verified: boolean
 } | null> {
   const apiUrl = getExplorerApiUrl(chainId)
+  if (!apiUrl) return null // Unsupported chain
   const params = new URLSearchParams({
     module: 'contract',
     action: 'getsourcecode',
