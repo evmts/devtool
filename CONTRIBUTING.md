@@ -27,7 +27,7 @@ Make the smallest possible commit that represents a complete change. Each commit
 
 ### Commit Format
 ```
-<emoji> <type>(<scope>): <description>
+<type>(<scope>): <description>
 
 [optional body]
 
@@ -35,15 +35,15 @@ Co-Authored-By: Claude <noreply@anthropic.com>
 ```
 
 ### Types
-| Type | Emoji | Use |
-|------|-------|-----|
-| feat | ✨ | New feature |
-| fix | 🐛 | Bug fix |
-| refactor | ♻️ | Code restructure |
-| docs | 📝 | Documentation |
-| chore | 🔧 | Maintenance |
-| test | ✅ | Tests |
-| perf | ⚡ | Performance |
+| Type | Use |
+|------|-----|
+| feat | New feature |
+| fix | Bug fix |
+| refactor | Code restructure |
+| docs | Documentation |
+| chore | Maintenance |
+| test | Tests |
+| perf | Performance |
 
 ### Examples
 ```bash

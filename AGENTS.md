@@ -73,7 +73,7 @@ packages/
 ## Git Workflow
 
 1. Make smallest atomic commits
-2. Use emoji prefix: `feat:`, `fix:`, `refactor:`, `docs:`, `chore:`
+2. Use type prefix: `feat:`, `fix:`, `refactor:`, `docs:`, `chore:`
 3. Add git note with prompt reference
 4. Address Codex review feedback immediately
 5. Delete review files after addressing
