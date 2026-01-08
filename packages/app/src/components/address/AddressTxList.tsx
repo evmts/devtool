@@ -3,6 +3,7 @@
  */
 
 import { For, Show, createSignal, createMemo } from 'solid-js'
+import { formatUnits } from 'viem'
 import type { Address, Hash } from '@devtool/shared'
 
 interface Transaction {
@@ -42,8 +43,9 @@ export default function AddressTxList(props: AddressTxListProps) {
   })
 
   function formatValue(wei: bigint): string {
-    const eth = Number(wei) / 1e18
-    if (eth === 0) return '0'
+    if (wei === 0n) return '0'
+    const ethStr = formatUnits(wei, 18)
+    const eth = parseFloat(ethStr)
     if (eth < 0.0001) return '< 0.0001'
     return eth.toFixed(4)
   }

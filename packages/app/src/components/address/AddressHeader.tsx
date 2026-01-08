@@ -3,6 +3,7 @@
  */
 
 import { Show } from 'solid-js'
+import { formatUnits } from 'viem'
 import type { Address as AddressType } from '@devtool/shared'
 
 interface AddressInfo {
@@ -25,8 +26,9 @@ export default function AddressHeader(props: AddressHeaderProps) {
   const { info, isLoading } = props
 
   function formatBalance(wei: bigint): string {
-    const eth = Number(wei) / 1e18
-    if (eth === 0) return '0 ETH'
+    if (wei === 0n) return '0 ETH'
+    const ethStr = formatUnits(wei, 18)
+    const eth = parseFloat(ethStr)
     if (eth < 0.0001) return '< 0.0001 ETH'
     return `${eth.toFixed(4)} ETH`
   }

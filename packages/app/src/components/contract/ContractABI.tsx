@@ -18,7 +18,7 @@ type NamedAbiItem = AbiFunctionItem | AbiEventItem | AbiErrorItem
 
 export default function ContractABI(props: ContractABIProps) {
   const [viewMode, setViewMode] = createSignal<'list' | 'json'>('list')
-  const [filter, setFilter] = createSignal<'all' | 'read' | 'write' | 'events'>('all')
+  const [filter, setFilter] = createSignal<'all' | 'read' | 'write' | 'events' | 'errors'>('all')
   const [search, setSearch] = createSignal('')
 
   // Group ABI items by type
@@ -38,7 +38,7 @@ export default function ContractABI(props: ContractABIProps) {
 
   // Filter items based on selection and search
   const filteredItems = createMemo(() => {
-    const { functions, events } = groupedItems()
+    const { functions, events, errors } = groupedItems()
     const searchTerm = search().toLowerCase()
     const f = filter()
 
@@ -52,6 +52,9 @@ export default function ContractABI(props: ContractABIProps) {
     }
     if (f === 'all' || f === 'events') {
       items.push(...events)
+    }
+    if (f === 'all' || f === 'errors') {
+      items.push(...errors)
     }
 
     if (searchTerm) {
@@ -67,6 +70,7 @@ export default function ContractABI(props: ContractABIProps) {
 
   function getItemBadge(item: NamedAbiItem): { label: string; class: string } {
     if (item.type === 'event') return { label: 'Event', class: 'badge-event' }
+    if (item.type === 'error') return { label: 'Error', class: 'badge-error' }
     if (item.type === 'function' && isReadFunction(item)) return { label: 'Read', class: 'badge-read' }
     return { label: 'Write', class: 'badge-write' }
   }
@@ -150,6 +154,13 @@ export default function ContractABI(props: ContractABIProps) {
               onClick={() => setFilter('events')}
             >
               Events ({groupedItems().events.length})
+            </button>
+            <button
+              type="button"
+              class={`filter-btn ${filter() === 'errors' ? 'active' : ''}`}
+              onClick={() => setFilter('errors')}
+            >
+              Errors ({groupedItems().errors.length})
             </button>
           </div>
         </div>
@@ -338,6 +349,11 @@ export default function ContractABI(props: ContractABIProps) {
         .badge-event {
           background: rgba(139, 92, 246, 0.15);
           color: #8b5cf6;
+        }
+
+        .badge-error {
+          background: rgba(239, 68, 68, 0.15);
+          color: #ef4444;
         }
 
         .item-name {

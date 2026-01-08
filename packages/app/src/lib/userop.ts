@@ -67,28 +67,50 @@ const USER_OPERATION_EVENT_TOPIC = '0x49628fd1471006c1482da88028e9ce4dbb080b815c
 
 /**
  * Compute UserOperation hash (EIP-4337 v0.7)
+ * Uses keccak256 hash of packed UserOp fields + entryPoint + chainId
+ *
+ * NOTE: This implementation requires viem to be available.
+ * In browser context, use the tevm worker which has proper crypto support.
  */
-export function computeUserOpHash(
+export async function computeUserOpHash(
   userOp: UserOperation,
   entryPoint: Address,
   chainId: number
-): Hash {
-  // Pack UserOp fields according to v0.7 spec
-  // This is a simplified version - full implementation would use viem's encodePacked
-  const packed = [
-    userOp.sender,
-    userOp.nonce.toString(16).padStart(64, '0'),
-    userOp.initCode,
-    userOp.callData,
-    userOp.accountGasLimits,
-    userOp.preVerificationGas.toString(16).padStart(64, '0'),
-    userOp.gasFees,
-    userOp.paymasterAndData,
-  ].join('')
+): Promise<Hash> {
+  // Dynamic import viem for keccak256 and encodePacked
+  const { keccak256, encodePacked, encodeAbiParameters, parseAbiParameters } = await import('viem')
 
-  // In practice, use keccak256(encodePacked(...))
-  // This is a placeholder - actual implementation needs crypto library
-  return `0x${packed.slice(0, 64)}` as Hash
+  // Pack UserOp fields according to EIP-4337 v0.7 spec
+  // hashUserOp = keccak256(pack(userOp))
+  // pack includes: sender, nonce, hashInitCode, hashCallData, accountGasLimits,
+  //                preVerificationGas, gasFees, hashPaymasterAndData
+  const hashInitCode = keccak256(userOp.initCode)
+  const hashCallData = keccak256(userOp.callData)
+  const hashPaymasterAndData = keccak256(userOp.paymasterAndData)
+
+  const packedUserOp = encodeAbiParameters(
+    parseAbiParameters('address, uint256, bytes32, bytes32, bytes32, uint256, bytes32, bytes32'),
+    [
+      userOp.sender,
+      userOp.nonce,
+      hashInitCode,
+      hashCallData,
+      userOp.accountGasLimits as `0x${string}`,
+      userOp.preVerificationGas,
+      userOp.gasFees as `0x${string}`,
+      hashPaymasterAndData,
+    ]
+  )
+
+  const userOpHash = keccak256(packedUserOp)
+
+  // Final hash = keccak256(userOpHash, entryPoint, chainId)
+  const finalPacked = encodePacked(
+    ['bytes32', 'address', 'uint256'],
+    [userOpHash, entryPoint, BigInt(chainId)]
+  )
+
+  return keccak256(finalPacked) as Hash
 }
 
 /**
