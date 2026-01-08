@@ -93,18 +93,17 @@ type ParseResult =
 /** Parse JSON-RPC request body */
 async function parseBody(request: Request): Promise<ParseResult> {
   try {
-    const body = await request.json()
+    const body = (await request.json()) as unknown
     // Reject batch requests (MVP: single requests only)
     if (Array.isArray(body)) {
       return { ok: false, error: 'batch' }
     }
     // Basic validation
-    if (
-      typeof body !== 'object' ||
-      body === null ||
-      body.jsonrpc !== '2.0' ||
-      typeof body.method !== 'string'
-    ) {
+    if (typeof body !== 'object' || body === null) {
+      return { ok: false, error: 'invalid' }
+    }
+    const obj = body as Record<string, unknown>
+    if (obj['jsonrpc'] !== '2.0' || typeof obj['method'] !== 'string') {
       return { ok: false, error: 'invalid' }
     }
     return { ok: true, request: body as JsonRpcRequest }
