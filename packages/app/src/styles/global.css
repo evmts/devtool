@@ -1442,6 +1442,51 @@
   background: rgba(239, 68, 68, 0.1);
   border-radius: var(--border-radius);
 }
+
+/* Bundler Tx Link */
+.bundler-tx-link-container {
+  padding: 16px;
+  background: var(--color-bg-panel);
+  border: 1px solid var(--color-border);
+  border-radius: var(--border-radius);
+}
+.bundler-tx-link-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 8px;
+}
+.bundler-tx-link-title {
+  font-size: 11px;
+  color: var(--color-text-muted);
+  text-transform: uppercase;
+}
+.bundler-tx-link-name {
+  font-size: 11px;
+  padding: 2px 6px;
+  background: var(--color-bg-elevated);
+  border-radius: 4px;
+  color: var(--color-text-muted);
+}
+.bundler-tx-link {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  text-decoration: none;
+  margin-bottom: 12px;
+}
+.bundler-tx-link .tx-hash {
+  font-family: var(--font-mono);
+  font-size: 14px;
+  color: var(--color-primary);
+}
+.bundler-tx-link:hover .tx-hash {
+  text-decoration: underline;
+}
+.bundler-tx-link-actions {
+  display: flex;
+  gap: 16px;
+}
 .trace-content {
   max-height: 500px;
   overflow: auto;
