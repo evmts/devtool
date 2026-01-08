@@ -10,43 +10,39 @@ export default function BlocksPageContent() {
   const [error, setError] = createSignal<string | null>(null)
   const [pageSize, setPageSize] = createSignal(50)
 
-  let inFlight = false
-  let disposed = false
+  let requestId = 0
 
-  async function load() {
-    if (inFlight || disposed) return
-    inFlight = true
+  async function load(currentSize: number, reqId: number) {
     setLoading(true)
+    setError(null)
 
     try {
-      const res = await fetchBlocks(pageSize())
+      const res = await fetchBlocks(currentSize)
+      if (reqId !== requestId) return // stale
       if (res.error) {
         setError(res.error)
       } else if (res.data) {
         setBlocks(res.data)
-        setError(null)
       }
     } catch (err) {
+      if (reqId !== requestId) return // stale
       setError(err instanceof Error ? err.message : 'Unknown error')
     } finally {
-      setLoading(false)
-      inFlight = false
+      if (reqId === requestId) {
+        setLoading(false)
+      }
     }
   }
 
   createEffect(() => {
-    disposed = false
-    // Track pageSize to refetch on change
-    const _ = pageSize()
-    load()
-
-    onCleanup(() => {
-      disposed = true
-    })
+    const currentSize = pageSize()
+    const reqId = ++requestId
+    load(currentSize, reqId)
   })
 
   function handleRefresh() {
-    load()
+    const reqId = ++requestId
+    load(pageSize(), reqId)
   }
 
   return (
@@ -96,7 +92,7 @@ export default function BlocksPageContent() {
                 </tr>
               </Show>
 
-              <Show when={error()}>
+              <Show when={!loading() && error()}>
                 <tr>
                   <td colspan="4" class="error">{error()}</td>
                 </tr>
