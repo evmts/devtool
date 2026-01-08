@@ -1,0 +1,149 @@
+---
+import AppLayout from "../../../layouts/AppLayout.astro";
+import SimForm from "../../../components/sim/SimForm";
+---
+
+<AppLayout title="Simulate Transaction | Base Explorer">
+	<div class="simulate-page">
+		<header class="page-header">
+			<h1>Simulate Transaction</h1>
+			<p class="subtitle">
+				Execute a transaction simulation against the current chain state.
+				View execution results, traces, events, and state changes.
+			</p>
+		</header>
+
+		<div class="form-container">
+			<SimForm
+				client:load
+				onSimulate={(simId) => {
+					window.location.href = `/app/sim/${simId}`;
+				}}
+			/>
+		</div>
+
+		<section class="recent-simulations">
+			<h2>Recent Simulations</h2>
+			<div id="recent-sims-list" class="sims-list">
+				<p class="empty-state">Loading recent simulations...</p>
+			</div>
+		</section>
+	</div>
+
+	<style>
+		.simulate-page {
+			max-width: 1200px;
+			margin: 0 auto;
+			padding: 24px;
+		}
+		.page-header {
+			margin-bottom: 32px;
+		}
+		.page-header h1 {
+			font-size: 24px;
+			font-weight: 600;
+			margin: 0 0 8px 0;
+		}
+		.subtitle {
+			color: var(--color-text-muted);
+			font-size: 15px;
+			margin: 0;
+		}
+		.form-container {
+			background: var(--color-bg-panel);
+			border: 1px solid var(--color-border);
+			border-radius: 8px;
+			padding: 24px;
+			margin-bottom: 32px;
+		}
+		.recent-simulations {
+			margin-top: 32px;
+		}
+		.recent-simulations h2 {
+			font-size: 16px;
+			font-weight: 600;
+			margin: 0 0 16px 0;
+		}
+		.sims-list {
+			display: flex;
+			flex-direction: column;
+			gap: 8px;
+		}
+		.empty-state {
+			color: var(--color-text-muted);
+			font-size: 14px;
+		}
+		.sim-item {
+			display: flex;
+			align-items: center;
+			justify-content: space-between;
+			padding: 12px 16px;
+			background: var(--color-bg-panel);
+			border: 1px solid var(--color-border);
+			border-radius: 6px;
+			text-decoration: none;
+			color: var(--color-text);
+		}
+		.sim-item:hover {
+			background: var(--color-bg-elevated);
+		}
+		.sim-info {
+			display: flex;
+			flex-direction: column;
+			gap: 4px;
+		}
+		.sim-id {
+			font-family: var(--font-mono);
+			font-size: 13px;
+			color: var(--color-primary);
+		}
+		.sim-target {
+			font-size: 12px;
+			color: var(--color-text-muted);
+		}
+		.sim-time {
+			font-size: 12px;
+			color: var(--color-text-muted);
+		}
+	</style>
+
+	<script>
+		import { listRecentSims } from "../../../lib/sim-store";
+
+		async function loadRecentSims() {
+			const container = document.getElementById("recent-sims-list");
+			if (!container) return;
+
+			try {
+				const sims = await listRecentSims(5);
+
+				if (sims.length === 0) {
+					container.innerHTML = '<p class="empty-state">No recent simulations</p>';
+					return;
+				}
+
+				container.innerHTML = sims.map(sim => {
+					const target = sim.input.to
+						? `${sim.input.to.slice(0, 10)}...${sim.input.to.slice(-8)}`
+						: "Contract Creation";
+					const time = new Date(sim.createdAt).toLocaleString();
+					const funcName = sim.input.functionName || "raw call";
+
+					return `
+						<a href="/app/sim/${sim.id}" class="sim-item">
+							<div class="sim-info">
+								<span class="sim-id">${sim.id.slice(0, 12)}...</span>
+								<span class="sim-target">${target} - ${funcName}</span>
+							</div>
+							<span class="sim-time">${time}</span>
+						</a>
+					`;
+				}).join("");
+			} catch (err) {
+				container.innerHTML = '<p class="empty-state">Failed to load recent simulations</p>';
+			}
+		}
+
+		loadRecentSims();
+	</script>
+</AppLayout>
