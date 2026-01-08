@@ -1,4 +1,5 @@
 import { createSignal, For, Show, createMemo } from "solid-js";
+import { keccak256, toHex } from "viem";
 import type { Abi, AbiFunctionItem, AbiParameter, Hex } from "@devtool/shared";
 
 export type FunctionInputsProps = {
@@ -358,7 +359,7 @@ function getPlaceholder(type: string): string {
 function computeSelector(func: AbiFunctionItem): Hex {
 	// Compute function selector: keccak256(signature)[0:4]
 	const sig = `${func.name}(${func.inputs.map(canonicalType).join(",")})`;
-	const hash = keccak256(sig);
+	const hash = hashString(sig);
 	return hash.slice(0, 10) as Hex;
 }
 
@@ -375,27 +376,9 @@ function canonicalType(param: AbiParameter): string {
 	return param.type;
 }
 
-// Simple keccak256 for browser
-function keccak256(message: string): Hex {
-	// Use SubtleCrypto if available, otherwise fallback
-	// For now, use a simple implementation that matches common cases
-	// In production, use a proper library like @noble/hashes
-	const encoder = new TextEncoder();
-	const data = encoder.encode(message);
-
-	// Simplified keccak - in real implementation use @noble/hashes
-	// This is a placeholder that computes a deterministic hash
-	let h = 0x811c9dc5;
-	for (let i = 0; i < data.length; i++) {
-		h ^= data[i];
-		h = Math.imul(h, 0x01000193);
-	}
-
-	// For real selector computation, need proper keccak256
-	// Using web crypto for SHA-256 as fallback (NOT correct for Ethereum)
-	// TODO: Add @noble/hashes dependency for proper keccak256
-	const hex = Math.abs(h).toString(16).padStart(8, "0");
-	return `0x${hex}${"0".repeat(56)}` as Hex;
+/** Compute keccak256 hash of a string (UTF-8 encoded) */
+function hashString(message: string): Hex {
+	return keccak256(toHex(message)) as Hex;
 }
 
 function encodeArgs(inputs: readonly AbiParameter[], args: unknown[]): Hex {
