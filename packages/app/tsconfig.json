@@ -1,0 +1,14 @@
+{
+	"extends": "../../tsconfig.base.json",
+	"compilerOptions": {
+		"composite": true,
+		"outDir": "dist",
+		"rootDir": "src",
+		"lib": ["ES2022", "DOM", "DOM.Iterable"],
+		"jsx": "preserve",
+		"jsxImportSource": "solid-js"
+	},
+	"include": ["src/**/*.ts", "src/**/*.tsx", "src/**/*.astro"],
+	"exclude": ["node_modules", "dist"],
+	"references": [{ "path": "../shared" }]
+}
