@@ -11,29 +11,45 @@ export default function BlockSummary(props: Props) {
   const [block, setBlock] = createSignal<Block | null>(null)
   const [loading, setLoading] = createSignal(true)
   const [error, setError] = createSignal<string | null>(null)
+  const [copied, setCopied] = createSignal(false)
 
-  createEffect(async () => {
+  let requestId = 0
+
+  createEffect(() => {
+    const currentRequest = ++requestId
+    const blockNum = props.blockNumber
+
     setLoading(true)
     setError(null)
 
-    try {
-      const res = await fetchBlock(props.blockNumber)
-      if (res.error) {
-        setError(res.error)
-      } else if (res.data) {
-        setBlock(res.data)
-      }
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Unknown error')
-    } finally {
-      setLoading(false)
-    }
+    fetchBlock(blockNum)
+      .then((res) => {
+        if (currentRequest !== requestId) return // stale
+        if (res.error) {
+          setError(res.error)
+        } else if (res.data) {
+          setBlock(res.data)
+        }
+      })
+      .catch((err) => {
+        if (currentRequest !== requestId) return // stale
+        setError(err instanceof Error ? err.message : 'Unknown error')
+      })
+      .finally(() => {
+        if (currentRequest !== requestId) return // stale
+        setLoading(false)
+      })
   })
 
-  function copyHash() {
+  async function copyHash() {
     const b = block()
-    if (b) {
-      navigator.clipboard.writeText(b.hash)
+    if (!b) return
+    try {
+      await navigator.clipboard.writeText(b.hash)
+      setCopied(true)
+      setTimeout(() => setCopied(false), 2000)
+    } catch {
+      // Clipboard not available
     }
   }
 
@@ -54,11 +70,17 @@ export default function BlockSummary(props: Props) {
               <h1>Block #{b().number.toLocaleString()}</h1>
               <div class="hash-row">
                 <span class="hash" title={b().hash}>{shortenHash(b().hash, 10)}</span>
-                <button type="button" class="copy-btn" onClick={copyHash} title="Copy hash">
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                    <rect x="9" y="9" width="13" height="13" rx="2" ry="2" />
-                    <path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1" />
-                  </svg>
+                <button type="button" class="copy-btn" onClick={copyHash} title={copied() ? 'Copied!' : 'Copy hash'}>
+                  <Show when={copied()} fallback={
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                      <rect x="9" y="9" width="13" height="13" rx="2" ry="2" />
+                      <path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1" />
+                    </svg>
+                  }>
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--color-success)" stroke-width="2">
+                      <polyline points="20 6 9 17 4 12" />
+                    </svg>
+                  </Show>
                 </button>
               </div>
             </div>
