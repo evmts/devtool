@@ -342,8 +342,12 @@ function validateOverrides(parsed: unknown): StateOverridesType {
 		}
 
 		if (o.code !== undefined) {
-			if (typeof o.code !== "string" || !o.code.startsWith("0x")) {
+			if (typeof o.code !== "string" || !/^0x[a-fA-F0-9]*$/.test(o.code)) {
 				throw new Error(`Invalid code for ${address}`);
+			}
+			// Validate even length for bytecode
+			if ((o.code.length - 2) % 2 !== 0) {
+				throw new Error(`Code must have even hex length for ${address}`);
 			}
 			entry.code = o.code as Hex;
 		}
