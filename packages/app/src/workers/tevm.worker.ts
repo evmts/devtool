@@ -57,6 +57,17 @@ type CallInput = {
   blockTag?: bigint
 }
 
+/** Convert block tag to hex string for RPC */
+function toBlockTag(blockTag: bigint | string | number | undefined): string {
+  if (blockTag === undefined) return 'latest'
+  if (typeof blockTag === 'string') {
+    // Already a string (e.g., 'latest', '0x123')
+    return blockTag.startsWith('0x') ? blockTag : `0x${blockTag}`
+  }
+  // Convert number/bigint to hex
+  return `0x${BigInt(blockTag).toString(16)}`
+}
+
 /** Recreate client with fresh forked state (for isolation after state overrides) */
 async function recreateClient(): Promise<void> {
   if (!initOptions) throw new Error('Worker not initialized')
@@ -408,7 +419,7 @@ async function fetchCallTrace(input: CallInput): Promise<CallTrace | null> {
           gas: input.gas,
           gasPrice: input.gasPrice,
         },
-        input.blockTag ? `0x${input.blockTag.toString(16)}` : 'latest',
+        toBlockTag(input.blockTag),
         { tracer: 'callTracer' },
       ],
     }) as { calls?: TevmTraceCall[] } & TevmTraceCall
@@ -435,7 +446,7 @@ async function fetchStateChanges(input: CallInput): Promise<StateChanges> {
           gas: input.gas,
           gasPrice: input.gasPrice,
         },
-        input.blockTag ? `0x${input.blockTag.toString(16)}` : 'latest',
+        toBlockTag(input.blockTag),
         {
           tracer: 'prestateTracer',
           tracerConfig: { diffMode: true },
