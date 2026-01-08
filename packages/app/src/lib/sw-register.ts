@@ -23,6 +23,7 @@ export async function registerSW(): Promise<ServiceWorkerRegistration | null> {
   try {
     registration = await navigator.serviceWorker.register('/sw.js', {
       scope: '/',
+      type: 'module', // Required since sw.js is ESM bundle
     })
 
     console.log('[SW] Registered:', registration.scope)

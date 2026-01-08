@@ -4,9 +4,10 @@
 	"private": true,
 	"type": "module",
 	"scripts": {
-		"dev": "pnpm build:sw && astro dev",
+		"dev": "pnpm build:sw && (pnpm watch:sw & astro dev)",
 		"build": "pnpm build:sw && astro build",
 		"build:sw": "esbuild src/sw/index.ts --bundle --format=esm --outfile=public/sw.js --minify --sourcemap",
+		"watch:sw": "esbuild src/sw/index.ts --bundle --format=esm --outfile=public/sw.js --sourcemap --watch",
 		"preview": "wrangler dev",
 		"typecheck": "astro check && tsc --noEmit"
 	},
