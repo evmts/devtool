@@ -29,11 +29,30 @@ const TTL = {
   STALE_WHILE_REVALIDATE: 24 * 60 * 60,
 }
 
-/** Metadata stored with R2 object */
+/** Metadata stored with R2 object (all string values per R2 API) */
+type CacheMetadataRaw = {
+  verified: string // 'true' or 'false'
+  cachedAt: string // stringified number
+  ttl: string // stringified number
+}
+
+/** Parsed cache metadata */
 type CacheMetadata = {
   verified: boolean
   cachedAt: number
   ttl: number
+}
+
+/**
+ * Parse R2 string metadata to typed values
+ */
+function parseMetadata(raw: Record<string, string> | undefined): CacheMetadata | null {
+  if (!raw?.cachedAt || !raw?.ttl) return null
+  return {
+    verified: raw.verified === 'true',
+    cachedAt: Number(raw.cachedAt),
+    ttl: Number(raw.ttl),
+  }
 }
 
 /**
@@ -75,8 +94,8 @@ export async function getFromCache(
     const object = await config.r2.get(key)
     if (!object) return null
 
-    const metadata = object.customMetadata as unknown as CacheMetadata
-    if (!metadata?.cachedAt) return null
+    const metadata = parseMetadata(object.customMetadata)
+    if (!metadata) return null
 
     const artifact = (await object.json()) as ContractArtifact
 
@@ -108,10 +127,11 @@ export async function storeInCache(
   const ttl = artifact.verified ? TTL.VERIFIED : TTL.UNVERIFIED
   const now = Math.floor(Date.now() / 1000)
 
-  const metadata: CacheMetadata = {
-    verified: artifact.verified,
-    cachedAt: now,
-    ttl,
+  // R2 customMetadata requires string values
+  const metadata: CacheMetadataRaw = {
+    verified: String(artifact.verified),
+    cachedAt: String(now),
+    ttl: String(ttl),
   }
 
   // Different cache headers for verified vs unverified
@@ -121,7 +141,7 @@ export async function storeInCache(
 
   try {
     await config.r2.put(key, JSON.stringify(artifact), {
-      customMetadata: metadata as unknown as Record<string, string>,
+      customMetadata: metadata,
       httpMetadata: {
         contentType: 'application/json',
         cacheControl,
