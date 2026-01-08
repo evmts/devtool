@@ -1,0 +1,58 @@
+# 16 App Address & Contract Pages
+
+## Status
+- [ ] Research & Planning
+- [ ] Implementation
+- [ ] Testing
+- [ ] Verification
+- [ ] Review & Amend Previous Prompts
+
+## Pre-Flight Check
+Required before starting:
+- [x] None required for this phase
+
+## Context
+Core flows done. Add address and contract pages.
+
+## Objective
+Address detail (EOA/contract), contract code viewer.
+
+## Research Phase
+1. Review DESIGN.md sections 4.8-4.9
+2. Search: "syntax highlighting code viewer solid.js"
+3. Search: "shiki code highlighter web"
+4. Plan: Multi-file source viewer
+
+## Tasks
+- [ ] Create pages/app/address/[address].astro
+- [ ] Create pages/app/contract/[address].astro
+- [ ] Create components/AddressHeader.tsx
+- [ ] Create components/AddressTxList.tsx
+- [ ] Create components/ContractCode.tsx
+- [ ] Create components/ContractABI.tsx
+- [ ] Create components/CodeViewer.tsx - syntax highlight
+
+## Files to Create
+- `packages/app/src/pages/app/address/[address].astro`
+- `packages/app/src/pages/app/contract/[address].astro`
+- `packages/app/src/components/address/AddressHeader.tsx`
+- `packages/app/src/components/address/AddressTxList.tsx`
+- `packages/app/src/components/contract/ContractCode.tsx`
+- `packages/app/src/components/contract/ContractABI.tsx`
+- `packages/app/src/components/CodeViewer.tsx`
+
+## Test Cases
+- [ ] EOA shows balance, nonce, tx list
+- [ ] Contract shows code tab
+- [ ] Multi-file source navigates
+- [ ] ABI viewer renders JSON
+- [ ] Unverified shows bytecode
+
+## Verification
+- [ ] USDC contract shows source
+- [ ] Random EOA shows txs
+- [ ] Links to simulate function work
+
+## Dependencies
+- Requires: 15-app-simulation
+- Blocks: 17-app-userop
