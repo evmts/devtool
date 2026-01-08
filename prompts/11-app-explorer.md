@@ -1,15 +1,15 @@
 # 11 App Explorer Pages
 
 ## Status
-- [ ] Research & Planning
-- [ ] Implementation
+- [x] Research & Planning
+- [x] Implementation
 - [ ] Testing
 - [ ] Verification
 - [ ] Review & Amend Previous Prompts
 
 ## Pre-Flight Check
 Required before starting:
-- [ ] `INDEX_SUPPLY_API_KEY` exists in .dev.vars or environment
+- [x] `INDEX_SUPPLY_API_KEY` exists in .dev.vars or environment
 
 If any unchecked, STOP and ask user to provide missing items.
 
@@ -26,19 +26,20 @@ Dashboard, blocks list, block detail pages using "latest" = processedHead and SW
 4. Plan: Data fetching via SW -> workers (IndexSupply templated queries only)
 
 ## Tasks
-- [ ] Create pages/app/index.astro (dashboard)
-- [ ] Create pages/app/blocks/index.astro
-- [ ] Create pages/app/block/[number].astro
-- [ ] Create components/BlocksTable.tsx
-- [ ] Create components/TxsTable.tsx
-- [ ] Create lib/api.ts - fetch wrappers
+- [x] Create pages/app/index.astro (dashboard)
+- [x] Create pages/app/blocks/index.astro
+- [x] Create pages/app/block/[number].astro
+- [x] Create components/BlocksTable.tsx
+- [x] Create components/TxsTable.tsx
+- [x] Create lib/api.ts - fetch wrappers
 
-## Files to Create
+## Files Created
 - `packages/app/src/pages/app/blocks/index.astro`
 - `packages/app/src/pages/app/block/[number].astro`
 - `packages/app/src/components/BlocksTable.tsx`
 - `packages/app/src/components/TxsTable.tsx`
 - `packages/app/src/components/BlockSummary.tsx`
+- `packages/app/src/components/BlocksPageContent.tsx`
 - `packages/app/src/lib/api.ts`
 
 ## Test Cases
