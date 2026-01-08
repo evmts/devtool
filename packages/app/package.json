@@ -4,7 +4,7 @@
 	"private": true,
 	"type": "module",
 	"scripts": {
-		"dev": "pnpm build:sw && (pnpm watch:sw & astro dev)",
+		"dev": "pnpm build:sw && concurrently -k \"pnpm watch:sw\" \"astro dev\"",
 		"build": "pnpm build:sw && astro build",
 		"build:sw": "esbuild src/sw/index.ts --bundle --format=esm --outfile=public/sw.js --minify --sourcemap",
 		"watch:sw": "esbuild src/sw/index.ts --bundle --format=esm --outfile=public/sw.js --sourcemap --watch",
@@ -23,6 +23,7 @@
 	},
 	"devDependencies": {
 		"@astrojs/check": "^0.9.0",
+		"concurrently": "^9.1.0",
 		"esbuild": "^0.24.0",
 		"typescript": "catalog:",
 		"wrangler": "catalog:"
