@@ -73,9 +73,13 @@ export function sliceHex(hex: Hex, start: number, end?: number): Hex {
 
 /**
  * Get byte length of hex string.
+ * Throws if hex has odd length.
  */
 export function hexLength(hex: Hex): number {
   const cleanHex = hex.startsWith('0x') ? hex.slice(2) : hex
+  if (cleanHex.length % 2 !== 0) {
+    throw new Error(`Invalid hex string length: ${cleanHex.length}`)
+  }
   return cleanHex.length / 2
 }
 
@@ -123,7 +127,9 @@ export function hexToNumber(hex: Hex): number {
 
 /**
  * Parse hex string to bigint (for large values).
+ * Handles both 0x-prefixed and non-prefixed hex.
  */
 export function hexToBigInt(hex: Hex): bigint {
-  return BigInt(hex)
+  const cleanHex = hex.startsWith('0x') ? hex.slice(2) : hex
+  return BigInt(`0x${cleanHex}`)
 }
