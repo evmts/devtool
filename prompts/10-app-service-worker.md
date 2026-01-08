@@ -1,8 +1,8 @@
 # 10 App Service Worker
 
 ## Status
-- [ ] Research & Planning
-- [ ] Implementation
+- [x] Research & Planning
+- [x] Implementation
 - [ ] Testing
 - [ ] Verification
 - [ ] Review & Amend Previous Prompts
@@ -25,21 +25,29 @@ Implement root-scope Service Worker with asset caching (Cache Storage), page/art
 5. Plan: Cache-first vs network-first per resource type
 
 ## Tasks
-- [ ] Create src/sw/index.ts - main SW entry
-- [ ] Create src/sw/cache.ts - caching strategies
-- [ ] Create src/sw/sync.ts - long-poll sync loop
-- [ ] Create src/sw/state.ts - epoch/cursor management
-- [ ] Register SW in app shell
-- [ ] Handle offline fallback
-- [ ] Attach auth tokens to /rpc, /sync, /contracts
-- [ ] Implement LRU/size-based eviction for IndexedDB
+- [x] Create src/sw/index.ts - main SW entry
+- [x] Create src/sw/cache.ts - caching strategies
+- [x] Create src/sw/sync.ts - long-poll sync loop
+- [x] Create src/sw/state.ts - epoch/cursor management
+- [x] Register SW in app shell (src/lib/sw-register.ts)
+- [x] Handle offline fallback
+- [x] Attach auth tokens to /rpc, /sync, /contracts
+- [ ] Implement LRU/size-based eviction for IndexedDB (deferred - not needed for MVP)
 
-## Files to Create
-- `packages/app/src/sw/index.ts`
-- `packages/app/src/sw/cache.ts`
-- `packages/app/src/sw/sync.ts`
-- `packages/app/src/sw/state.ts`
-- `packages/app/src/lib/sw-register.ts`
+## Files Created
+- `packages/app/src/sw/index.ts` - Main SW entry, fetch routing, RPC handling
+- `packages/app/src/sw/cache.ts` - Cache strategies (cache-first, network-first, stale-while-revalidate)
+- `packages/app/src/sw/sync.ts` - Long-poll sync loop with exponential backoff
+- `packages/app/src/sw/state.ts` - IndexedDB-backed cursor and epoch state
+- `packages/app/src/lib/sw-register.ts` - Client-side SW registration and messaging
+
+## Implementation Notes
+- Cache-first for static assets (js, css, fonts, images)
+- Network-first for API calls (/sync, /contracts)
+- Stale-while-revalidate for pages
+- Epoch-aware RPC caching with SHA-256 hashed cache keys
+- Token refresh on 401 via MessageChannel to all clients
+- Sync loop broadcasts block/reset/error events to clients
 
 ## Test Cases
 - [ ] Assets cached on first visit
