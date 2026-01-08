@@ -314,3 +314,112 @@
 .token.function { color: #61afef; }
 .token.json-key { color: #e06c75; }
 .token.bytecode-byte { color: var(--color-text-muted); }
+
+/* Trace Tree */
+.trace-tree {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  overflow-x: auto;
+}
+
+.trace-node {
+  /* No direct style needed, children are styled */
+}
+
+.trace-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  cursor: pointer;
+  border-left: 2px solid transparent;
+  transition: background-color 0.15s ease;
+}
+.trace-row:hover {
+  background-color: var(--color-bg-panel);
+}
+.trace-row.selected {
+  background-color: var(--color-bg-elevated);
+}
+.trace-row.has-error {
+  border-left-color: var(--color-error);
+}
+
+.trace-indent {
+  width: 12px;
+  flex-shrink: 0;
+}
+.trace-expander {
+  background: transparent;
+  border: none;
+  color: var(--color-text-muted);
+  cursor: pointer;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  width: 12px;
+  flex-shrink: 0;
+}
+.trace-expander svg {
+  transition: transform 0.15s ease;
+}
+.trace-expander.expanded svg {
+  transform: rotate(90deg);
+}
+
+.trace-icon {
+  width: 16px;
+  height: 16px;
+  border-radius: 3px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 9px;
+  font-weight: 600;
+  color: #fff;
+  flex-shrink: 0;
+}
+.trace-icon-CALL { background-color: var(--color-primary); }
+.trace-icon-STATICCALL { background-color: #8b5cf6; }
+.trace-icon-DELEGATECALL { background-color: #f59e0b; }
+.trace-icon-CREATE, .trace-icon-CREATE2 { background-color: var(--color-success); }
+.trace-icon-SELFDESTRUCT { background-color: var(--color-error); }
+.trace-icon.has-error { background-color: var(--color-error); }
+
+.trace-label {
+  flex: 1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.trace-row.has-error .trace-label {
+  color: var(--color-error);
+}
+
+.trace-address {
+  font-size: 12px;
+  color: var(--color-text-muted);
+}
+
+.trace-gas {
+  font-size: 12px;
+  color: var(--color-text-muted);
+  min-width: 50px;
+  text-align: right;
+}
+
+.trace-revert-badge {
+  font-size: 10px;
+  background: var(--color-error);
+  color: #fff;
+  padding: 2px 6px;
+  border-radius: 3px;
+  font-weight: 500;
+}
+
+.trace-empty {
+  padding: 24px;
+  color: var(--color-text-muted);
+  text-align: center;
+  font-family: var(--font-sans);
+}
