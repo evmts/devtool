@@ -6,6 +6,7 @@
 /**
  * Stable JSON stringify with sorted keys.
  * Handles nested objects deterministically.
+ * Supports toJSON method for Date, etc.
  */
 function stableStringify(value: unknown): string {
   if (value === null || value === undefined) {
@@ -17,12 +18,17 @@ function stableStringify(value: unknown): string {
   if (typeof value !== 'object') {
     return JSON.stringify(value)
   }
+  // Handle objects with toJSON method (Date, etc.)
+  const obj = value as Record<string, unknown>
+  if (typeof obj['toJSON'] === 'function') {
+    return stableStringify((obj['toJSON'] as () => unknown)())
+  }
   if (Array.isArray(value)) {
     return `[${value.map(stableStringify).join(',')}]`
   }
   // Object with sorted keys
-  const keys = Object.keys(value as object).sort()
-  const pairs = keys.map((k) => `${JSON.stringify(k)}:${stableStringify((value as Record<string, unknown>)[k])}`)
+  const keys = Object.keys(obj).sort()
+  const pairs = keys.map((k) => `${JSON.stringify(k)}:${stableStringify(obj[k])}`)
   return `{${pairs.join(',')}}`
 }
 
