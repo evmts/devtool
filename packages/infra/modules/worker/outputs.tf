@@ -8,9 +8,6 @@ output "worker_id" {
   value       = cloudflare_workers_script.worker.id
 }
 
-# Workers.dev URL format: <script_name>.<account_subdomain>.workers.dev
-# Note: account_subdomain must be configured separately in Cloudflare dashboard
-output "workers_dev_url" {
-  description = "Workers.dev URL (requires workers.dev subdomain enabled)"
-  value       = "https://${var.name}.${var.account_id}.workers.dev"
-}
+# Note: workers.dev URL format is <script_name>.<subdomain>.workers.dev
+# The subdomain is configured in Cloudflare dashboard, not derivable from account_id.
+# Use Cloudflare dashboard or wrangler to get the actual URL after deployment.
