@@ -572,3 +572,99 @@
   background: rgba(59, 130, 246, 0.15);
   color: #3b82f6;
 }
+
+/* Contract ABI */
+.abi-container {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--color-border);
+  border-radius: var(--border-radius);
+  overflow: hidden;
+}
+
+.abi-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 12px 16px;
+  background: var(--color-bg-panel);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.view-toggle {
+  display: flex;
+  gap: 4px;
+}
+.view-toggle .btn {
+  padding: 6px 12px;
+  font-size: 12px;
+}
+.view-toggle .btn:not(.active) {
+  background: transparent;
+  color: var(--color-text-muted);
+}
+
+.abi-controls {
+  display: flex;
+  gap: 12px;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--color-border);
+}
+.abi-search {
+  flex: 1;
+}
+
+.abi-list {
+  overflow-y: auto;
+}
+
+.abi-item {
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--color-border);
+}
+.abi-item:last-child {
+  border-bottom: none;
+}
+.abi-item:hover {
+  background: var(--color-bg-elevated);
+}
+
+.abi-item-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.abi-item-name {
+  font-weight: 600;
+  font-size: 14px;
+  color: var(--color-text);
+}
+
+.abi-item-sig {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  color: var(--color-text-muted);
+}
+
+.abi-item-actions {
+  margin-top: 8px;
+}
+
+.badge-read {
+  background: rgba(16, 185, 129, 0.15);
+  color: #10b981;
+}
+.badge-write {
+  background: rgba(245, 158, 11, 0.15);
+  color: #f59e0b;
+}
+.badge-event {
+  background: rgba(139, 92, 246, 0.15);
+  color: #8b5cf6;
+}
+.badge-error {
+  background: rgba(239, 68, 68, 0.15);
+  color: #ef4444;
+}
