@@ -4,3 +4,16 @@ compatibility_date = "2024-12-30"
 
 [observability]
 enabled = true
+
+# Environment variables (secrets set via wrangler secret put)
+# Required:
+#   ALCHEMY_API_KEY - Alchemy API key for upstream RPC
+#   AUTH_SECRET - HMAC secret for token verification
+
+# Staging environment
+[env.staging]
+name = "devtool-rpc-staging"
+
+# Production environment
+[env.production]
+name = "devtool-rpc-production"
