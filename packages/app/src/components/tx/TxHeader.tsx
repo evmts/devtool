@@ -9,19 +9,16 @@ export interface TxHeaderData {
 	gasLimit?: bigint;
 	effectiveGasPrice?: bigint;
 	revertReason?: string;
+	isSimulation?: boolean;
 }
 
 interface TxHeaderProps {
 	tx: TxHeaderData;
 	onOpenDebugger?: () => void;
+	onSimulate?: () => void;
 }
 
 function StatusPill(props: { status: TxHeaderData["status"] }) {
-	const colors: Record<string, { bg: string; text: string }> = {
-		success: { bg: "rgba(34, 197, 94, 0.15)", text: "var(--color-success)" },
-		reverted: { bg: "rgba(239, 68, 68, 0.15)", text: "var(--color-error)" },
-		pending: { bg: "rgba(245, 158, 11, 0.15)", text: "var(--color-warning)" },
-	};
 	const labels: Record<string, string> = {
 		success: "Success",
 		reverted: "Reverted",
@@ -29,16 +26,7 @@ function StatusPill(props: { status: TxHeaderData["status"] }) {
 	};
 
 	return (
-		<span
-			style={{
-				padding: "4px 10px",
-				"border-radius": "4px",
-				background: colors[props.status].bg,
-				color: colors[props.status].text,
-				"font-size": "12px",
-				"font-weight": "600",
-			}}
-		>
+		<span class={`status-pill status-pill-${props.status}`}>
 			{labels[props.status]}
 		</span>
 	);
@@ -57,15 +45,7 @@ function CopyButton(props: { text: string; label: string }) {
 		<button
 			type="button"
 			onClick={handleCopy}
-			style={{
-				background: "transparent",
-				border: "none",
-				color: "var(--color-text-muted)",
-				cursor: "pointer",
-				padding: "4px",
-				display: "flex",
-				"align-items": "center",
-			}}
+			class="copy-btn"
 			title={props.label}
 			aria-label={props.label}
 		>
@@ -121,78 +101,52 @@ export default function TxHeader(props: TxHeaderProps) {
 	};
 
 	return (
-		<div
-			class="tx-header"
-			style={{
-				background: "var(--color-bg-elevated)",
-				border: "1px solid var(--color-border)",
-				"border-radius": "8px",
-				padding: "16px",
-				"margin-bottom": "16px",
-			}}
-		>
-			<div
-				style={{
-					display: "flex",
-					"align-items": "flex-start",
-					"justify-content": "space-between",
-					"flex-wrap": "wrap",
-					gap: "16px",
-				}}
-			>
+		<div class="card tx-header">
+			<div class="tx-header-main">
 				<div style={{ flex: "1", "min-width": "300px" }}>
-					<div style={{ display: "flex", "align-items": "center", gap: "12px", "margin-bottom": "8px" }}>
+					<div class="tx-header-info">
 						<StatusPill status={props.tx.status} />
-						<h1
-							class="mono"
-							style={{
-								"font-size": "14px",
-								"font-weight": "500",
-								display: "flex",
-								"align-items": "center",
-								gap: "8px",
-							}}
-						>
-							<span style={{ color: "var(--color-text-muted)" }}>Tx:</span>
-							<span>{props.tx.hash.slice(0, 10)}...{props.tx.hash.slice(-8)}</span>
-							<CopyButton text={props.tx.hash} label="Copy transaction hash" />
+						<h1 class="font-mono" style={{"font-size": "14px", "font-weight": "500"}}>
+							<div class="tx-header-hash">
+								<span class="text-muted">
+									{props.tx.isSimulation ? "Sim:" : "Tx:"}
+								</span>
+								<span>{props.tx.hash.slice(0, 10)}...{props.tx.hash.slice(-8)}</span>
+								<CopyButton text={props.tx.hash} label="Copy transaction hash" />
+								<Show when={props.tx.isSimulation}>
+									<span class="badge badge-primary">
+										Simulated
+									</span>
+								</Show>
+							</div>
 						</h1>
 					</div>
 
 					<Show when={props.tx.revertReason}>
-						<div
-							style={{
-								background: "rgba(239, 68, 68, 0.1)",
-								border: "1px solid var(--color-error)",
-								"border-radius": "4px",
-								padding: "8px 12px",
-								"margin-top": "8px",
-								"font-size": "12px",
-							}}
-						>
+						<div class="tx-revert-reason">
 							<span style={{ color: "var(--color-error)", "font-weight": "500" }}>Revert Reason: </span>
-							<span class="mono" style={{ color: "var(--color-text)" }}>{props.tx.revertReason}</span>
+							<span class="font-mono">{props.tx.revertReason}</span>
 						</div>
 					</Show>
 				</div>
 
-				<div style={{ display: "flex", gap: "8px" }}>
+				<div class="tx-header-actions">
+					<Show when={props.onSimulate}>
+						<button
+							type="button"
+							onClick={props.onSimulate}
+							class="btn"
+						>
+							<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+								<polygon points="5 3 19 12 5 21 5 3" />
+							</svg>
+							Simulate
+						</button>
+					</Show>
 					<button
 						type="button"
 						onClick={props.onOpenDebugger}
-						style={{
-							background: "var(--color-primary)",
-							border: "none",
-							"border-radius": "6px",
-							padding: "8px 16px",
-							color: "#fff",
-							"font-size": "13px",
-							"font-weight": "500",
-							cursor: "pointer",
-							display: "flex",
-							"align-items": "center",
-							gap: "6px",
-						}}
+						class="btn primary"
 					>
 						<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
 							<path d="M12 20v-6M6 20V10M18 20V4" />
@@ -202,49 +156,40 @@ export default function TxHeader(props: TxHeaderProps) {
 				</div>
 			</div>
 
-			<div
-				style={{
-					display: "grid",
-					"grid-template-columns": "repeat(auto-fit, minmax(120px, 1fr))",
-					gap: "16px",
-					"margin-top": "16px",
-					"padding-top": "16px",
-					"border-top": "1px solid var(--color-border)",
-				}}
-			>
-				<div>
-					<div style={{ "font-size": "11px", color: "var(--color-text-muted)", "margin-bottom": "4px" }}>Block</div>
-					<div class="mono" style={{ "font-size": "13px" }}>
+			<div class="tx-stats-grid">
+				<div class="tx-stat-item">
+					<div class="label">Block</div>
+					<div class="value font-mono">
 						<Show when={props.tx.blockNumber} fallback="-">
-							<a href={`/app/block/${props.tx.blockNumber}`} style={{ color: "var(--color-primary)" }}>
+							<a href={`/app/block/${props.tx.blockNumber}`} class="link">
 								{props.tx.blockNumber?.toLocaleString()}
 							</a>
 						</Show>
 					</div>
 				</div>
 
-				<div>
-					<div style={{ "font-size": "11px", color: "var(--color-text-muted)", "margin-bottom": "4px" }}>Age</div>
-					<div style={{ "font-size": "13px" }}>
+				<div class="tx-stat-item">
+					<div class="label">Age</div>
+					<div class="value font-sans">
 						<Show when={props.tx.timestamp} fallback="-">
 							{formatTimeAgo(props.tx.timestamp!)}
 						</Show>
 					</div>
 				</div>
 
-				<div>
-					<div style={{ "font-size": "11px", color: "var(--color-text-muted)", "margin-bottom": "4px" }}>Gas Used</div>
-					<div class="mono" style={{ "font-size": "13px" }}>
+				<div class="tx-stat-item">
+					<div class="label">Gas Used</div>
+					<div class="value font-mono">
 						{formatGas(props.tx.gasUsed)}
 						<Show when={props.tx.gasLimit}>
-							<span style={{ color: "var(--color-text-muted)" }}> / {formatGas(props.tx.gasLimit)}</span>
+							<span class="text-muted"> / {formatGas(props.tx.gasLimit)}</span>
 						</Show>
 					</div>
 				</div>
 
-				<div>
-					<div style={{ "font-size": "11px", color: "var(--color-text-muted)", "margin-bottom": "4px" }}>Fee</div>
-					<div class="mono" style={{ "font-size": "13px" }}>{formatEth(fee())}</div>
+				<div class="tx-stat-item">
+					<div class="label">Fee</div>
+					<div class="value font-mono">{formatEth(fee())}</div>
 				</div>
 			</div>
 		</div>
