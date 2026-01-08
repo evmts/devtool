@@ -49,10 +49,15 @@ export default function TopBar() {
 			if (q.length === 66) {
 				// tx hash
 				window.location.href = `/app/tx/${q}`;
-			} else if (q.length === 42) {
+				return;
+			}
+			if (q.length === 42) {
 				// address
 				window.location.href = `/app/address/${q}`;
+				return;
 			}
+			// Invalid hex length - fallback to search
+			window.location.href = `/app/search?q=${encodeURIComponent(q)}`;
 		} else if (/^\d+$/.test(q)) {
 			// block number
 			window.location.href = `/app/block/${q}`;
