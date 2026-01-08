@@ -108,7 +108,7 @@ const isValidHash = hash && /^0x[a-fA-F0-9]{64}$/.test(hash);
 	import TxTrace from "../../../components/tx/TxTrace";
 	import TxEvents, { type TxEvent } from "../../../components/tx/TxEvents";
 	import TxStateChanges, { type AccountStateChange } from "../../../components/tx/TxStateChanges";
-	import { type TraceCall, getCallId } from "../../../components/TraceTree";
+	import { type TraceCall, assignCallIds } from "../../../components/TraceTree";
 
 	// Get hash from data attribute
 	const container = document.getElementById("tx-detail");
@@ -334,6 +334,9 @@ const isValidHash = hash && /^0x[a-fA-F0-9]{64}$/.test(hash);
 
 		if (!headerContainer || !tabsContainer) return;
 
+		// Pre-assign stable IDs to all trace calls
+		assignCallIds(data.callTrace);
+
 		// Render header
 		render(() => (
 			<TxHeader
@@ -353,7 +356,7 @@ const isValidHash = hash && /^0x[a-fA-F0-9]{64}$/.test(hash);
 
 			const handleSelectCall = (call: TraceCall) => {
 				setSelectedCall(call);
-				setSelectedCallId(getCallId(call));
+				setSelectedCallId(call.id || null);
 			};
 
 			return (

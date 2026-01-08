@@ -18,9 +18,19 @@ export interface TraceCall {
 }
 
 // Generate a stable ID for a call based on its path in the tree
-export function getCallId(call: TraceCall, parentPath = ""): string {
+export function getCallId(call: TraceCall, parentPath = "", siblingIndex = 0): string {
 	if (call.id) return call.id;
-	return `${parentPath}/${call.depth}-${call.type}-${call.to}-${call.function || "unknown"}`;
+	return `${parentPath}/${siblingIndex}-${call.depth}-${call.type}-${call.to.slice(-8)}-${call.function || "unknown"}`;
+}
+
+// Recursively assign stable IDs to all calls in the trace tree
+export function assignCallIds(calls: TraceCall[], parentPath = ""): void {
+	calls.forEach((call, index) => {
+		call.id = getCallId(call, parentPath, index);
+		if (call.children.length > 0) {
+			assignCallIds(call.children, call.id);
+		}
+	});
 }
 
 interface TraceTreeProps {
@@ -84,8 +94,10 @@ function TraceNode(props: {
 	selectedCallId?: string | null;
 	showGas?: boolean;
 	parentPath?: string;
+	siblingIndex?: number;
 }) {
-	const callId = () => getCallId(props.call, props.parentPath || "");
+	// Use pre-assigned ID if available, otherwise compute it
+	const callId = () => props.call.id || getCallId(props.call, props.parentPath || "", props.siblingIndex || 0);
 	const isSelected = () => props.selectedCallId === callId();
 	const [expanded, setExpanded] = createSignal(true);
 	const hasChildren = () => props.call.children.length > 0;
@@ -208,13 +220,14 @@ function TraceNode(props: {
 			<Show when={expanded() && hasChildren()}>
 				<div class="trace-children">
 					<For each={props.call.children}>
-						{(child) => (
+						{(child, index) => (
 							<TraceNode
 								call={child}
 								onSelect={props.onSelect}
 								selectedCallId={props.selectedCallId}
 								showGas={props.showGas}
 								parentPath={callId()}
+								siblingIndex={index()}
 							/>
 						)}
 					</For>
@@ -235,12 +248,13 @@ export default function TraceTree(props: TraceTreeProps) {
 			}}
 		>
 			<For each={props.calls}>
-				{(call) => (
+				{(call, index) => (
 					<TraceNode
 						call={call}
 						onSelect={props.onSelectCall}
 						selectedCallId={props.selectedCallId}
 						showGas={props.showGas}
+						siblingIndex={index()}
 					/>
 				)}
 			</For>
