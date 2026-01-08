@@ -1,7 +1,7 @@
 /**
  * Rate limiting per IP and per token.
- * Uses Cloudflare's request context for IP detection.
- * Simple in-memory sliding window with KV fallback for persistence.
+ * Uses Cloudflare's CF-Connecting-IP header for IP detection.
+ * Simple in-memory fixed window (per-isolate, resets on cold start).
  */
 
 import { JSON_RPC_ERROR_CODES } from '@devtool/shared'
@@ -78,10 +78,9 @@ export function tokenKey(tokenSub: string): string {
 
 /** Extract client IP from request */
 export function getClientIp(request: Request): string {
-  // CF-Connecting-IP is set by Cloudflare
-  return request.headers.get('CF-Connecting-IP') ??
-         request.headers.get('X-Forwarded-For')?.split(',')[0]?.trim() ??
-         '0.0.0.0'
+  // Only trust CF-Connecting-IP (set by Cloudflare, cannot be spoofed)
+  // Fall back to 0.0.0.0 if not present (local dev)
+  return request.headers.get('CF-Connecting-IP') ?? '0.0.0.0'
 }
 
 export type RateLimitCheck = {

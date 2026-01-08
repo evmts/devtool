@@ -48,33 +48,38 @@ function validateEvent(e: unknown, index: number): string | null {
 	const event = e as Record<string, unknown>
 
 	// event type
-	if (typeof event.event !== 'string' || !EVENT_TYPES.includes(event.event as EventType)) {
+	const eventType = event['event']
+	if (typeof eventType !== 'string' || !EVENT_TYPES.includes(eventType as EventType)) {
 		return `events[${index}].event: must be one of ${EVENT_TYPES.join(', ')}`
 	}
 
 	// timestamp
-	if (typeof event.ts !== 'number' || !Number.isInteger(event.ts) || event.ts <= 0) {
+	const ts = event['ts']
+	if (typeof ts !== 'number' || !Number.isInteger(ts) || ts <= 0) {
 		return `events[${index}].ts: must be positive integer`
 	}
 
 	// sessionId
-	if (typeof event.sessionId !== 'string' || !UUID_V4_REGEX.test(event.sessionId)) {
+	const sessionId = event['sessionId']
+	if (typeof sessionId !== 'string' || !UUID_V4_REGEX.test(sessionId)) {
 		return `events[${index}].sessionId: must be valid UUID v4`
 	}
 
 	// path
-	if (typeof event.path !== 'string' || event.path.length === 0 || event.path.length > MAX_PATH_LENGTH) {
+	const path = event['path']
+	if (typeof path !== 'string' || path.length === 0 || path.length > MAX_PATH_LENGTH) {
 		return `events[${index}].path: must be non-empty string <= ${MAX_PATH_LENGTH} chars`
 	}
 
 	// props (optional)
-	if (event.props !== undefined) {
-		if (typeof event.props !== 'object' || event.props === null || Array.isArray(event.props)) {
+	const props = event['props']
+	if (props !== undefined) {
+		if (typeof props !== 'object' || props === null || Array.isArray(props)) {
 			return `events[${index}].props: must be object`
 		}
 
-		const props = event.props as Record<string, unknown>
-		const keys = Object.keys(props)
+		const propsObj = props as Record<string, unknown>
+		const keys = Object.keys(propsObj)
 
 		if (keys.length > MAX_PROPS_SIZE) {
 			return `events[${index}].props: max ${MAX_PROPS_SIZE} keys`
@@ -85,7 +90,7 @@ function validateEvent(e: unknown, index: number): string | null {
 				return `events[${index}].props.${key}: key too long (max ${MAX_PROP_KEY_LENGTH})`
 			}
 
-			const val = props[key]
+			const val = propsObj[key]
 			if (typeof val === 'string') {
 				if (val.length > MAX_PROP_VALUE_LENGTH) {
 					return `events[${index}].props.${key}: string value too long (max ${MAX_PROP_VALUE_LENGTH})`
@@ -108,27 +113,28 @@ export function validateBatch(body: unknown): ValidationResult {
 	}
 
 	const batch = body as Record<string, unknown>
+	const events = batch['events']
 
-	if (!Array.isArray(batch.events)) {
+	if (!Array.isArray(events)) {
 		return { valid: false, error: 'events must be array' }
 	}
 
-	if (batch.events.length === 0) {
+	if (events.length === 0) {
 		return { valid: false, error: 'events array empty' }
 	}
 
-	if (batch.events.length > MAX_BATCH_SIZE) {
+	if (events.length > MAX_BATCH_SIZE) {
 		return { valid: false, error: `events array exceeds max ${MAX_BATCH_SIZE}` }
 	}
 
-	for (let i = 0; i < batch.events.length; i++) {
-		const err = validateEvent(batch.events[i], i)
+	for (let i = 0; i < events.length; i++) {
+		const err = validateEvent(events[i], i)
 		if (err) {
 			return { valid: false, error: err }
 		}
 	}
 
-	return { valid: true, events: batch.events as MetricsEvent[] }
+	return { valid: true, events: events as MetricsEvent[] }
 }
 
 /**

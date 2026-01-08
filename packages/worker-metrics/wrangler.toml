@@ -4,3 +4,10 @@ compatibility_date = "2024-12-30"
 
 [observability]
 enabled = true
+
+# Analytics Engine binding
+# Dataset created automatically on first write
+# Retention: dev=7d, staging=30d, prod=90d (configured in Terraform)
+[[analytics_engine_datasets]]
+binding = "METRICS"
+dataset = "devtool_metrics"

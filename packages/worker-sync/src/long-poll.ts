@@ -11,7 +11,7 @@ export const MAX_WAITERS = 100
 
 /** Waiter entry for pending request */
 type Waiter = {
-  resolve: (value: void) => void
+  resolve: (notified: boolean) => void
   timeoutId: number
 }
 
@@ -39,7 +39,6 @@ export class LongPollManager {
     }
 
     const id = this.nextId++
-    let wasNotified = false
 
     return new Promise<boolean>((resolve) => {
       const timeoutId = setTimeout(() => {
@@ -48,11 +47,10 @@ export class LongPollManager {
       }, timeoutMs)
 
       const waiter: Waiter = {
-        resolve: () => {
-          wasNotified = true
+        resolve: (notified: boolean) => {
           clearTimeout(timeoutId)
           this.waiters.delete(id)
-          resolve(true)
+          resolve(notified)
         },
         timeoutId: timeoutId as unknown as number,
       }
@@ -63,16 +61,16 @@ export class LongPollManager {
 
   /** Notify all waiters (called when new block processed) */
   notifyAll(): void {
-    for (const [id, waiter] of this.waiters) {
-      waiter.resolve()
+    for (const waiter of this.waiters.values()) {
+      waiter.resolve(true)
     }
     this.waiters.clear()
   }
 
-  /** Cancel all waiters (called on DO hibernation/cleanup) */
+  /** Cancel all waiters, resolving with false (called on DO hibernation/cleanup) */
   cancelAll(): void {
-    for (const [id, waiter] of this.waiters) {
-      clearTimeout(waiter.timeoutId)
+    for (const waiter of this.waiters.values()) {
+      waiter.resolve(false)
     }
     this.waiters.clear()
   }

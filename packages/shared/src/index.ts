@@ -135,6 +135,15 @@ export {
   isJsonRpcSuccess,
 } from './schemas/rpc.js'
 
+// Metrics types (analytics events)
+export {
+	EVENT_TYPES,
+	type EventType,
+	type MetricsEvent,
+	type MetricsBatch,
+	type MetricsResponse,
+} from './schemas/metrics.js'
+
 // Utility functions
 export {
   // Cache keys
