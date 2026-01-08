@@ -4,6 +4,8 @@ node_modules/
 # Build outputs
 dist/
 .wrangler/
+packages/app/public/sw.js
+packages/app/public/sw.js.map
 
 # IDE
 .idea/

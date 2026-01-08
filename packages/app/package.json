@@ -4,8 +4,9 @@
 	"private": true,
 	"type": "module",
 	"scripts": {
-		"dev": "astro dev",
-		"build": "astro build",
+		"dev": "pnpm build:sw && astro dev",
+		"build": "pnpm build:sw && astro build",
+		"build:sw": "esbuild src/sw/index.ts --bundle --format=esm --outfile=public/sw.js --minify --sourcemap",
 		"preview": "wrangler dev",
 		"typecheck": "astro check && tsc --noEmit"
 	},
@@ -21,6 +22,7 @@
 	},
 	"devDependencies": {
 		"@astrojs/check": "^0.9.0",
+		"esbuild": "^0.24.0",
 		"typescript": "catalog:",
 		"wrangler": "catalog:"
 	}

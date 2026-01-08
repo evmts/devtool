@@ -224,5 +224,11 @@ if (authSecret) {
 				observer.observe(sidebar, { attributes: true });
 			}
 		</script>
+		<script>
+			// Register service worker for offline support and caching
+			import("../lib/sw-register").then(({ registerSW }) => {
+				registerSW().catch(console.error);
+			});
+		</script>
 	</body>
 </html>
