@@ -17,6 +17,8 @@ export default function ContractSelector(props: ContractSelectorProps) {
 	async function fetchAbi(address: string) {
 		if (!address || !/^0x[a-fA-F0-9]{40}$/.test(address)) {
 			setError("Invalid address format");
+			setVerified(undefined);
+			setContractName(undefined);
 			props.onAbiLoaded(undefined);
 			return;
 		}
