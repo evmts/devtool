@@ -213,9 +213,100 @@ Injected via CI (`wrangler secret put`)
 
 ---
 
+## Prompt-Driven Development (CRITICAL)
+
+All features implemented via sequential prompts in `prompts/<index>-<name>.md`.
+
+### Finding Current Work
+Agent auto-resumes from **first prompt with incomplete status checklist**. Scan prompts dir, find lowest index with unchecked items.
+
+### Prompt Structure
+```md
+# <Phase Name>
+
+## Status
+- [ ] Research & Planning
+- [ ] Implementation
+- [ ] Testing
+- [ ] Verification
+- [ ] Review & Amend Previous Prompts
+
+## Context
+<Brief context from previous phases>
+
+## Objective
+<Single clear goal>
+
+## Research Phase (ALWAYS FIRST)
+1. Web search relevant docs (Tevm, CF Workers, Astro, etc.)
+2. Plan: interfaces, files, test cases, corner cases
+3. Define verification criteria
+4. Update this prompt with findings
+
+## Tasks
+- [ ] Task 1...
+
+## Files to Create/Modify
+- `path/to/file.ts` - description
+
+## Test Cases
+- [ ] Test 1...
+
+## Verification
+- [ ] Manual verification steps
+- [ ] No regressions
+
+## Dependencies
+- Requires: <previous prompts>
+- Blocks: <future prompts>
+```
+
+### Research Phase Requirements
+**Every prompt starts with research:**
+1. **Web search** - Find latest docs, examples, best practices
+2. **Interface planning** - Define types before implementation
+3. **File planning** - Know exactly what files to create/modify
+4. **Test planning** - Define test cases including edge cases
+5. **Verification planning** - How to prove it works
+
+### Post-Completion Review
+After completing any prompt:
+1. Re-read previous prompts
+2. Check if current work revealed issues in prior phases
+3. Amend previous prompts with learnings
+4. Update future prompts if context changed
+5. Document any gotchas discovered
+
+### Prompt Dependencies
+```
+00-project-setup
+  └─> 01-shared-types
+        └─> 02-shared-utils
+              └─> 03-infra-terraform
+                    ├─> 04-worker-rpc
+                    ├─> 05-worker-contracts
+                    ├─> 06-worker-sync
+                    ├─> 07-worker-block
+                    └─> 08-worker-metrics
+                          └─> 09-app-shell
+                                └─> 10-app-service-worker
+                                      ├─> 11-app-explorer
+                                      ├─> 12-app-tx-detail
+                                      │     └─> 13-app-tevm-worker
+                                      │           └─> 14-app-debugger
+                                      └─> 15-app-simulation
+                                            └─> 16-app-address-contract
+                                                  └─> 17-app-userop
+                                                        └─> 18-e2e-tests
+                                                              └─> 19-polish
+```
+
+---
+
 ## When in Doubt
 
 1. Check `docs/ARCHITECTURE.md` for technical decisions
 2. Check `docs/PRD.md` for product requirements
 3. Check `docs/DESIGN.md` for UI expectations
 4. Read Tevm and Voltaire llms.txt for API patterns
+5. Check `prompts/` for current implementation state
