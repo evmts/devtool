@@ -1,8 +1,8 @@
 # 12 App Transaction Detail
 
 ## Status
-- [ ] Research & Planning
-- [ ] Implementation
+- [x] Research & Planning
+- [x] Implementation
 - [ ] Testing
 - [ ] Verification
 - [ ] Review & Amend Previous Prompts
@@ -25,15 +25,15 @@ Transaction detail page with Overview, Trace, Events, State tabs + UserOp discov
 5. Plan: Trace tree component design
 
 ## Tasks
-- [ ] Create pages/app/tx/[hash].astro
-- [ ] Create components/TxHeader.tsx - status, hash, actions
-- [ ] Create components/TxTabs.tsx - tab container
-- [ ] Create components/TxOverview.tsx
-- [ ] Create components/TxTrace.tsx - calls-only tree
-- [ ] Create components/TxEvents.tsx
-- [ ] Create components/TxStateChanges.tsx
+- [x] Create pages/app/tx/[hash].astro
+- [x] Create components/TxHeader.tsx - status, hash, actions
+- [x] Create components/TxTabs.tsx - tab container
+- [x] Create components/TxOverview.tsx
+- [x] Create components/TxTrace.tsx - calls-only tree
+- [x] Create components/TxEvents.tsx
+- [x] Create components/TxStateChanges.tsx
 - [ ] Add UserOp panel when EntryPoint/UserOperationEvent present
-- [ ] Create components/TraceTree.tsx - recursive trace
+- [x] Create components/TraceTree.tsx - recursive trace
 
 ## Files to Create
 - `packages/app/src/pages/app/tx/[hash].astro`
@@ -60,3 +60,64 @@ Transaction detail page with Overview, Trace, Events, State tabs + UserOp discov
 ## Dependencies
 - Requires: 11-app-explorer
 - Blocks: 13-app-tevm-worker, 14-app-debugger
+
+## Implementation Notes
+
+### Components Created
+
+**TraceTree.tsx** - Recursive call trace visualization
+- Supports CALL, STATICCALL, DELEGATECALL, CREATE, CREATE2, SELFDESTRUCT
+- Expandable/collapsible nodes with depth-based indentation
+- Color-coded call type icons
+- Error/revert highlighting with border indicator
+- Gas usage display option
+- Stable ID generation via `assignCallIds()` for selection persistence
+
+**TxHeader.tsx** - Transaction status header
+- Status pill (Success/Reverted/Pending)
+- Hash display with copy button
+- Debug button for launching debugger
+- Quick stats: Block, Age, Gas Used/Limit, Fee
+- Revert reason display when applicable
+
+**TxTabs.tsx** - Accessible tab container
+- Four tabs: Overview, Trace, Events, State Changes
+- Badge counts for events and state changes
+- Keyboard accessible via ARIA roles
+
+**TxOverview.tsx** - Transaction overview tab
+- From/To addresses with copy chips
+- Value and nonce display
+- Method ID/name with decoded input parameters
+- Token transfers summary
+- Contracts involved list
+- Quick call trace preview
+
+**TxTrace.tsx** - Full trace tab
+- Calls Only / Full Trace toggle
+- Gas/Storage/Logs visibility toggles
+- Search within trace
+- Jump to Revert button
+- Call details panel for selected call
+
+**TxEvents.tsx** - Events/logs tab
+- Decoded events with parameter table
+- Filter by contract
+- Expand/collapse all
+- Raw topics and data display
+
+**TxStateChanges.tsx** - State diff tab
+- Grouped by account address
+- Balance changes (ETH formatted)
+- Nonce changes
+- Storage slot changes with old->new values
+- Filter by balance-only or storage-only
+
+### Mock Data
+Currently uses mock data for development. Real RPC integration pending via:
+- eth_getTransactionByHash
+- eth_getTransactionReceipt
+- debug_traceTransaction
+
+### UserOp Panel
+Deferred - requires EntryPoint event detection to surface bundler tx UserOperations.

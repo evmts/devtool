@@ -1,4 +1,4 @@
-import { createSignal, createMemo, Show, untrack } from "solid-js";
+import { createSignal, createEffect, Show, on } from "solid-js";
 import type { StateOverrides as StateOverridesType, Address, Hex } from "@devtool/shared";
 
 export type StateOverridesProps = {
@@ -12,33 +12,24 @@ export default function StateOverrides(props: StateOverridesProps) {
 		props.value ? formatOverrides(props.value) : ""
 	);
 	const [error, setError] = createSignal<string | undefined>();
-	// Track last props.value to detect external changes
-	let lastPropsValue: StateOverridesType | undefined = props.value;
 
-	// Format props.value reactively
-	const propsFormatted = createMemo(() =>
-		props.value ? formatOverrides(props.value) : ""
-	);
+	// Sync jsonInput when props.value changes externally
+	// Use on() to only track props.value, not jsonInput
+	createEffect(
+		on(
+			() => props.value,
+			(newValue, prevValue) => {
+				// Skip initial run (prevValue undefined on mount) and same-value updates
+				if (prevValue === undefined && newValue === undefined) return;
+				if (newValue === prevValue) return;
 
-	// Check if props changed externally and sync if needed
-	function syncFromProps() {
-		const newFormatted = propsFormatted();
-		const currentValue = untrack(() => jsonInput());
-
-		// Only sync if props actually changed (not from our own onChange)
-		if (props.value !== lastPropsValue) {
-			lastPropsValue = props.value;
-			// If current input is empty or props have new data, update
-			if (!currentValue.trim() || newFormatted) {
-				setJsonInput(newFormatted);
+				const formatted = newValue ? formatOverrides(newValue) : "";
+				setJsonInput(formatted);
 				setError(undefined);
-			}
-		}
-	}
-
-	// Call sync check when propsFormatted changes
-	propsFormatted(); // Subscribe
-	syncFromProps();
+			},
+			{ defer: true } // Don't run on initial mount
+		)
+	);
 
 	function handleInputChange(value: string) {
 		setJsonInput(value);
