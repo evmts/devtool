@@ -60,22 +60,22 @@ export default function BlockSummary(props: Props) {
   }
 
   return (
-    <div class="block-summary">
+    <div class="card">
       <Show when={loading()}>
-        <div class="loading">Loading block...</div>
+        <div class="text-center text-muted p-5">Loading block...</div>
       </Show>
 
       <Show when={error()}>
-        <div class="error">{error()}</div>
+        <div class="text-center color-error p-5">{error()}</div>
       </Show>
 
       <Show when={!loading() && !error() && block()}>
         {(b) => (
           <>
-            <div class="header">
+            <div class="card-header">
               <h1>Block #{b().number.toLocaleString()}</h1>
-              <div class="hash-row">
-                <span class="hash" title={b().hash}>{shortenHash(b().hash, 10)}</span>
+              <div class="d-flex align-items-center" style={{gap: '8px'}}>
+                <span class="font-mono text-muted" title={b().hash}>{shortenHash(b().hash, 10)}</span>
                 <button type="button" class="copy-btn" onClick={copyHash} title={copied() ? 'Copied!' : 'Copy hash'}>
                   <Show when={copied()} fallback={
                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -91,49 +91,49 @@ export default function BlockSummary(props: Props) {
               </div>
             </div>
 
-            <div class="overview">
-              <div class="stat">
-                <span class="label">Timestamp</span>
-                <span class="value">{new Date(b().timestamp * 1000).toLocaleString()}</span>
-                <span class="secondary">{formatAge(b().timestamp)}</span>
+            <div class="dl-grid">
+              <div class="dl-item">
+                <span class="dl-label">Timestamp</span>
+                <span class="dl-value">{new Date(b().timestamp * 1000).toLocaleString()}</span>
+                <span class="dl-secondary">{formatAge(b().timestamp)}</span>
               </div>
 
               <Show when={b().parentHash}>
-                <div class="stat">
-                  <span class="label">Parent Hash</span>
-                  <a href={`/app/block/${b().number - 1}`} class="value link">
+                <div class="dl-item">
+                  <span class="dl-label">Parent Hash</span>
+                  <a href={`/app/block/${b().number - 1}`} class="dl-value link">
                     {shortenHash(b().parentHash!, 10)}
                   </a>
                 </div>
               </Show>
 
-              <div class="stat">
-                <span class="label">Transactions</span>
-                <span class="value">{b().txCount.toLocaleString()}</span>
+              <div class="dl-item">
+                <span class="dl-label">Transactions</span>
+                <span class="dl-value">{b().txCount.toLocaleString()}</span>
               </div>
 
-              <div class="stat">
-                <span class="label">Gas Used</span>
-                <span class="value">{b().gasUsed.toLocaleString()}</span>
-                <span class="secondary">{formatGasPercent(b().gasUsed, b().gasLimit)}</span>
+              <div class="dl-item">
+                <span class="dl-label">Gas Used</span>
+                <span class="dl-value">{b().gasUsed.toLocaleString()}</span>
+                <span class="dl-secondary">{formatGasPercent(b().gasUsed, b().gasLimit)}</span>
               </div>
 
-              <div class="stat">
-                <span class="label">Gas Limit</span>
-                <span class="value">{b().gasLimit.toLocaleString()}</span>
+              <div class="dl-item">
+                <span class="dl-label">Gas Limit</span>
+                <span class="dl-value">{b().gasLimit.toLocaleString()}</span>
               </div>
 
               <Show when={b().baseFeePerGas !== null}>
-                <div class="stat">
-                  <span class="label">Base Fee</span>
-                  <span class="value">{(Number(b().baseFeePerGas) / 1e9).toFixed(2)} Gwei</span>
+                <div class="dl-item">
+                  <span class="dl-label">Base Fee</span>
+                  <span class="dl-value">{(Number(b().baseFeePerGas) / 1e9).toFixed(2)} Gwei</span>
                 </div>
               </Show>
 
               <Show when={b().miner}>
-                <div class="stat">
-                  <span class="label">Fee Recipient</span>
-                  <a href={`/app/address/${b().miner}`} class="value link">
+                <div class="dl-item">
+                  <span class="dl-label">Fee Recipient</span>
+                  <a href={`/app/address/${b().miner}`} class="dl-value link">
                     {shortenHash(b().miner!, 8)}
                   </a>
                 </div>
@@ -142,83 +142,6 @@ export default function BlockSummary(props: Props) {
           </>
         )}
       </Show>
-
-      <style>{`
-        .block-summary {
-          background: var(--color-bg-elevated);
-          border: 1px solid var(--color-border);
-          border-radius: 8px;
-          padding: 24px;
-        }
-        .loading, .error {
-          text-align: center;
-          padding: 40px;
-          color: var(--color-text-muted);
-        }
-        .error {
-          color: var(--color-error);
-        }
-        .header {
-          margin-bottom: 24px;
-          border-bottom: 1px solid var(--color-border);
-          padding-bottom: 16px;
-        }
-        .header h1 {
-          font-size: 24px;
-          font-weight: 600;
-          margin-bottom: 8px;
-        }
-        .hash-row {
-          display: flex;
-          align-items: center;
-          gap: 8px;
-        }
-        .hash {
-          font-family: var(--font-mono);
-          font-size: 14px;
-          color: var(--color-text-muted);
-        }
-        .copy-btn {
-          background: transparent;
-          border: none;
-          color: var(--color-text-muted);
-          cursor: pointer;
-          padding: 4px;
-          display: flex;
-          align-items: center;
-          border-radius: 4px;
-        }
-        .copy-btn:hover {
-          background: var(--color-bg-panel);
-          color: var(--color-text);
-        }
-        .overview {
-          display: grid;
-          grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-          gap: 16px;
-        }
-        .stat {
-          display: flex;
-          flex-direction: column;
-          gap: 4px;
-        }
-        .label {
-          font-size: 12px;
-          color: var(--color-text-muted);
-          text-transform: uppercase;
-        }
-        .value {
-          font-family: var(--font-mono);
-          font-size: 14px;
-        }
-        .value.link {
-          color: var(--color-primary);
-        }
-        .secondary {
-          font-size: 12px;
-          color: var(--color-text-muted);
-        }
-      `}</style>
     </div>
   )
 }
