@@ -85,10 +85,10 @@ export default function StateOverrides(props: StateOverridesProps) {
 	}
 
 	return (
-		<div class="state-overrides">
+		<div class="overrides-container">
 			<button
 				type="button"
-				class="toggle-btn"
+				class="btn overrides-toggle-btn"
 				onClick={() => setExpanded(!expanded())}
 			>
 				<svg
@@ -107,17 +107,17 @@ export default function StateOverrides(props: StateOverridesProps) {
 				</svg>
 				State Overrides
 				<Show when={props.value}>
-					<span class="badge">Active</span>
+					<span class="badge badge-primary" style={{'margin-left': 'auto'}}>Active</span>
 				</Show>
 			</button>
 
 			<Show when={expanded()}>
-				<div class="editor-container">
-					<div class="toolbar">
-						<button type="button" onClick={insertTemplate} class="toolbar-btn">
+				<div class="overrides-editor">
+					<div class="overrides-toolbar">
+						<button type="button" onClick={insertTemplate} class="btn">
 							Insert Template
 						</button>
-						<button type="button" onClick={formatJson} class="toolbar-btn">
+						<button type="button" onClick={formatJson} class="btn">
 							Format JSON
 						</button>
 					</div>
@@ -126,16 +126,17 @@ export default function StateOverrides(props: StateOverridesProps) {
 						value={jsonInput()}
 						onInput={(e) => handleInputChange(e.target.value)}
 						placeholder='{"0xAddress": {"balance": "0x...", "nonce": "0x...", "code": "0x...", "stateDiff": {...}}}'
-						class="json-editor"
+						class="form-input"
 						spellcheck={false}
 						rows={10}
+						style={{'resize': 'vertical', 'min-height': '150px'}}
 					/>
 
 					<Show when={error()}>
-						<div class="error-msg">{error()}</div>
+						<div class="form-error-hint">{error()}</div>
 					</Show>
 
-					<div class="help-text">
+					<div class="overrides-help">
 						<p>Override account state for simulation:</p>
 						<ul>
 							<li>
@@ -157,107 +158,6 @@ export default function StateOverrides(props: StateOverridesProps) {
 					</div>
 				</div>
 			</Show>
-
-			<style>{`
-				.state-overrides {
-					display: flex;
-					flex-direction: column;
-					gap: 12px;
-				}
-				.toggle-btn {
-					display: flex;
-					align-items: center;
-					gap: 8px;
-					padding: 10px 12px;
-					background: var(--color-bg-panel);
-					border: 1px solid var(--color-border);
-					border-radius: 6px;
-					color: var(--color-text);
-					font-size: 14px;
-					cursor: pointer;
-					text-align: left;
-				}
-				.toggle-btn:hover {
-					background: var(--color-bg-elevated);
-				}
-				.badge {
-					margin-left: auto;
-					padding: 2px 8px;
-					background: color-mix(in srgb, var(--color-primary) 20%, transparent);
-					color: var(--color-primary);
-					border-radius: 4px;
-					font-size: 12px;
-				}
-				.editor-container {
-					display: flex;
-					flex-direction: column;
-					gap: 8px;
-					padding: 12px;
-					background: var(--color-bg-elevated);
-					border: 1px solid var(--color-border);
-					border-radius: 6px;
-				}
-				.toolbar {
-					display: flex;
-					gap: 8px;
-				}
-				.toolbar-btn {
-					padding: 6px 12px;
-					background: var(--color-bg-panel);
-					border: 1px solid var(--color-border);
-					border-radius: 4px;
-					color: var(--color-text-muted);
-					font-size: 12px;
-					cursor: pointer;
-				}
-				.toolbar-btn:hover {
-					background: var(--color-bg);
-				}
-				.json-editor {
-					padding: 12px;
-					background: var(--color-bg);
-					border: 1px solid var(--color-border);
-					border-radius: 6px;
-					color: var(--color-text);
-					font-family: var(--font-mono);
-					font-size: 13px;
-					resize: vertical;
-					min-height: 150px;
-				}
-				.json-editor:focus {
-					outline: none;
-					border-color: var(--color-primary);
-				}
-				.json-editor::placeholder {
-					color: var(--color-text-muted);
-					opacity: 0.5;
-				}
-				.error-msg {
-					font-size: 13px;
-					color: var(--color-error);
-				}
-				.help-text {
-					font-size: 12px;
-					color: var(--color-text-muted);
-					line-height: 1.5;
-				}
-				.help-text p {
-					margin-bottom: 6px;
-				}
-				.help-text ul {
-					margin: 0;
-					padding-left: 20px;
-				}
-				.help-text li {
-					margin-bottom: 2px;
-				}
-				.help-text code {
-					background: var(--color-bg-panel);
-					padding: 1px 4px;
-					border-radius: 3px;
-					font-size: 11px;
-				}
-			`}</style>
 		</div>
 	);
 }
