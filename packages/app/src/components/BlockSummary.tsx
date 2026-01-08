@@ -1,4 +1,4 @@
-import { createSignal, createEffect, Show } from 'solid-js'
+import { createSignal, createEffect, Show, onCleanup } from 'solid-js'
 import type { Block } from '../lib/api.js'
 import { fetchBlock, formatAge, formatGasPercent, shortenHash } from '../lib/api.js'
 
@@ -14,6 +14,11 @@ export default function BlockSummary(props: Props) {
   const [copied, setCopied] = createSignal(false)
 
   let requestId = 0
+  let copiedTimeout: ReturnType<typeof setTimeout> | null = null
+
+  onCleanup(() => {
+    if (copiedTimeout) clearTimeout(copiedTimeout)
+  })
 
   createEffect(() => {
     const currentRequest = ++requestId
@@ -47,7 +52,8 @@ export default function BlockSummary(props: Props) {
     try {
       await navigator.clipboard.writeText(b.hash)
       setCopied(true)
-      setTimeout(() => setCopied(false), 2000)
+      if (copiedTimeout) clearTimeout(copiedTimeout)
+      copiedTimeout = setTimeout(() => setCopied(false), 2000)
     } catch {
       // Clipboard not available
     }
