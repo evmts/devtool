@@ -28,10 +28,11 @@ export function getToken(): string | null {
 		if (bootstrap?.textContent) {
 			try {
 				const data = JSON.parse(bootstrap.textContent);
-				if (data.token && data.expiresAt) {
+				const expiresAt = Number(data.expiresAt);
+				if (data.token && Number.isFinite(expiresAt)) {
 					// Validate expiry before caching
-					if (data.expiresAt > Date.now() + TOKEN_REFRESH_BUFFER_MS) {
-						cachedToken = { token: data.token, expiresAt: data.expiresAt };
+					if (expiresAt > Date.now() + TOKEN_REFRESH_BUFFER_MS) {
+						cachedToken = { token: data.token, expiresAt };
 						return cachedToken.token;
 					}
 				}
