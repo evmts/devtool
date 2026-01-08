@@ -42,7 +42,7 @@ function keccak256(input: Uint8Array): Uint8Array {
   const outputLen = 32
 
   // Pad input (keccak padding: 0x01...0x80)
-  const padLen = rate - ((input.length + 1) % rate)
+  const padLen = (rate - ((input.length + 1) % rate)) % rate
   const padded = new Uint8Array(input.length + padLen + 1)
   padded.set(input)
   padded[input.length] = 0x01
