@@ -1,14 +1,13 @@
 {
-	"extends": "../../tsconfig.base.json",
+	"extends": "astro/tsconfigs/strict",
 	"compilerOptions": {
-		"composite": true,
-		"outDir": "dist",
-		"rootDir": "src",
-		"lib": ["ES2022", "DOM", "DOM.Iterable"],
+		"baseUrl": ".",
+		"paths": {
+			"@/*": ["src/*"]
+		},
 		"jsx": "preserve",
 		"jsxImportSource": "solid-js"
 	},
-	"include": ["src/**/*.ts", "src/**/*.tsx", "src/**/*.astro"],
-	"exclude": ["node_modules", "dist"],
-	"references": [{ "path": "../shared" }]
+	"include": ["src/**/*.ts", "src/**/*.tsx", "src/**/*.astro", "astro.config.mjs"],
+	"exclude": ["node_modules", "dist"]
 }
