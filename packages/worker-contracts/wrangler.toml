@@ -5,10 +5,10 @@ compatibility_date = "2024-12-30"
 [observability]
 enabled = true
 
-# R2 bucket for contract artifact cache
+# R2 bucket for contract artifact cache (dev environment)
 [[r2_buckets]]
 binding = "CONTRACTS_BUCKET"
-bucket_name = "devtool-contracts-${ENVIRONMENT:-dev}"
+bucket_name = "devtool-contracts-dev"
 preview_bucket_name = "devtool-contracts-dev"
 
 # Environment variables (secrets set via wrangler secret put)
