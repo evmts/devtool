@@ -1,0 +1,6 @@
+name = "devtool-app"
+main = "src/index.ts"
+compatibility_date = "2024-12-30"
+
+[observability]
+enabled = true
