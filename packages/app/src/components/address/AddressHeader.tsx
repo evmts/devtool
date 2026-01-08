@@ -103,7 +103,7 @@ export default function AddressHeader(props: AddressHeaderProps) {
               View Contract
             </a>
           </div>
-        Show>
+        </Show>
         <Show when={info.isSmartAccount}>
           <div class="stat">
             <a href={`/app/address/${info.address}?tab=userops`} class="link">

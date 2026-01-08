@@ -7,6 +7,7 @@
 import type {
 	Address,
 	Hex,
+	BlockNumber,
 	SimulationRequest,
 	ExecutionResult,
 	StateOverrides,
@@ -37,6 +38,10 @@ export type SimInput = {
 	value?: bigint;
 	/** Gas limit */
 	gas?: bigint;
+	/** Gas price (legacy) */
+	gasPrice?: bigint;
+	/** Block number override */
+	blockNumber?: number;
 	/** State overrides */
 	stateOverrides?: StateOverrides;
 	/** Timestamp override */
@@ -281,6 +286,8 @@ export function toSimulationRequest(input: SimInput): SimulationRequest {
 		data: input.data,
 		value: input.value,
 		gas: input.gas,
+		gasPrice: input.gasPrice,
+		blockNumber: input.blockNumber as BlockNumber | undefined,
 		stateOverrides: input.stateOverrides,
 		createTrace: true,
 		createAccessList: true,

@@ -17,9 +17,14 @@ import type {
   TraceStep,
   EventLog,
   StateChanges,
+  StorageChange,
+  BalanceChange,
+  NonceChange,
+  CodeChange,
   ExecutionStatus,
   CallType,
 } from '@devtool/shared'
+import type { TraceCall as TevmTraceCall } from 'tevm'
 import type {
   TevmWorkerApi,
   TevmWorkerOptions,
@@ -41,6 +46,16 @@ let initOptions: TevmWorkerOptions | null = null
 
 // Cached step trace from last execution
 let cachedStepTrace: TraceStep[] = []
+
+type CallInput = {
+  from: Address
+  to?: Address
+  data?: Hex
+  value?: bigint
+  gas?: bigint
+  gasPrice?: bigint
+  blockTag?: bigint
+}
 
 /** Recreate client with fresh forked state (for isolation after state overrides) */
 async function recreateClient(): Promise<void> {
@@ -118,28 +133,37 @@ const api: TevmWorkerApi = {
       value: Hex
       gas: Hex
       blockNumber: Hex
+      gasPrice?: Hex
     } | null
 
     if (!tx) throw new Error(`Transaction not found: ${txHash}`)
 
-    // Get block for context (TODO: use timestamp for block context)
-    await client.request({
-      method: 'eth_getBlockByNumber',
-      params: [tx.blockNumber, false],
-    })
+    const blockTag = tx.blockNumber ? BigInt(tx.blockNumber) : undefined
 
-    // Execute with trace
-    const result = await client.tevmCall({
+    const callInput: CallInput = {
       from: tx.from,
       to: tx.to ?? undefined,
       data: tx.input,
       value: BigInt(tx.value || '0x0'),
       gas: BigInt(tx.gas),
+      gasPrice: tx.gasPrice ? BigInt(tx.gasPrice) : undefined,
+      blockTag,
+    }
+
+    const callTrace = await fetchCallTrace(callInput)
+    const stateChanges = await fetchStateChanges(callInput)
+
+    // Execute with trace
+    const result = await client.tevmCall({
+      ...callInput,
       createTrace: includeTrace,
       skipBalance: true,
     })
 
-    return convertTevmResult(result, includeTrace)
+    return convertTevmResult(result, includeTrace, {
+      callTrace: callTrace ?? convertFallbackCallTrace(result),
+      stateChanges,
+    })
   },
 
   async simulate(params: SimulateParams): Promise<ExecutionResult> {
@@ -151,6 +175,8 @@ const api: TevmWorkerApi = {
       value,
       from,
       gas,
+      gasPrice,
+      blockNumber,
       stateOverrides,
       includeTrace = false,
       createAccessList = false,
@@ -186,21 +212,42 @@ const api: TevmWorkerApi = {
             })
           }
         }
+        if (override.stateDiff) {
+          for (const [slot, val] of Object.entries(override.stateDiff)) {
+            await client.setStorageAt({
+              address: addr as Address,
+              index: slot as Hex,
+              value: val as Hex,
+            })
+          }
+        }
       }
     }
 
-    const result = await client.tevmCall({
+    const callInput: CallInput = {
       from: from ?? '0x0000000000000000000000000000000000000000' as Address,
       to,
       data,
       value,
       gas,
+      gasPrice,
+      blockTag: blockNumber !== undefined ? BigInt(blockNumber) : undefined,
+    }
+
+    const callTrace = await fetchCallTrace(callInput)
+    const stateChanges = await fetchStateChanges(callInput)
+
+    const result = await client.tevmCall({
+      ...callInput,
       createTrace: includeTrace,
       createAccessList,
       skipBalance: true,
     })
 
-    const executionResult = convertTevmResult(result, includeTrace)
+    const executionResult = convertTevmResult(result, includeTrace, {
+      callTrace: callTrace ?? convertFallbackCallTrace(result),
+      stateChanges,
+    })
 
     // Reset client if state overrides were applied to ensure isolation
     if (stateOverrides && Object.keys(stateOverrides).length > 0) {
@@ -239,18 +286,29 @@ const api: TevmWorkerApi = {
   },
 }
 
+const EMPTY_STATE_CHANGES: StateChanges = {
+  storage: [],
+  balances: [],
+  nonces: [],
+  code: [],
+}
+
 /** Convert Tevm result to our ExecutionResult schema */
-function convertTevmResult(result: any, hasTrace: boolean): ExecutionResult {
+function convertTevmResult(
+  result: any,
+  hasTrace: boolean,
+  extras?: { callTrace?: CallTrace; stateChanges?: StateChanges }
+): ExecutionResult {
   const status: ExecutionStatus = result.errors?.length
     ? (result.errors[0]?.message?.includes('revert') ? 'revert' : 'error')
     : 'success'
 
-  const callTrace = convertCallTrace(result)
-  const stateChanges = extractStateChanges(result)
+  const callTrace = extras?.callTrace ?? convertFallbackCallTrace(result)
+  const stateChanges = extras?.stateChanges ?? EMPTY_STATE_CHANGES
 
   // Cache step trace for later retrieval
-  if (hasTrace && result.trace) {
-    cachedStepTrace = result.trace.map((step: any, index: number) => ({
+  if (hasTrace && result.trace?.structLogs) {
+    cachedStepTrace = result.trace.structLogs.map((step: any, index: number) => ({
       index,
       pc: step.pc,
       op: step.op,
@@ -261,7 +319,7 @@ function convertTevmResult(result: any, hasTrace: boolean): ExecutionResult {
       memory: step.memory,
       storage: step.storage,
       returnData: step.returnData,
-      error: step.error,
+      error: step.error?.error ?? step.error?.errorType ?? step.error,
     }))
   } else {
     cachedStepTrace = []
@@ -283,7 +341,7 @@ function convertTevmResult(result: any, hasTrace: boolean): ExecutionResult {
   }
 }
 
-function convertCallTrace(result: any): CallTrace {
+function convertFallbackCallTrace(result: any): CallTrace {
   return {
     type: (result.to ? 'CALL' : 'CREATE') as CallType,
     from: result.from ?? '0x0000000000000000000000000000000000000000',
@@ -312,12 +370,7 @@ function convertLogs(logs: any[]): EventLog[] {
 
 function extractStateChanges(_result: any): StateChanges {
   // TODO: implement state diff extraction from Tevm result
-  return {
-    storage: [],
-    balances: [],
-    nonces: [],
-    code: [],
-  }
+  return EMPTY_STATE_CHANGES
 }
 
 function extractRevertReason(result: any): string | undefined {
@@ -332,6 +385,143 @@ function extractRevertReason(result: any): string | undefined {
   }
 
   return undefined
+}
+
+async function fetchCallTrace(input: CallInput): Promise<CallTrace | null> {
+  if (!client) return null
+
+  try {
+    const trace = await client.request({
+      method: 'debug_traceCall' as any,
+      params: [
+        {
+          from: input.from,
+          to: input.to,
+          data: input.data,
+          value: input.value,
+          gas: input.gas,
+          gasPrice: input.gasPrice,
+          blockTag: input.blockTag,
+          tracer: 'callTracer',
+        },
+      ],
+    }) as { calls?: TevmTraceCall[] } & TevmTraceCall
+
+    return convertCallTrace(trace, 0)
+  } catch {
+    return null
+  }
+}
+
+async function fetchStateChanges(input: CallInput): Promise<StateChanges> {
+  if (!client) return EMPTY_STATE_CHANGES
+
+  try {
+    const result = await client.request({
+      method: 'debug_traceCall' as any,
+      params: [
+        {
+          from: input.from,
+          to: input.to,
+          data: input.data,
+          value: input.value,
+          gas: input.gas,
+          gasPrice: input.gasPrice,
+          blockTag: input.blockTag,
+          tracer: 'prestateTracer',
+          tracerConfig: {
+            diffMode: true,
+          },
+        },
+      ],
+    }) as {
+      pre: Record<string, { balance: Hex; nonce: number; code: Hex; storage: Record<Hex, Hex> }>
+      post: Record<string, Partial<{ balance: Hex; nonce: number; code: Hex; storage: Record<Hex, Hex> }>>
+    }
+
+    return convertPrestateDiff(result)
+  } catch {
+    return EMPTY_STATE_CHANGES
+  }
+}
+
+function convertCallTrace(trace: TevmTraceCall, depth: number): CallTrace {
+  const children = (trace.calls ?? []).map((call) => convertCallTrace(call, depth + 1))
+  const callType = trace.type as CallType
+  const createdAddress = callType === 'CREATE' || callType === 'CREATE2' ? trace.to : undefined
+
+  return {
+    type: callType,
+    from: trace.from as Address,
+    to: trace.to as Address | undefined,
+    input: trace.input ?? '0x',
+    output: trace.output ?? '0x',
+    value: trace.value ?? 0n,
+    gas: trace.gas ?? 0n,
+    gasUsed: trace.gasUsed ?? 0n,
+    error: trace.error,
+    revertReason: trace.revertReason,
+    children,
+    depth,
+    createdAddress: createdAddress as Address | undefined,
+  }
+}
+
+function convertPrestateDiff(result: {
+  pre: Record<string, { balance: Hex; nonce: number; code: Hex; storage: Record<Hex, Hex> }>
+  post: Record<string, Partial<{ balance: Hex; nonce: number; code: Hex; storage: Record<Hex, Hex> }>>
+}): StateChanges {
+  // Use mutable arrays internally, cast to readonly on return
+  const storage: StorageChange[] = []
+  const balances: BalanceChange[] = []
+  const nonces: NonceChange[] = []
+  const code: CodeChange[] = []
+
+  for (const [address, postState] of Object.entries(result.post)) {
+    const preState = result.pre[address]
+    if (!preState) continue
+
+    if (postState.balance && postState.balance !== preState.balance) {
+      balances.push({
+        address: address as Address,
+        oldBalance: BigInt(preState.balance),
+        newBalance: BigInt(postState.balance),
+        reason: 'other',
+      })
+    }
+
+    if (postState.nonce !== undefined && postState.nonce !== preState.nonce) {
+      nonces.push({
+        address: address as Address,
+        oldNonce: BigInt(preState.nonce),
+        newNonce: BigInt(postState.nonce),
+      })
+    }
+
+    if (postState.code && postState.code !== preState.code) {
+      code.push({
+        address: address as Address,
+        oldCode: preState.code,
+        newCode: postState.code,
+      })
+    }
+
+    if (postState.storage) {
+      for (const [slot, newValue] of Object.entries(postState.storage)) {
+        const oldValue = preState.storage?.[slot as Hex] ?? ('0x0' as Hex)
+        if (newValue !== oldValue) {
+          storage.push({
+            address: address as Address,
+            slot: slot as Hex,
+            oldValue,
+            newValue: newValue as Hex,
+          })
+        }
+      }
+    }
+  }
+
+  return { storage, balances, nonces, code }
 }
 
 Comlink.expose(api)
