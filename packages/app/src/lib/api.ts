@@ -4,7 +4,7 @@
  * IndexSupply queries are server-side only (via /api/data endpoint).
  */
 
-import type { Address, Hash, Hex } from '@base-explorer/shared'
+import type { Address, Hash, Hex } from '@devtool/shared'
 
 /** Block from IndexSupply response */
 export interface Block {

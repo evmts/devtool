@@ -353,7 +353,7 @@ export default function TxStateChanges(props: TxStateChangesProps) {
 	};
 
 	const collapseAll = () => {
-		setExpandedAccounts(new Set());
+		setExpandedAccounts(new Set<string>());
 	};
 
 	return (

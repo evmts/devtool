@@ -1,4 +1,4 @@
-import { createSignal, For, JSX, Show } from "solid-js";
+import { createSignal, For, Show, type JSX } from "solid-js";
 
 export type TabId = "overview" | "trace" | "events" | "state";
 

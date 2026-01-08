@@ -269,7 +269,7 @@ export default function TxEvents(props: TxEventsProps) {
 	};
 
 	const collapseAll = () => {
-		setExpandedEvents(new Set());
+		setExpandedEvents(new Set<number>());
 	};
 
 	return (

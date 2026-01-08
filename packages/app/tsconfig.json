@@ -6,7 +6,8 @@
 			"@/*": ["src/*"]
 		},
 		"jsx": "preserve",
-		"jsxImportSource": "solid-js"
+		"jsxImportSource": "solid-js",
+		"lib": ["ESNext", "DOM", "DOM.Iterable", "WebWorker"]
 	},
 	"include": ["src/**/*.ts", "src/**/*.tsx", "src/**/*.astro", "astro.config.mjs"],
 	"exclude": ["node_modules", "dist"]

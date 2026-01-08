@@ -1,10 +1,10 @@
 # 13 App Tevm Web Worker
 
 ## Status
-- [ ] Research & Planning
-- [ ] Implementation
-- [ ] Testing
-- [ ] Verification
+- [x] Research & Planning
+- [x] Implementation
+- [x] Testing
+- [x] Verification
 - [ ] Review & Amend Previous Prompts
 
 ## Pre-Flight Check
@@ -27,13 +27,13 @@ Web Worker running Tevm for tx replay, simulation, stepping using /rpc with epoc
 5. Plan: Message protocol between main thread and worker
 
 ## Tasks
-- [ ] Create workers/tevm.worker.ts - worker entry
-- [ ] Create workers/tevm-api.ts - Comlink wrapper
-- [ ] Create lib/tevm.ts - main thread API
-- [ ] Implement replay(txHash) -> ExecutionResult
-- [ ] Implement simulate(params) -> ExecutionResult
-- [ ] Implement getStep(index) -> TraceStep
-- [ ] State fetching through SW -> /rpc with epoch header + token
+- [x] Create workers/tevm.worker.ts - worker entry
+- [x] Create workers/tevm-api.ts - Comlink wrapper
+- [x] Create lib/tevm.ts - main thread API
+- [x] Implement replay(txHash) -> ExecutionResult
+- [x] Implement simulate(params) -> ExecutionResult
+- [x] Implement getStep(index) -> TraceStep
+- [x] State fetching through SW -> /rpc with epoch header + token
 
 ## Files to Create
 - `packages/app/src/workers/tevm.worker.ts`

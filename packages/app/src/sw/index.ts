@@ -19,20 +19,20 @@ import {
 import { startSyncLoop, stopSyncLoop, setAuthToken, onSyncEvent } from './sync.js'
 import { getEpoch } from './state.js'
 
-declare const self: ServiceWorkerGlobalScope
+declare const self: ServiceWorkerGlobalScope & typeof globalThis
 
 // Version for cache busting
 const SW_VERSION = '1.0.0'
 
 /** Install event - precache critical assets */
-self.addEventListener('install', (event) => {
+self.addEventListener('install', (event: ExtendableEvent) => {
   event.waitUntil(
     (async () => {
       // Skip waiting to activate immediately
       await self.skipWaiting()
 
       // Precache the offline fallback page (no precache needed for Astro builds)
-      const cache = await caches.open('pages-v1')
+      await caches.open('pages-v1')
       // Just ensure cache exists, Astro assets are hashed and cached on request
       console.log(`[SW ${SW_VERSION}] Installed`)
     })()
@@ -40,7 +40,7 @@ self.addEventListener('install', (event) => {
 })
 
 /** Activate event - cleanup old caches, claim clients */
-self.addEventListener('activate', (event) => {
+self.addEventListener('activate', (event: ExtendableEvent) => {
   event.waitUntil(
     (async () => {
       // Cleanup old caches
@@ -58,7 +58,7 @@ self.addEventListener('activate', (event) => {
 })
 
 /** Fetch event - route to appropriate strategy */
-self.addEventListener('fetch', (event) => {
+self.addEventListener('fetch', (event: FetchEvent) => {
   const request = event.request
 
   // Skip non-GET/POST (we only cache GET, but handle POST for RPC)
@@ -259,7 +259,7 @@ async function requestTokenRefresh(): Promise<string | null> {
 }
 
 /** Handle messages from clients */
-self.addEventListener('message', (event) => {
+self.addEventListener('message', (event: ExtendableMessageEvent) => {
   const { type, payload } = event.data ?? {}
 
   switch (type) {
