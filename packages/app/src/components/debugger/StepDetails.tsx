@@ -55,11 +55,12 @@ export default function StepDetails(props: StepDetailsProps) {
 
   return (
     <div class="step-details">
-      <div class="details-header">
+      <div class="details-tabs">
         <div class="tab-bar">
           <button
             type="button"
-            class={`tab ${activeTab() === 'stack' ? 'active' : ''}`}
+            class="tab-btn"
+            classList={{ active: activeTab() === 'stack' }}
             onClick={() => setActiveTab('stack')}
           >
             Stack
@@ -70,7 +71,8 @@ export default function StepDetails(props: StepDetailsProps) {
           <Show when={state.showMemory()}>
             <button
               type="button"
-              class={`tab ${activeTab() === 'memory' ? 'active' : ''}`}
+              class="tab-btn"
+              classList={{ active: activeTab() === 'memory' }}
               onClick={() => setActiveTab('memory')}
             >
               Memory
@@ -79,7 +81,8 @@ export default function StepDetails(props: StepDetailsProps) {
           <Show when={state.showStorage()}>
             <button
               type="button"
-              class={`tab ${activeTab() === 'storage' ? 'active' : ''}`}
+              class="tab-btn"
+              classList={{ active: activeTab() === 'storage' }}
               onClick={() => setActiveTab('storage')}
             >
               Storage
@@ -104,12 +107,12 @@ export default function StepDetails(props: StepDetailsProps) {
         </Show>
       </div>
 
-      <div class="details-content">
+      <div class="panel-content font-mono" style={{'font-size': '13px'}}>
         <Show when={activeTab() === 'stack'}>
-          <div class="stack-view">
+          <div style={{'padding': '8px 0'}}>
             <Show
               when={currentStep()?.stack && currentStep()!.stack.length > 0}
-              fallback={<div class="empty-view">Stack is empty</div>}
+              fallback={<div class="details-content-empty">Stack is empty</div>}
             >
               <For each={currentStep()?.stack ?? []}>
                 {(value, index) => {
@@ -117,7 +120,7 @@ export default function StepDetails(props: StepDetailsProps) {
                   return (
                     <div class="stack-item">
                       <span class="stack-index">{index()}</span>
-                      <span class="stack-value" title={value}>
+                      <span class="font-mono" title={value}>
                         {formatHex(formatted.hex)}
                       </span>
                       <Show when={formatted.decimal}>
@@ -132,10 +135,10 @@ export default function StepDetails(props: StepDetailsProps) {
         </Show>
 
         <Show when={activeTab() === 'memory'}>
-          <div class="memory-view">
+          <div style={{'padding': '8px 0'}}>
             <Show
               when={parseMemory(currentStep()?.memory).length > 0}
-              fallback={<div class="empty-view">Memory is empty</div>}
+              fallback={<div class="details-content-empty">Memory is empty</div>}
             >
               <For each={parseMemory(currentStep()?.memory)}>
                 {(chunk) => (
@@ -143,7 +146,7 @@ export default function StepDetails(props: StepDetailsProps) {
                     <span class="memory-offset">
                       {chunk.offset.toString(16).padStart(4, '0')}
                     </span>
-                    <span class="memory-value" title={chunk.value}>
+                    <span class="font-mono" title={chunk.value}>
                       {formatHex(chunk.value)}
                     </span>
                   </div>
@@ -154,23 +157,23 @@ export default function StepDetails(props: StepDetailsProps) {
         </Show>
 
         <Show when={activeTab() === 'storage'}>
-          <div class="storage-view">
+          <div>
             <Show
               when={parseStorage(currentStep()?.storage).length > 0}
-              fallback={<div class="empty-view">No storage accessed</div>}
+              fallback={<div class="details-content-empty">No storage accessed</div>}
             >
               <For each={parseStorage(currentStep()?.storage)}>
                 {(entry) => (
                   <div class="storage-entry">
                     <div class="storage-slot">
-                      <span class="slot-label">Slot:</span>
-                      <span class="slot-value" title={entry.slot}>
+                      <span class="storage-label">Slot:</span>
+                      <span class="storage-slot-value" title={entry.slot}>
                         {formatHex(entry.slot, 22)}
                       </span>
                     </div>
-                    <div class="storage-value-row">
-                      <span class="value-label">Value:</span>
-                      <span class="value-value" title={entry.value}>
+                    <div class="storage-value">
+                      <span class="storage-label">Value:</span>
+                      <span class="storage-value-value" title={entry.value}>
                         {formatHex(entry.value)}
                       </span>
                     </div>
@@ -181,163 +184,6 @@ export default function StepDetails(props: StepDetailsProps) {
           </div>
         </Show>
       </div>
-
-      <style>{`
-        .step-details {
-          display: flex;
-          flex-direction: column;
-          height: 100%;
-          background: var(--color-bg-panel);
-        }
-
-        .details-header {
-          display: flex;
-          justify-content: space-between;
-          align-items: center;
-          padding: 0 12px;
-          background: var(--color-bg);
-          border-bottom: 1px solid var(--color-border);
-        }
-
-        .tab-bar {
-          display: flex;
-        }
-
-        .tab {
-          display: flex;
-          align-items: center;
-          gap: 4px;
-          padding: 10px 14px;
-          background: transparent;
-          border: none;
-          border-bottom: 2px solid transparent;
-          color: var(--color-text-muted);
-          font-size: 12px;
-          font-weight: 500;
-          cursor: pointer;
-        }
-
-        .tab:hover {
-          color: var(--color-text);
-        }
-
-        .tab.active {
-          color: var(--color-text);
-          border-bottom-color: var(--color-primary);
-        }
-
-        .tab-count {
-          padding: 1px 5px;
-          background: var(--color-bg-elevated);
-          border-radius: 10px;
-          font-size: 10px;
-        }
-
-        .step-meta {
-          display: flex;
-          gap: 16px;
-          font-size: 11px;
-          font-family: var(--font-mono);
-        }
-
-        .meta-item {
-          display: flex;
-          gap: 4px;
-        }
-
-        .meta-label {
-          color: var(--color-text-muted);
-        }
-
-        .meta-value {
-          color: var(--color-text);
-        }
-
-        .details-content {
-          flex: 1;
-          overflow-y: auto;
-          font-family: var(--font-mono);
-          font-size: 12px;
-        }
-
-        .empty-view {
-          padding: 24px;
-          text-align: center;
-          color: var(--color-text-muted);
-        }
-
-        .stack-view,
-        .memory-view,
-        .storage-view {
-          padding: 8px 0;
-        }
-
-        .stack-item,
-        .memory-chunk {
-          display: flex;
-          align-items: center;
-          gap: 8px;
-          padding: 4px 12px;
-        }
-
-        .stack-item:hover,
-        .memory-chunk:hover {
-          background: var(--color-bg-elevated);
-        }
-
-        .stack-index {
-          width: 24px;
-          text-align: right;
-          color: var(--color-text-muted);
-          flex-shrink: 0;
-        }
-
-        .stack-value,
-        .memory-value {
-          color: var(--color-text);
-          word-break: break-all;
-        }
-
-        .stack-decimal {
-          color: var(--color-text-muted);
-          font-size: 11px;
-        }
-
-        .memory-offset {
-          width: 40px;
-          color: var(--color-text-muted);
-          flex-shrink: 0;
-        }
-
-        .storage-entry {
-          padding: 8px 12px;
-          border-bottom: 1px solid var(--color-border);
-        }
-
-        .storage-entry:last-child {
-          border-bottom: none;
-        }
-
-        .storage-slot,
-        .storage-value-row {
-          display: flex;
-          gap: 8px;
-          margin-bottom: 4px;
-        }
-
-        .slot-label,
-        .value-label {
-          color: var(--color-text-muted);
-          width: 40px;
-          flex-shrink: 0;
-        }
-
-        .slot-value,
-        .value-value {
-          color: var(--color-text);
-          word-break: break-all;
-        }
-      `}</style>
     </div>
   )
 }

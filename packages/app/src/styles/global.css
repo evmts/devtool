@@ -1084,3 +1084,114 @@
   color: var(--color-primary);
   font-weight: bold;
 }
+
+/* Step Details */
+.step-details {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.details-tabs {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0 12px;
+  background: var(--color-bg-panel);
+  border-bottom: 1px solid var(--color-border);
+}
+.tab-bar {
+  display: flex;
+}
+.tab-btn {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 14px;
+  background: transparent;
+  border: none;
+  border-bottom: 2px solid transparent;
+  color: var(--color-text-muted);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+}
+.tab-btn:hover {
+  color: var(--color-text);
+}
+.tab-btn.active {
+  color: var(--color-text);
+  border-bottom-color: var(--color-primary);
+}
+.tab-count {
+  padding: 1px 6px;
+  background: var(--color-bg-elevated);
+  border-radius: 10px;
+  font-size: 11px;
+}
+
+.step-meta {
+  display: flex;
+  gap: 16px;
+  font-size: 12px;
+  font-family: var(--font-mono);
+}
+.meta-item .meta-label {
+  color: var(--color-text-muted);
+}
+.meta-item .meta-value {
+  color: var(--color-text);
+}
+
+.details-content-empty {
+  padding: 24px;
+  text-align: center;
+  color: var(--color-text-muted);
+}
+
+.stack-item, .memory-chunk {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 12px;
+}
+.stack-item:hover, .memory-chunk:hover {
+  background: var(--color-bg-panel);
+}
+
+.stack-index {
+  width: 24px;
+  text-align: right;
+  color: var(--color-text-muted);
+  flex-shrink: 0;
+}
+.stack-decimal {
+  color: var(--color-text-muted);
+  font-size: 12px;
+}
+.memory-offset {
+  width: 40px;
+  color: var(--color-text-muted);
+  flex-shrink: 0;
+}
+
+.storage-entry {
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--color-border);
+}
+.storage-entry:last-child {
+  border-bottom: none;
+}
+.storage-slot, .storage-value {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+.storage-label {
+  color: var(--color-text-muted);
+  width: 40px;
+  flex-shrink: 0;
+}
+.storage-slot-value, .storage-value-value {
+  word-break: break-all;
+}
