@@ -1,10 +1,13 @@
-import { createSignal, For, Show, createMemo } from "solid-js";
+import { createSignal, For, Show, createMemo, createEffect } from "solid-js";
 import { keccak256, toHex } from "viem";
 import type { Abi, AbiFunctionItem, AbiParameter, Hex } from "@devtool/shared";
 
 export type FunctionInputsProps = {
 	abi: Abi | undefined;
 	onCalldataChange: (data: Hex | undefined, functionName?: string, args?: unknown[]) => void;
+	defaultFunctionName?: string;
+	defaultArgs?: unknown[];
+	defaultCalldata?: Hex;
 };
 
 type InputMode = "function" | "raw";
@@ -15,6 +18,7 @@ export default function FunctionInputs(props: FunctionInputsProps) {
 	const [argValues, setArgValues] = createSignal<Record<string, string>>({});
 	const [rawCalldata, setRawCalldata] = createSignal("");
 	const [error, setError] = createSignal<string | undefined>();
+	const [initialized, setInitialized] = createSignal(false);
 
 	// Filter to only callable functions (non-view unless we want read simulation)
 	const functions = createMemo(() => {
@@ -38,6 +42,34 @@ export default function FunctionInputs(props: FunctionInputsProps) {
 		const name = selectedFunction();
 		if (!name) return undefined;
 		return allFunctions().find((f) => f.name === name);
+	});
+
+	createEffect(() => {
+		if (initialized()) return;
+
+		if (props.defaultCalldata) {
+			setMode("raw");
+			setRawCalldata(props.defaultCalldata);
+			handleRawCalldataChange(props.defaultCalldata);
+			setInitialized(true);
+			return;
+		}
+
+		if (props.defaultFunctionName && props.abi) {
+			setMode("function");
+			setSelectedFunction(props.defaultFunctionName);
+			const func = allFunctions().find((f) => f.name === props.defaultFunctionName);
+			if (func) {
+				const values: Record<string, string> = {};
+				func.inputs.forEach((input, index) => {
+					const val = props.defaultArgs?.[index];
+					values[input.name] = val === undefined ? "" : String(val);
+				});
+				setArgValues(values);
+				updateCalldata(props.defaultFunctionName, values);
+				setInitialized(true);
+			}
+		}
 	});
 
 	function handleFunctionChange(name: string) {
@@ -116,18 +148,20 @@ export default function FunctionInputs(props: FunctionInputsProps) {
 	}
 
 	return (
-		<div class="function-inputs">
-			<div class="mode-toggle">
+		<div class="d-flex" style={{'flex-direction': 'column', 'gap': '16px'}}>
+			<div class="view-toggle" style={{'gap': '8px'}}>
 				<button
 					type="button"
+					class="btn"
 					classList={{ active: mode() === "function" }}
 					onClick={() => handleModeChange("function")}
 					disabled={!props.abi}
 				>
-					Function Mode
+					Function
 				</button>
 				<button
 					type="button"
+					class="btn"
 					classList={{ active: mode() === "raw" }}
 					onClick={() => handleModeChange("raw")}
 				>
@@ -136,19 +170,20 @@ export default function FunctionInputs(props: FunctionInputsProps) {
 			</div>
 
 			<Show when={mode() === "function"}>
-				<Show when={!props.abi}>
-					<div class="no-abi">
-						Fetch ABI above to select functions
-					</div>
-				</Show>
-
-				<Show when={props.abi}>
+				<Show
+					when={props.abi}
+					fallback={
+						<div class="text-center text-muted" style={{'padding': '24px', 'background': 'var(--color-bg-panel)', 'border-radius': 'var(--border-radius)'}}>
+							Fetch ABI above to select functions
+						</div>
+					}
+				>
 					<div class="form-field">
-						<label class="label">Function</label>
+						<label class="form-label">Function</label>
 						<select
 							value={selectedFunction() ?? ""}
 							onChange={(e) => handleFunctionChange(e.target.value)}
-							class="select-input"
+							class="form-input"
 						>
 							<option value="">Select a function...</option>
 							<For each={allFunctions()}>
@@ -168,16 +203,16 @@ export default function FunctionInputs(props: FunctionInputsProps) {
 							<For each={selectedFunctionItem()!.inputs}>
 								{(input) => (
 									<div class="form-field">
-										<label class="label">
+										<label class="form-label">
 											{input.name || "(unnamed)"}{" "}
-											<span class="type-hint">{input.type}</span>
+											<span class="form-field-type-hint">{input.type}</span>
 										</label>
 										<input
 											type="text"
 											value={argValues()[input.name] ?? ""}
 											onInput={(e) => handleArgChange(input.name, e.target.value)}
 											placeholder={getPlaceholder(input.type)}
-											class="text-input"
+											class="form-input"
 											spellcheck={false}
 										/>
 									</div>
@@ -190,107 +225,22 @@ export default function FunctionInputs(props: FunctionInputsProps) {
 
 			<Show when={mode() === "raw"}>
 				<div class="form-field">
-					<label class="label">Calldata (hex)</label>
+					<label class="form-label">Calldata (hex)</label>
 					<textarea
 						value={rawCalldata()}
 						onInput={(e) => handleRawCalldataChange(e.target.value)}
 						placeholder="0x..."
-						class="textarea-input"
+						class="form-input"
 						spellcheck={false}
 						rows={4}
+						style={{'resize': 'vertical', 'min-height': '80px'}}
 					/>
 				</div>
 			</Show>
 
 			<Show when={error()}>
-				<div class="error-msg">{error()}</div>
+				<div class="form-error" style={{'font-size': '13px', 'padding': '8px 12px'}}>{error()}</div>
 			</Show>
-
-			<style>{`
-				.function-inputs {
-					display: flex;
-					flex-direction: column;
-					gap: 16px;
-				}
-				.mode-toggle {
-					display: flex;
-					gap: 8px;
-				}
-				.mode-toggle button {
-					padding: 8px 16px;
-					background: var(--color-bg-panel);
-					border: 1px solid var(--color-border);
-					border-radius: 6px;
-					color: var(--color-text-muted);
-					font-size: 13px;
-					cursor: pointer;
-				}
-				.mode-toggle button.active {
-					background: var(--color-primary);
-					border-color: var(--color-primary);
-					color: white;
-				}
-				.mode-toggle button:disabled {
-					opacity: 0.5;
-					cursor: not-allowed;
-				}
-				.no-abi {
-					padding: 24px;
-					text-align: center;
-					color: var(--color-text-muted);
-					font-size: 14px;
-					background: var(--color-bg-panel);
-					border-radius: 6px;
-				}
-				.form-field {
-					display: flex;
-					flex-direction: column;
-					gap: 6px;
-				}
-				.label {
-					font-size: 13px;
-					font-weight: 500;
-					color: var(--color-text-muted);
-				}
-				.type-hint {
-					font-family: var(--font-mono);
-					font-size: 11px;
-					color: var(--color-text-muted);
-					opacity: 0.7;
-				}
-				.select-input, .text-input, .textarea-input {
-					padding: 10px 12px;
-					background: var(--color-bg-panel);
-					border: 1px solid var(--color-border);
-					border-radius: 6px;
-					color: var(--color-text);
-					font-size: 14px;
-				}
-				.text-input, .textarea-input {
-					font-family: var(--font-mono);
-				}
-				.select-input:focus, .text-input:focus, .textarea-input:focus {
-					outline: none;
-					border-color: var(--color-primary);
-				}
-				.textarea-input {
-					resize: vertical;
-					min-height: 80px;
-				}
-				.args-section {
-					display: flex;
-					flex-direction: column;
-					gap: 12px;
-					padding: 12px;
-					background: var(--color-bg-elevated);
-					border: 1px solid var(--color-border);
-					border-radius: 6px;
-				}
-				.error-msg {
-					font-size: 13px;
-					color: var(--color-error);
-				}
-			`}</style>
 		</div>
 	);
 }
