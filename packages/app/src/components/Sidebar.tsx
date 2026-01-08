@@ -1,4 +1,4 @@
-import { createSignal, For } from "solid-js";
+import { createSignal, For, onMount, onCleanup } from "solid-js";
 
 interface NavItem {
 	label: string;
@@ -30,6 +30,7 @@ function NavIcon(props: { name: string }) {
 			stroke-width="2"
 			stroke-linecap="round"
 			stroke-linejoin="round"
+			aria-hidden="true"
 		>
 			<path d={icons[props.name] || icons.home} />
 		</svg>
@@ -38,9 +39,20 @@ function NavIcon(props: { name: string }) {
 
 export default function Sidebar() {
 	const [collapsed, setCollapsed] = createSignal(false);
+	const [currentPath, setCurrentPath] = createSignal(
+		typeof window !== "undefined" ? window.location.pathname : "/app",
+	);
 
-	const currentPath =
-		typeof window !== "undefined" ? window.location.pathname : "/app";
+	onMount(() => {
+		const handlePopState = () => setCurrentPath(window.location.pathname);
+		window.addEventListener("popstate", handlePopState);
+		// Also listen for Astro view transitions
+		document.addEventListener("astro:page-load", handlePopState);
+		onCleanup(() => {
+			window.removeEventListener("popstate", handlePopState);
+			document.removeEventListener("astro:page-load", handlePopState);
+		});
+	});
 
 	return (
 		<aside
@@ -107,6 +119,8 @@ export default function Sidebar() {
 					{(item) => (
 						<a
 							href={item.href}
+							aria-label={item.label}
+							title={collapsed() ? item.label : undefined}
 							style={{
 								display: "flex",
 								"align-items": "center",
@@ -114,11 +128,11 @@ export default function Sidebar() {
 								padding: "10px 12px",
 								"border-radius": "6px",
 								color:
-									currentPath === item.href
+									currentPath() === item.href
 										? "var(--color-text)"
 										: "var(--color-text-muted)",
 								background:
-									currentPath === item.href
+									currentPath() === item.href
 										? "var(--color-bg-panel)"
 										: "transparent",
 								"text-decoration": "none",
