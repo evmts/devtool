@@ -184,46 +184,78 @@ async function handlePageRequest(request: Request): Promise<Response> {
   }
 }
 
-/** Get auth token from client windows via postMessage - queries all clients */
+/** Get auth token from client windows via postMessage - returns first valid */
 async function getAuthTokenFromClients(): Promise<string | null> {
   const clients = await self.clients.matchAll({ type: 'window' })
   if (clients.length === 0) return null
 
-  // Query all clients in parallel, return first non-null token
-  const tokenPromises = clients.map((client) =>
-    new Promise<string | null>((resolve) => {
-      const channel = new MessageChannel()
-      channel.port1.onmessage = (event) => {
-        resolve(event.data?.token ?? null)
-      }
-      setTimeout(() => resolve(null), 1000)
-      client.postMessage({ type: 'GET_TOKEN' }, [channel.port2])
-    })
-  )
+  // Race all clients, resolve on first non-null token or timeout
+  return new Promise((resolve) => {
+    let resolved = false
+    let pending = clients.length
 
-  const results = await Promise.all(tokenPromises)
-  return results.find((t) => t !== null) ?? null
+    const finish = (token: string | null) => {
+      if (resolved) return
+      if (token) {
+        resolved = true
+        resolve(token)
+      } else {
+        pending--
+        if (pending === 0) resolve(null)
+      }
+    }
+
+    // Global timeout
+    setTimeout(() => {
+      if (!resolved) {
+        resolved = true
+        resolve(null)
+      }
+    }, 1000)
+
+    for (const client of clients) {
+      const channel = new MessageChannel()
+      channel.port1.onmessage = (event) => finish(event.data?.token ?? null)
+      client.postMessage({ type: 'GET_TOKEN' }, [channel.port2])
+    }
+  })
 }
 
-/** Request token refresh from client - queries all clients */
+/** Request token refresh from client - returns first valid */
 async function requestTokenRefresh(): Promise<string | null> {
   const clients = await self.clients.matchAll({ type: 'window' })
   if (clients.length === 0) return null
 
-  // Request refresh from all clients, return first non-null
-  const refreshPromises = clients.map((client) =>
-    new Promise<string | null>((resolve) => {
-      const channel = new MessageChannel()
-      channel.port1.onmessage = (event) => {
-        resolve(event.data?.token ?? null)
-      }
-      setTimeout(() => resolve(null), 5000)
-      client.postMessage({ type: 'REFRESH_TOKEN' }, [channel.port2])
-    })
-  )
+  // Race all clients, resolve on first non-null token or timeout
+  return new Promise((resolve) => {
+    let resolved = false
+    let pending = clients.length
 
-  const results = await Promise.all(refreshPromises)
-  return results.find((t) => t !== null) ?? null
+    const finish = (token: string | null) => {
+      if (resolved) return
+      if (token) {
+        resolved = true
+        resolve(token)
+      } else {
+        pending--
+        if (pending === 0) resolve(null)
+      }
+    }
+
+    // Global timeout (longer for refresh)
+    setTimeout(() => {
+      if (!resolved) {
+        resolved = true
+        resolve(null)
+      }
+    }, 5000)
+
+    for (const client of clients) {
+      const channel = new MessageChannel()
+      channel.port1.onmessage = (event) => finish(event.data?.token ?? null)
+      client.postMessage({ type: 'REFRESH_TOKEN' }, [channel.port2])
+    }
+  })
 }
 
 /** Handle messages from clients */
