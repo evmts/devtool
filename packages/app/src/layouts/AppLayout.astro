@@ -10,8 +10,10 @@ interface Props {
 const { title = "Base Explorer" } = Astro.props;
 
 // Mint initial auth token for client
+// In production, AUTH_SECRET must be set via wrangler secret
+// The dev fallback is ONLY safe for local development
 const runtime = Astro.locals.runtime as { env?: { AUTH_SECRET?: string } } | undefined;
-const authSecret = runtime?.env?.AUTH_SECRET || import.meta.env.AUTH_SECRET || "dev-secret-change-me";
+const authSecret = runtime?.env?.AUTH_SECRET || import.meta.env.AUTH_SECRET || (import.meta.env.DEV ? "dev-secret-change-me" : "");
 const sessionId = crypto.randomUUID();
 const now = Math.floor(Date.now() / 1000);
 const exp = now + DEFAULT_TOKEN_TTL;
