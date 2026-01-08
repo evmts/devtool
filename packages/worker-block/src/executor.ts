@@ -4,7 +4,7 @@
  * Based on ARCHITECTURE.md section 5 and tevm.sh/llms.txt patterns.
  */
 
-import type { Hex, RpcTransaction } from '@devtool/shared'
+import type { Hex } from '@devtool/shared'
 import type { BlockWithTxs } from './alchemy.js'
 import { WriteSetBuilder } from './write-set.js'
 import type { WriteSet } from '@devtool/shared'
@@ -27,7 +27,7 @@ export type BlockExecutionResult = {
   blockHash: Hex
   writeSet: WriteSet
   txCount: number
-  /** Addresses that failed to execute (non-fatal) */
+/** Transactions that encountered processing errors (non-fatal) */
   errors: Array<{ txHash: Hex; error: string }>
 }
 
@@ -40,7 +40,7 @@ export type BlockExecutionResult = {
  * Full state diff tracking would require Tevm's journal API.
  */
 export async function executeBlock(
-  config: ExecutorConfig,
+  _config: ExecutorConfig,
   block: BlockWithTxs
 ): Promise<BlockExecutionResult> {
   const builder = new WriteSetBuilder(block.number)
@@ -125,32 +125,32 @@ export async function executeBlockWithTevm(
 /**
  * Compute contract address for CREATE opcode.
  * address = keccak256(rlp([sender, nonce]))[12:]
+ *
+ * @throws Not implemented - requires viem/ethers for proper computation
  */
 export function computeContractAddress(
-  sender: Hex,
-  nonce: bigint
+  _sender: Hex,
+  _nonce: bigint
 ): Hex {
-  // Would use:
+  // Full implementation would use viem:
   // import { getContractAddress } from 'viem'
   // return getContractAddress({ from: sender, nonce })
-  //
-  // For now, return placeholder - full impl needs viem/ethers
-  return sender // Simplified: track sender instead
+  throw new Error('computeContractAddress not implemented - add viem dependency')
 }
 
 /**
  * Compute contract address for CREATE2 opcode.
  * address = keccak256(0xff ++ sender ++ salt ++ keccak256(initCode))[12:]
+ *
+ * @throws Not implemented - requires viem/ethers for proper computation
  */
 export function computeCreate2Address(
-  sender: Hex,
-  salt: Hex,
-  initCodeHash: Hex
+  _sender: Hex,
+  _salt: Hex,
+  _initCodeHash: Hex
 ): Hex {
-  // Would use:
+  // Full implementation would use viem:
   // import { getCreate2Address } from 'viem'
   // return getCreate2Address({ from: sender, salt, bytecodeHash: initCodeHash })
-  //
-  // For now, return placeholder
-  return sender // Simplified: track sender instead
+  throw new Error('computeCreate2Address not implemented - add viem dependency')
 }
