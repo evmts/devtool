@@ -38,6 +38,10 @@ export default function BlocksPageContent() {
     const currentSize = pageSize()
     const reqId = ++requestId
     load(currentSize, reqId)
+
+    onCleanup(() => {
+      requestId++ // invalidate any in-flight request on unmount
+    })
   })
 
   function handleRefresh() {
