@@ -51,11 +51,11 @@ export default function DebuggerLayout(props: DebuggerLayoutProps) {
               when={state.isLoading()}
               fallback={
                 <div class="error-state">
-                  <span class="error-icon">&#x26A0;</span>
+                  <span class="error-icon">⚠️</span>
                   <span class="error-message">{state.error()}</span>
                   <button
                     type="button"
-                    class="retry-btn"
+                    class="btn primary"
                     onClick={() => state.loadTrace()}
                   >
                     Retry
@@ -70,126 +70,34 @@ export default function DebuggerLayout(props: DebuggerLayoutProps) {
         }
       >
         <Show when={state.mode() === 'split'}>
-          <div class="panels-grid">
-            <div class="panel-top-left">
+          <div class="panel-grid">
+            <div class="panel">
               <ExecutionTrace state={state} />
             </div>
-            <div class="panel-top-right">
+            <div class="panel">
               <SourceCode state={state} source={source} contractName={contractName} />
             </div>
-            <div class="panel-bottom-left">
+            <div class="panel">
               <CallStack state={state} />
             </div>
-            <div class="panel-bottom-right">
+            <div class="panel">
               <StepDetails state={state} />
             </div>
           </div>
         </Show>
 
         <Show when={state.mode() === 'trace'}>
-          <div class="panels-full">
+          <div class="panel-full">
             <ExecutionTrace state={state} />
           </div>
         </Show>
 
         <Show when={state.mode() === 'source'}>
-          <div class="panels-full">
+          <div class="panel-full">
             <SourceCode state={state} source={source} contractName={contractName} />
           </div>
         </Show>
       </Show>
-
-      <style>{`
-        .debugger-layout {
-          display: flex;
-          flex-direction: column;
-          height: 100vh;
-          background: var(--color-bg);
-        }
-
-        .debugger-loading {
-          flex: 1;
-          display: flex;
-          flex-direction: column;
-          align-items: center;
-          justify-content: center;
-          gap: 16px;
-          color: var(--color-text-muted);
-        }
-
-        .loading-spinner {
-          width: 32px;
-          height: 32px;
-          border: 3px solid var(--color-border);
-          border-top-color: var(--color-primary);
-          border-radius: 50%;
-          animation: spin 0.8s linear infinite;
-        }
-
-        @keyframes spin {
-          to { transform: rotate(360deg); }
-        }
-
-        .error-state {
-          display: flex;
-          flex-direction: column;
-          align-items: center;
-          gap: 12px;
-        }
-
-        .error-icon {
-          font-size: 32px;
-          color: #ef4444;
-        }
-
-        .error-message {
-          color: var(--color-text);
-        }
-
-        .retry-btn {
-          padding: 8px 16px;
-          background: var(--color-primary);
-          border: none;
-          border-radius: 4px;
-          color: white;
-          font-size: 13px;
-          cursor: pointer;
-        }
-
-        .retry-btn:hover {
-          opacity: 0.9;
-        }
-
-        .panels-grid {
-          flex: 1;
-          display: grid;
-          grid-template-columns: 1fr 1fr;
-          grid-template-rows: 1fr 1fr;
-          gap: 1px;
-          background: var(--color-border);
-          overflow: hidden;
-        }
-
-        .panel-top-left,
-        .panel-top-right,
-        .panel-bottom-left,
-        .panel-bottom-right {
-          overflow: hidden;
-        }
-
-        .panels-full {
-          flex: 1;
-          overflow: hidden;
-        }
-
-        /* Responsive: stack panels on small screens */
-        @media (max-width: 1024px) {
-          .panels-grid {
-            grid-template-columns: 1fr;
-            grid-template-rows: repeat(4, 1fr);
-          }
-        }
-      `}</style>
     </div>
   )
 }
