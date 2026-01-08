@@ -29,8 +29,11 @@ export function getToken(): string | null {
 			try {
 				const data = JSON.parse(bootstrap.textContent);
 				if (data.token && data.expiresAt) {
-					cachedToken = { token: data.token, expiresAt: data.expiresAt };
-					return cachedToken.token;
+					// Validate expiry before caching
+					if (data.expiresAt > Date.now() + TOKEN_REFRESH_BUFFER_MS) {
+						cachedToken = { token: data.token, expiresAt: data.expiresAt };
+						return cachedToken.token;
+					}
 				}
 			} catch {
 				// Ignore parse errors
