@@ -4,3 +4,29 @@ compatibility_date = "2024-12-30"
 
 [observability]
 enabled = true
+
+# R2 bucket for contract artifact cache
+[[r2_buckets]]
+binding = "CONTRACTS_BUCKET"
+bucket_name = "devtool-contracts-${ENVIRONMENT:-dev}"
+preview_bucket_name = "devtool-contracts-dev"
+
+# Environment variables (secrets set via wrangler secret put)
+# Required:
+#   AUTH_SECRET - HMAC secret for token verification
+#   ALCHEMY_RPC_URL - RPC endpoint for bytecode fetch
+# Optional:
+#   BASESCAN_API_KEY - For verified source fetch
+#   ALLOWED_ORIGIN - CORS allowed origin
+
+[env.staging]
+name = "devtool-contracts-staging"
+[[env.staging.r2_buckets]]
+binding = "CONTRACTS_BUCKET"
+bucket_name = "devtool-contracts-staging"
+
+[env.production]
+name = "devtool-contracts-production"
+[[env.production.r2_buckets]]
+binding = "CONTRACTS_BUCKET"
+bucket_name = "devtool-contracts-production"
