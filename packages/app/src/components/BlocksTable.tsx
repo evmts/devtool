@@ -19,9 +19,10 @@ export default function BlocksTable(props: Props) {
   const limit = () => props.limit ?? 10
   let inFlight = false
   let timeoutId: ReturnType<typeof setTimeout> | null = null
+  let disposed = false
 
   async function load() {
-    if (inFlight) return
+    if (inFlight || disposed) return
     inFlight = true
 
     try {
@@ -41,20 +42,23 @@ export default function BlocksTable(props: Props) {
   }
 
   function scheduleRefresh(interval: number) {
-    if (interval <= 0) return
+    if (interval <= 0 || disposed) return
     timeoutId = setTimeout(async () => {
+      if (disposed) return
       await load()
       scheduleRefresh(interval)
     }, interval)
   }
 
   createEffect(() => {
+    disposed = false
     load()
 
     const interval = props.refreshInterval ?? 0
     scheduleRefresh(interval)
 
     onCleanup(() => {
+      disposed = true
       if (timeoutId) clearTimeout(timeoutId)
     })
   })
