@@ -48,10 +48,14 @@ type CacheMetadata = {
  */
 function parseMetadata(raw: Record<string, string> | undefined): CacheMetadata | null {
   if (!raw?.cachedAt || !raw?.ttl) return null
+  const cachedAt = Number(raw.cachedAt)
+  const ttl = Number(raw.ttl)
+  // Validate numeric values to avoid NaN in age/expiry math
+  if (!Number.isFinite(cachedAt) || !Number.isFinite(ttl)) return null
   return {
     verified: raw.verified === 'true',
-    cachedAt: Number(raw.cachedAt),
-    ttl: Number(raw.ttl),
+    cachedAt,
+    ttl,
   }
 }
 
