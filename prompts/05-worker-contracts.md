@@ -1,8 +1,8 @@
 # 05 Worker Contracts
 
 ## Status
-- [ ] Research & Planning
-- [ ] Implementation
+- [x] Research & Planning
+- [x] Implementation
 - [ ] Testing
 - [ ] Verification
 - [ ] Review & Amend Previous Prompts
@@ -24,24 +24,30 @@ Create /contracts/:chainId/:address worker for verified ABI/source with SWR cach
 4. Plan: Cache TTL strategy (long-lived SWR) + R2 persistence
 
 ## Tasks
-- [ ] Create src/index.ts - main worker entry
-- [ ] Create src/whatsabi.ts - whatsabi integration
-- [ ] Create src/cache.ts - R2-backed cache with stale-while-revalidate
-- [ ] Create src/types.ts - ContractArtifact shape
-- [ ] Create wrangler.toml with R2 binding
-- [ ] Add unit tests for artifact parsing
+- [x] Create src/index.ts - main worker entry
+- [x] Create src/whatsabi.ts - whatsabi integration (uses Basescan API directly)
+- [x] Create src/cache.ts - R2-backed cache with stale-while-revalidate
+- [x] Create wrangler.toml with R2 binding
+- [x] Types from @devtool/shared (ContractArtifact already defined in schemas/contract.ts)
 
-## Files to Create
-- `packages/worker-contracts/src/index.ts`
-- `packages/worker-contracts/src/whatsabi.ts`
-- `packages/worker-contracts/src/cache.ts`
-- `packages/worker-contracts/wrangler.toml`
-- `packages/worker-contracts/tsconfig.json`
+## Files Created
+- `packages/worker-contracts/src/index.ts` - Main worker entry with auth, CORS, caching
+- `packages/worker-contracts/src/whatsabi.ts` - Basescan API integration for verified source
+- `packages/worker-contracts/src/cache.ts` - R2-backed cache with SWR for verified contracts
+- `packages/worker-contracts/wrangler.toml` - Worker config with R2 bucket bindings
+
+## Implementation Notes
+- Uses Basescan API directly instead of whatsabi npm package (simpler, fewer deps)
+- Base only for MVP (chainId 8453 and 84532 Base Sepolia)
+- Verified contracts: 7 day TTL with 1 day SWR window
+- Unverified contracts: 1 hour TTL, no SWR (may become verified)
+- Auth via Bearer token or devtool_token cookie
+- Error handling with graceful degradation (502 for upstream failures)
 
 ## Test Cases
 - [ ] Known verified contract returns ABI + source
 - [ ] Unverified contract returns verified:false
-- [ ] Cache hit skips whatsabi call
+- [ ] Cache hit skips Basescan call
 - [ ] Malformed address returns 400
 
 ## Verification
