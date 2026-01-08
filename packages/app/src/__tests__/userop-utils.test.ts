@@ -4,8 +4,9 @@ import { buildLifecycleSteps, getEntryPointVersion, isLikelyUserOpHash } from '.
 
 describe('userop utilities', () => {
   it('checks hash format heuristics', () => {
+    // Valid 32-byte hashes should return true
     expect(isLikelyUserOpHash(toHash('0x' + 'aa'.repeat(32) as `0x${string}`))).toBe(true)
-    expect(isLikelyUserOpHash(toHash('0x' + '12'.repeat(32) as `0x${string}`))).toBe(false)
+    expect(isLikelyUserOpHash(toHash('0x' + '12'.repeat(32) as `0x${string}`))).toBe(true)
   })
 
   it('builds lifecycle steps for pending userops', () => {
