@@ -1,0 +1,22 @@
+{
+	"extends": "./tsconfig.base.json",
+	"compilerOptions": {
+		"baseUrl": ".",
+		"paths": {
+			"@devtool/shared": ["packages/shared/src"],
+			"@devtool/shared/*": ["packages/shared/src/*"]
+		}
+	},
+	"references": [
+		{ "path": "packages/shared" },
+		{ "path": "packages/app" },
+		{ "path": "packages/worker-rpc" },
+		{ "path": "packages/worker-sync" },
+		{ "path": "packages/worker-block" },
+		{ "path": "packages/worker-contracts" },
+		{ "path": "packages/worker-metrics" },
+		{ "path": "packages/e2e" }
+	],
+	"include": [],
+	"exclude": ["node_modules", "dist", ".wrangler"]
+}
