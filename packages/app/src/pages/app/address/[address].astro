@@ -1,0 +1,177 @@
+---
+import AppLayout from "../../../layouts/AppLayout.astro";
+
+const { address } = Astro.params;
+
+// Validate address format (should be 42 chars starting with 0x)
+const isValidAddress = address && /^0x[a-fA-F0-9]{40}$/.test(address);
+---
+
+<AppLayout title={`Address ${address?.slice(0, 10)}... | Base Explorer`}>
+  {!isValidAddress ? (
+    <div class="error-state">
+      <h1>Invalid Address</h1>
+      <p>The provided address is not a valid Ethereum address.</p>
+      <a href="/app" class="back-link">Back to Explorer</a>
+    </div>
+  ) : (
+    <div id="address-root" data-address={address}></div>
+  )}
+</AppLayout>
+
+<style>
+  .error-state {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 80px 20px;
+    text-align: center;
+  }
+
+  .error-state h1 {
+    font-size: 24px;
+    margin-bottom: 8px;
+  }
+
+  .error-state p {
+    color: var(--color-text-muted);
+    margin-bottom: 24px;
+  }
+
+  .back-link {
+    color: var(--color-primary);
+    font-size: 14px;
+  }
+
+  #address-root {
+    min-height: calc(100vh - 60px);
+  }
+</style>
+
+<script>
+  import { render } from "solid-js/web";
+  import { createSignal, createResource, Show, For } from "solid-js";
+  import AddressHeader from "../../../components/address/AddressHeader";
+  import AddressTxList from "../../../components/address/AddressTxList";
+  import type { Address } from "@devtool/shared";
+
+  const root = document.getElementById("address-root");
+  const address = root?.dataset.address as Address;
+
+  if (root && address) {
+    // Mock data fetch - replace with actual API calls
+    async function fetchAddressInfo(addr: Address) {
+      // TODO: Fetch from worker-rpc
+      return {
+        address: addr,
+        balance: BigInt(0),
+        nonce: BigInt(0),
+        isContract: false,
+        isSmartAccount: false,
+        contractName: undefined,
+      };
+    }
+
+    async function fetchTransactions(addr: Address) {
+      // TODO: Fetch from IndexSupply via worker
+      return [];
+    }
+
+    function AddressPage() {
+      const [tab, setTab] = createSignal<"txs" | "internal" | "tokens">("txs");
+      const [info] = createResource(() => address, fetchAddressInfo);
+      const [transactions] = createResource(() => address, fetchTransactions);
+
+      return (
+        <div class="address-page">
+          <Show when={info()}>
+            <AddressHeader info={info()!} isLoading={info.loading} />
+          </Show>
+
+          <div class="tabs">
+            <button
+              type="button"
+              class={`tab ${tab() === "txs" ? "active" : ""}`}
+              onClick={() => setTab("txs")}
+            >
+              Transactions
+            </button>
+            <button
+              type="button"
+              class={`tab ${tab() === "internal" ? "active" : ""}`}
+              onClick={() => setTab("internal")}
+            >
+              Internal Txs
+            </button>
+            <button
+              type="button"
+              class={`tab ${tab() === "tokens" ? "active" : ""}`}
+              onClick={() => setTab("tokens")}
+            >
+              Token Transfers
+            </button>
+          </div>
+
+          <Show when={tab() === "txs"}>
+            <AddressTxList
+              address={address}
+              transactions={transactions() ?? []}
+              isLoading={transactions.loading}
+              hasMore={false}
+            />
+          </Show>
+
+          <Show when={tab() === "internal"}>
+            <div class="coming-soon">Internal transactions coming soon</div>
+          </Show>
+
+          <Show when={tab() === "tokens"}>
+            <div class="coming-soon">Token transfers coming soon</div>
+          </Show>
+
+          <style>{`
+            .address-page {
+              background: var(--color-bg);
+            }
+
+            .tabs {
+              display: flex;
+              gap: 4px;
+              padding: 0 24px;
+              background: var(--color-bg-panel);
+              border-bottom: 1px solid var(--color-border);
+            }
+
+            .tab {
+              padding: 12px 16px;
+              background: transparent;
+              border: none;
+              border-bottom: 2px solid transparent;
+              font-size: 13px;
+              color: var(--color-text-muted);
+              cursor: pointer;
+            }
+
+            .tab:hover {
+              color: var(--color-text);
+            }
+
+            .tab.active {
+              color: var(--color-text);
+              border-bottom-color: var(--color-primary);
+            }
+
+            .coming-soon {
+              padding: 60px 20px;
+              text-align: center;
+              color: var(--color-text-muted);
+            }
+          `}</style>
+        </div>
+      );
+    }
+
+    render(AddressPage, root);
+  }
+</script>
