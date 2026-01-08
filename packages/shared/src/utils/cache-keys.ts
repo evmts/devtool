@@ -4,11 +4,34 @@
  */
 
 /**
+ * Stable JSON stringify with sorted keys.
+ * Handles nested objects deterministically.
+ */
+function stableStringify(value: unknown): string {
+  if (value === null || value === undefined) {
+    return String(value)
+  }
+  if (typeof value === 'bigint') {
+    return `${value.toString()}n`
+  }
+  if (typeof value !== 'object') {
+    return JSON.stringify(value)
+  }
+  if (Array.isArray(value)) {
+    return `[${value.map(stableStringify).join(',')}]`
+  }
+  // Object with sorted keys
+  const keys = Object.keys(value as object).sort()
+  const pairs = keys.map((k) => `${JSON.stringify(k)}:${stableStringify((value as Record<string, unknown>)[k])}`)
+  return `{${pairs.join(',')}}`
+}
+
+/**
  * Hash params array to deterministic string.
- * Uses JSON stringify for canonical representation.
+ * Uses stable stringify for canonical representation.
  */
 export function hashParams(params: unknown[]): string {
-  const canonical = JSON.stringify(params)
+  const canonical = stableStringify(params)
   // Simple FNV-1a hash for speed (no crypto needed for cache keys)
   let hash = 2166136261
   for (let i = 0; i < canonical.length; i++) {
@@ -26,14 +49,21 @@ export interface CacheKeyOptions {
   epoch: number
 }
 
+// Delimiter that won't appear in RPC method names
+const DELIMITER = '|'
+
 /**
  * Create deterministic cache key for RPC responses.
- * Format: rpc:{chainId}:{method}:{paramsHash}:{epoch}
+ * Format: rpc|{chainId}|{method}|{paramsHash}|{epoch}
+ * Uses | delimiter to avoid issues with : in method names.
  */
 export function createCacheKey(opts: CacheKeyOptions): string {
   const { chainId, method, params, epoch } = opts
+  if (method.includes(DELIMITER)) {
+    throw new Error(`Method name cannot contain '${DELIMITER}': ${method}`)
+  }
   const paramsHash = hashParams(params)
-  return `rpc:${chainId}:${method}:${paramsHash}:${epoch}`
+  return `rpc${DELIMITER}${chainId}${DELIMITER}${method}${DELIMITER}${paramsHash}${DELIMITER}${epoch}`
 }
 
 /**
@@ -41,7 +71,7 @@ export function createCacheKey(opts: CacheKeyOptions): string {
  * Returns null if invalid format.
  */
 export function parseCacheKey(key: string): CacheKeyOptions | null {
-  const parts = key.split(':')
+  const parts = key.split(DELIMITER)
   if (parts.length !== 5 || parts[0] !== 'rpc') return null
 
   const chainIdStr = parts[1]
