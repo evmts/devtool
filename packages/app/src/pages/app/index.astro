@@ -1,5 +1,7 @@
 ---
 import AppLayout from "../../layouts/AppLayout.astro";
+import BlocksTable from "../../components/BlocksTable";
+import TxsTable from "../../components/TxsTable";
 ---
 
 <AppLayout title="Dashboard | Base Explorer">
@@ -9,50 +11,11 @@ import AppLayout from "../../layouts/AppLayout.astro";
 
 		<div class="grid">
 			<section class="panel">
-				<header class="panel-header">
-					<h2>Latest Blocks</h2>
-					<a href="/app/blocks" class="view-all">View all</a>
-				</header>
-				<div class="table-container">
-					<table>
-						<thead>
-							<tr>
-								<th>Block</th>
-								<th>Age</th>
-								<th>Txs</th>
-								<th>Gas Used</th>
-							</tr>
-						</thead>
-						<tbody id="blocks-table">
-							<tr>
-								<td colspan="4" class="loading">Loading...</td>
-							</tr>
-						</tbody>
-					</table>
-				</div>
+				<BlocksTable client:load limit={10} showViewAll={true} refreshInterval={12000} />
 			</section>
 
 			<section class="panel">
-				<header class="panel-header">
-					<h2>Latest Transactions</h2>
-				</header>
-				<div class="table-container">
-					<table>
-						<thead>
-							<tr>
-								<th>Hash</th>
-								<th>From</th>
-								<th>To</th>
-								<th>Value</th>
-							</tr>
-						</thead>
-						<tbody id="txs-table">
-							<tr>
-								<td colspan="4" class="loading">Loading...</td>
-							</tr>
-						</tbody>
-					</table>
-				</div>
+				<TxsTable client:load limit={10} showHeader={true} refreshInterval={12000} />
 			</section>
 		</div>
 
@@ -118,50 +81,6 @@ import AppLayout from "../../layouts/AppLayout.astro";
 			border: 1px solid var(--color-border);
 			border-radius: 8px;
 			overflow: hidden;
-		}
-		.panel-header {
-			display: flex;
-			justify-content: space-between;
-			align-items: center;
-			padding: 16px;
-			border-bottom: 1px solid var(--color-border);
-		}
-		.panel-header h2 {
-			font-size: 14px;
-			font-weight: 600;
-		}
-		.view-all {
-			font-size: 13px;
-			color: var(--color-primary);
-		}
-		.table-container {
-			overflow-x: auto;
-		}
-		table {
-			width: 100%;
-			border-collapse: collapse;
-			font-size: 13px;
-		}
-		th,
-		td {
-			padding: 10px 16px;
-			text-align: left;
-			border-bottom: 1px solid var(--color-border);
-		}
-		th {
-			background: var(--color-bg-panel);
-			color: var(--color-text-muted);
-			font-weight: 500;
-			font-size: 12px;
-			text-transform: uppercase;
-		}
-		td {
-			font-family: var(--font-mono);
-		}
-		.loading {
-			text-align: center;
-			color: var(--color-text-muted);
-			font-family: var(--font-sans);
 		}
 		.quick-actions h2 {
 			font-size: 14px;

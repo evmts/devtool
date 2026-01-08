@@ -55,6 +55,10 @@ export default function TxContext(props: TxContextProps) {
 		try {
 			const wei =
 				valueUnit() === "eth" ? parseEthToWei(trimmed) : BigInt(trimmed);
+			if (wei < 0n) {
+				setValueError("Must be positive");
+				return;
+			}
 			setValueError(undefined);
 			props.onValueChange(wei);
 		} catch {
@@ -88,19 +92,29 @@ export default function TxContext(props: TxContextProps) {
 	function handleUnitChange(unit: "eth" | "wei") {
 		// Convert current value to new unit for display
 		const currentValue = valueInput();
+		const prevUnit = valueUnit();
 		setValueUnit(unit);
 
 		if (!currentValue) return;
 
 		try {
-			if (unit === "wei") {
-				// Was ETH, convert display to wei
-				const wei = parseEthToWei(currentValue);
-				setValueInput(wei.toString());
+			let wei: bigint;
+			if (prevUnit === "eth") {
+				// Was ETH, convert to wei
+				wei = parseEthToWei(currentValue);
+				if (unit === "wei") {
+					setValueInput(wei.toString());
+				}
 			} else {
-				// Was wei, convert display to ETH
-				const eth = formatWei(BigInt(currentValue));
-				setValueInput(eth);
+				// Was wei
+				wei = BigInt(currentValue);
+				if (unit === "eth") {
+					setValueInput(formatWei(wei));
+				}
+			}
+			// Re-emit the value to ensure parent is synced
+			if (wei >= 0n) {
+				props.onValueChange(wei);
 			}
 		} catch {
 			// Keep current input on error
