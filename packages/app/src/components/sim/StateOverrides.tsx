@@ -1,4 +1,4 @@
-import { createSignal, createEffect, Show } from "solid-js";
+import { createSignal, createMemo, Show, untrack } from "solid-js";
 import type { StateOverrides as StateOverridesType, Address, Hex } from "@devtool/shared";
 
 export type StateOverridesProps = {
@@ -12,28 +12,33 @@ export default function StateOverrides(props: StateOverridesProps) {
 		props.value ? formatOverrides(props.value) : ""
 	);
 	const [error, setError] = createSignal<string | undefined>();
+	// Track last props.value to detect external changes
+	let lastPropsValue: StateOverridesType | undefined = props.value;
 
-	// Sync jsonInput when props.value changes externally
-	createEffect(() => {
-		const formatted = props.value ? formatOverrides(props.value) : "";
-		// Only update if it parses to a different value (avoid overwriting user edits)
-		const currentInput = jsonInput().trim();
-		if (!currentInput && formatted) {
-			setJsonInput(formatted);
-		} else if (currentInput && formatted) {
-			try {
-				const currentParsed = JSON.stringify(JSON.parse(currentInput));
-				const propsParsed = JSON.stringify(JSON.parse(formatted));
-				if (currentParsed !== propsParsed) {
-					setJsonInput(formatted);
-				}
-			} catch {
-				// Keep current on parse error
+	// Format props.value reactively
+	const propsFormatted = createMemo(() =>
+		props.value ? formatOverrides(props.value) : ""
+	);
+
+	// Check if props changed externally and sync if needed
+	function syncFromProps() {
+		const newFormatted = propsFormatted();
+		const currentValue = untrack(() => jsonInput());
+
+		// Only sync if props actually changed (not from our own onChange)
+		if (props.value !== lastPropsValue) {
+			lastPropsValue = props.value;
+			// If current input is empty or props have new data, update
+			if (!currentValue.trim() || newFormatted) {
+				setJsonInput(newFormatted);
+				setError(undefined);
 			}
-		} else if (!formatted && currentInput) {
-			// Props cleared but user has input - keep user input
 		}
-	});
+	}
+
+	// Call sync check when propsFormatted changes
+	propsFormatted(); // Subscribe
+	syncFromProps();
 
 	function handleInputChange(value: string) {
 		setJsonInput(value);
