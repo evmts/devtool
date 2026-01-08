@@ -184,42 +184,46 @@ async function handlePageRequest(request: Request): Promise<Response> {
   }
 }
 
-/** Get auth token from client windows via postMessage */
+/** Get auth token from client windows via postMessage - queries all clients */
 async function getAuthTokenFromClients(): Promise<string | null> {
   const clients = await self.clients.matchAll({ type: 'window' })
   if (clients.length === 0) return null
 
-  // Request token from first client
-  const client = clients[0]
-  return new Promise((resolve) => {
-    const channel = new MessageChannel()
-    channel.port1.onmessage = (event) => {
-      resolve(event.data?.token ?? null)
-    }
+  // Query all clients in parallel, return first non-null token
+  const tokenPromises = clients.map((client) =>
+    new Promise<string | null>((resolve) => {
+      const channel = new MessageChannel()
+      channel.port1.onmessage = (event) => {
+        resolve(event.data?.token ?? null)
+      }
+      setTimeout(() => resolve(null), 1000)
+      client.postMessage({ type: 'GET_TOKEN' }, [channel.port2])
+    })
+  )
 
-    // Timeout if no response
-    setTimeout(() => resolve(null), 1000)
-
-    client.postMessage({ type: 'GET_TOKEN' }, [channel.port2])
-  })
+  const results = await Promise.all(tokenPromises)
+  return results.find((t) => t !== null) ?? null
 }
 
-/** Request token refresh from client */
+/** Request token refresh from client - queries all clients */
 async function requestTokenRefresh(): Promise<string | null> {
   const clients = await self.clients.matchAll({ type: 'window' })
   if (clients.length === 0) return null
 
-  const client = clients[0]
-  return new Promise((resolve) => {
-    const channel = new MessageChannel()
-    channel.port1.onmessage = (event) => {
-      resolve(event.data?.token ?? null)
-    }
+  // Request refresh from all clients, return first non-null
+  const refreshPromises = clients.map((client) =>
+    new Promise<string | null>((resolve) => {
+      const channel = new MessageChannel()
+      channel.port1.onmessage = (event) => {
+        resolve(event.data?.token ?? null)
+      }
+      setTimeout(() => resolve(null), 5000)
+      client.postMessage({ type: 'REFRESH_TOKEN' }, [channel.port2])
+    })
+  )
 
-    setTimeout(() => resolve(null), 5000)
-
-    client.postMessage({ type: 'REFRESH_TOKEN' }, [channel.port2])
-  })
+  const results = await Promise.all(refreshPromises)
+  return results.find((t) => t !== null) ?? null
 }
 
 /** Handle messages from clients */
