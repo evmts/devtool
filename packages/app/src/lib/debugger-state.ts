@@ -49,6 +49,9 @@ export function createDebuggerState(txHash: string) {
   const [loadedEnd, setLoadedEnd] = createSignal(0)
   const [isLoadingMore, setIsLoadingMore] = createSignal(false)
 
+  // Track in-flight loading promise to allow awaiting
+  let loadingPromise: Promise<void> | null = null
+
   // Current step data
   const currentStepData = createMemo(() => steps()[currentStep()] ?? null)
 
@@ -93,43 +96,56 @@ export function createDebuggerState(txHash: string) {
   }
 
   // Load more steps on demand (for virtualization)
-  async function loadMoreSteps(startIndex: number, count: number) {
-    if (isLoadingMore()) return
+  // Returns a promise that resolves when loading is complete
+  function loadMoreSteps(startIndex: number, count: number): Promise<void> {
+    // If already loading, return the existing promise
+    if (loadingPromise) return loadingPromise
+
     setIsLoadingMore(true)
 
-    try {
-      const newSteps = await getSteps(startIndex, count)
-      const current = steps()
+    loadingPromise = (async () => {
+      try {
+        const newSteps = await getSteps(startIndex, count)
+        const current = steps()
 
-      // Create sparse array if needed or expand existing
-      const maxIndex = startIndex + newSteps.length
-      const newLength = Math.max(current.length, maxIndex)
-      const expanded: TraceStep[] = new Array(newLength)
+        // Create sparse array if needed or expand existing
+        const maxIndex = startIndex + newSteps.length
+        const newLength = Math.max(current.length, maxIndex)
+        const expanded: TraceStep[] = new Array(newLength)
 
-      // Copy existing steps
-      for (let i = 0; i < current.length; i++) {
-        if (current[i]) expanded[i] = current[i]
+        // Copy existing steps
+        for (let i = 0; i < current.length; i++) {
+          if (current[i]) expanded[i] = current[i]
+        }
+
+        // Add new steps
+        for (let i = 0; i < newSteps.length; i++) {
+          expanded[startIndex + i] = newSteps[i]
+        }
+
+        setSteps(expanded)
+
+        // Update loaded range
+        const newStart = Math.min(loadedStart(), startIndex)
+        const newEnd = Math.max(loadedEnd(), startIndex + newSteps.length)
+        setLoadedStart(newStart)
+        setLoadedEnd(newEnd)
+      } finally {
+        setIsLoadingMore(false)
+        loadingPromise = null
       }
+    })()
 
-      // Add new steps
-      for (let i = 0; i < newSteps.length; i++) {
-        expanded[startIndex + i] = newSteps[i]
-      }
-
-      setSteps(expanded)
-
-      // Update loaded range
-      const newStart = Math.min(loadedStart(), startIndex)
-      const newEnd = Math.max(loadedEnd(), startIndex + newSteps.length)
-      setLoadedStart(newStart)
-      setLoadedEnd(newEnd)
-    } finally {
-      setIsLoadingMore(false)
-    }
+    return loadingPromise
   }
 
   // Ensure step at index is loaded, loading more if needed
-  async function ensureStepLoaded(targetIndex: number) {
+  async function ensureStepLoaded(targetIndex: number): Promise<void> {
+    // If a load is already in progress, wait for it to complete first
+    if (loadingPromise) {
+      await loadingPromise
+    }
+
     const start = loadedStart()
     const end = loadedEnd()
     const total = totalSteps()
