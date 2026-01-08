@@ -27,18 +27,7 @@ function AddressChip(props: { address: string; label?: string; isContract?: bool
 	return (
 		<a
 			href={props.isContract ? `/app/contract/${props.address}` : `/app/address/${props.address}`}
-			class="mono"
-			style={{
-				display: "inline-flex",
-				"align-items": "center",
-				gap: "6px",
-				background: "var(--color-bg-panel)",
-				padding: "4px 8px",
-				"border-radius": "4px",
-				"font-size": "12px",
-				color: "var(--color-primary)",
-				"text-decoration": "none",
-			}}
+			class="address-chip font-mono"
 			title={props.address}
 		>
 			<Show when={props.isContract}>
@@ -48,7 +37,7 @@ function AddressChip(props: { address: string; label?: string; isContract?: bool
 				</svg>
 			</Show>
 			<Show when={props.label}>
-				<span style={{ "font-family": "var(--font-sans)" }}>{props.label}</span>
+				<span class="label">{props.label}</span>
 			</Show>
 			{props.address.slice(0, 6)}...{props.address.slice(-4)}
 		</a>
@@ -72,16 +61,8 @@ function ValueChange(props: { before: string | number | undefined; after: string
 	const hasChanged = props.before !== props.after;
 
 	return (
-		<div
-			style={{
-				display: "flex",
-				"align-items": "center",
-				gap: "8px",
-				"font-family": "var(--font-mono)",
-				"font-size": "12px",
-			}}
-		>
-			<span style={{ color: hasChanged ? "var(--color-text-muted)" : "var(--color-text)" }}>
+		<div class="d-flex align-items-center font-mono" style={{gap: '8px', 'font-size': '13px'}}>
+			<span classList={{'text-muted': hasChanged}}>
 				{formatValue(props.before)}
 			</span>
 			<Show when={hasChanged}>
@@ -109,35 +90,15 @@ function AccountCard(props: { account: AccountStateChange; expanded: boolean; on
 	};
 
 	return (
-		<div
-			style={{
-				border: "1px solid var(--color-border)",
-				"border-radius": "6px",
-				overflow: "hidden",
-				background: "var(--color-bg)",
-			}}
-		>
+		<div class="state-change-card">
 			<div
-				style={{
-					display: "flex",
-					"align-items": "center",
-					gap: "12px",
-					padding: "12px 16px",
-					cursor: "pointer",
-					background: props.expanded ? "var(--color-bg-panel)" : "transparent",
-				}}
+				class="state-change-header"
+				classList={{ expanded: props.expanded }}
 				onClick={props.onToggle}
 			>
 				<button
 					type="button"
-					style={{
-						background: "transparent",
-						border: "none",
-						color: "var(--color-text-muted)",
-						cursor: "pointer",
-						padding: "0",
-						display: "flex",
-					}}
+					class="btn-icon"
 					aria-label={props.expanded ? "Collapse" : "Expand"}
 				>
 					<svg
@@ -147,10 +108,8 @@ function AccountCard(props: { account: AccountStateChange; expanded: boolean; on
 						fill="none"
 						stroke="currentColor"
 						stroke-width="2"
-						style={{
-							transform: props.expanded ? "rotate(90deg)" : "rotate(0deg)",
-							transition: "transform 0.15s ease",
-						}}
+						class="state-change-expander"
+						classList={{ expanded: props.expanded }}
 					>
 						<polyline points="9 18 15 12 9 6" />
 					</svg>
@@ -162,47 +121,22 @@ function AccountCard(props: { account: AccountStateChange; expanded: boolean; on
 					isContract={props.account.isContract}
 				/>
 
-				<span
-					style={{
-						background: "var(--color-bg-panel)",
-						color: "var(--color-text-muted)",
-						padding: "2px 8px",
-						"border-radius": "10px",
-						"font-size": "11px",
-					}}
-				>
+				<span class="badge" style={{'background-color': 'var(--color-bg-panel)'}}>
 					{changeCount()} change{changeCount() !== 1 ? "s" : ""}
 				</span>
 
 				<Show when={props.account.codeChanged}>
-					<span
-						style={{
-							background: "rgba(245, 158, 11, 0.15)",
-							color: "var(--color-warning)",
-							padding: "2px 8px",
-							"border-radius": "4px",
-							"font-size": "11px",
-							"font-weight": "500",
-						}}
-					>
+					<span class="badge badge-warning">
 						Code Changed
 					</span>
 				</Show>
 			</div>
 
 			<Show when={props.expanded}>
-				<div
-					style={{
-						padding: "16px",
-						"border-top": "1px solid var(--color-border)",
-						display: "flex",
-						"flex-direction": "column",
-						gap: "16px",
-					}}
-				>
+				<div class="state-change-details">
 					<Show when={hasBalanceChange}>
-						<div>
-							<h4 style={{ "font-size": "11px", color: "var(--color-text-muted)", "margin-bottom": "8px" }}>BALANCE</h4>
+						<div class="data-item">
+							<h4 class="label">BALANCE</h4>
 							<ValueChange
 								before={props.account.balanceBefore}
 								after={props.account.balanceAfter}
@@ -212,8 +146,8 @@ function AccountCard(props: { account: AccountStateChange; expanded: boolean; on
 					</Show>
 
 					<Show when={hasNonceChange}>
-						<div>
-							<h4 style={{ "font-size": "11px", color: "var(--color-text-muted)", "margin-bottom": "8px" }}>NONCE</h4>
+						<div class="data-item">
+							<h4 class="label">NONCE</h4>
 							<ValueChange
 								before={props.account.nonceBefore}
 								after={props.account.nonceAfter}
@@ -223,60 +157,27 @@ function AccountCard(props: { account: AccountStateChange; expanded: boolean; on
 					</Show>
 
 					<Show when={hasStorageChanges}>
-						<div>
-							<h4 style={{ "font-size": "11px", color: "var(--color-text-muted)", "margin-bottom": "8px" }}>STORAGE</h4>
-							<div
-								style={{
-									display: "flex",
-									"flex-direction": "column",
-									gap: "8px",
-								}}
-							>
+						<div class="data-item">
+							<h4 class="label">STORAGE</h4>
+							<div class="d-flex" style={{"flex-direction": "column", "gap": "8px"}}>
 								<For each={props.account.storage}>
 									{(change) => (
-										<div
-											style={{
-												background: "var(--color-bg-panel)",
-												"border-radius": "4px",
-												padding: "10px 12px",
-											}}
-										>
-											<div style={{ display: "flex", "align-items": "center", gap: "8px", "margin-bottom": "8px" }}>
-												<span style={{ "font-size": "11px", color: "var(--color-text-muted)" }}>Slot:</span>
-												<span
-													class="mono"
-													style={{
-														"font-size": "11px",
-														background: "var(--color-bg)",
-														padding: "2px 6px",
-														"border-radius": "3px",
-													}}
-												>
+										<div class="storage-entry" style={{'background-color': 'var(--color-bg-panel)', 'padding': '10px 12px', 'border-radius': 'var(--border-radius)'}}>
+											<div class="d-flex align-items-center" style={{gap: '8px', 'margin-bottom': '8px'}}>
+												<span class="font-sm text-muted">Slot:</span>
+												<span class="badge font-mono font-sm" style={{'background-color': 'var(--color-bg)'}}>
 													{change.slot.length > 20 ? `${change.slot.slice(0, 10)}...${change.slot.slice(-8)}` : change.slot}
 												</span>
 												<Show when={change.variableName}>
-													<span
-														style={{
-															"font-size": "11px",
-															color: "var(--color-primary)",
-															"font-weight": "500",
-														}}
-													>
+													<span class="font-sm" style={{"color": "var(--color-primary)", "font-weight": "500"}}>
 														{change.variableName}
 													</span>
 												</Show>
 											</div>
-											<div style={{ display: "flex", "align-items": "flex-start", gap: "8px" }}>
+											<div class="d-flex align-items-start" style={{gap: '8px'}}>
 												<div style={{ flex: "1", "min-width": "0" }}>
-													<div style={{ "font-size": "10px", color: "var(--color-text-muted)", "margin-bottom": "2px" }}>Before</div>
-													<div
-														class="mono"
-														style={{
-															"font-size": "11px",
-															"word-break": "break-all",
-															color: "var(--color-text-muted)",
-														}}
-													>
+													<div class="font-sm text-muted" style={{"margin-bottom": "2px"}}>Before</div>
+													<div class="font-mono text-muted" style={{"font-size": "12px", "word-break": "break-all"}}>
 														{change.oldValue}
 													</div>
 												</div>
@@ -284,15 +185,8 @@ function AccountCard(props: { account: AccountStateChange; expanded: boolean; on
 													<path d="M5 12h14M12 5l7 7-7 7" />
 												</svg>
 												<div style={{ flex: "1", "min-width": "0" }}>
-													<div style={{ "font-size": "10px", color: "var(--color-success)", "margin-bottom": "2px" }}>After</div>
-													<div
-														class="mono"
-														style={{
-															"font-size": "11px",
-															"word-break": "break-all",
-															color: "var(--color-success)",
-														}}
-													>
+													<div class="font-sm" style={{"color": "var(--color-success)", "margin-bottom": "2px"}}>After</div>
+													<div class="font-mono" style={{"font-size": "12px", "word-break": "break-all", "color": "var(--color-success)"}}>
 														{change.newValue}
 													</div>
 												</div>
@@ -357,57 +251,25 @@ export default function TxStateChanges(props: TxStateChangesProps) {
 	};
 
 	return (
-		<div class="tx-state-changes">
-			<div
-				class="state-toolbar"
-				style={{
-					display: "flex",
-					"align-items": "center",
-					gap: "12px",
-					padding: "12px 16px",
-					"border-bottom": "1px solid var(--color-border)",
-					"flex-wrap": "wrap",
-				}}
-			>
+		<div>
+			<div class="state-toolbar">
 				<input
 					type="text"
 					placeholder="Search address or slot..."
 					value={searchQuery()}
 					onInput={(e) => setSearchQuery(e.currentTarget.value)}
-					style={{
-						padding: "6px 10px",
-						background: "var(--color-bg)",
-						border: "1px solid var(--color-border)",
-						"border-radius": "4px",
-						color: "var(--color-text)",
-						"font-size": "12px",
-						outline: "none",
-						"min-width": "180px",
-					}}
+					class="form-input"
+					style={{'min-width': '220px'}}
 				/>
 
-				<div
-					style={{
-						display: "flex",
-						background: "var(--color-bg)",
-						"border-radius": "4px",
-						padding: "2px",
-					}}
-				>
+				<div class="view-toggle">
 					<For each={[{ id: "all", label: "All" }, { id: "balance", label: "Balance" }, { id: "storage", label: "Storage" }] as const}>
 						{(filter) => (
 							<button
 								type="button"
 								onClick={() => setFilterType(filter.id)}
-								style={{
-									background: filterType() === filter.id ? "var(--color-bg-panel)" : "transparent",
-									border: "none",
-									"border-radius": "3px",
-									padding: "4px 10px",
-									"font-size": "11px",
-									color: filterType() === filter.id ? "var(--color-text)" : "var(--color-text-muted)",
-									cursor: "pointer",
-								}}
+								class="btn"
+								classList={{active: filterType() === filter.id}}
 							>
 								{filter.label}
 							</button>
@@ -419,57 +281,25 @@ export default function TxStateChanges(props: TxStateChangesProps) {
 					<button
 						type="button"
 						onClick={expandAll}
-						style={{
-							background: "transparent",
-							border: "1px solid var(--color-border)",
-							"border-radius": "4px",
-							padding: "4px 8px",
-							"font-size": "11px",
-							color: "var(--color-text-muted)",
-							cursor: "pointer",
-						}}
+						class="btn"
 					>
 						Expand All
 					</button>
 					<button
 						type="button"
 						onClick={collapseAll}
-						style={{
-							background: "transparent",
-							border: "1px solid var(--color-border)",
-							"border-radius": "4px",
-							padding: "4px 8px",
-							"font-size": "11px",
-							color: "var(--color-text-muted)",
-							cursor: "pointer",
-						}}
+						class="btn"
 					>
 						Collapse All
 					</button>
 				</div>
 			</div>
 
-			<div
-				class="state-list"
-				style={{
-					padding: "16px",
-					display: "flex",
-					"flex-direction": "column",
-					gap: "8px",
-					"max-height": "500px",
-					overflow: "auto",
-				}}
-			>
+			<div class="d-flex" style={{padding: '16px', 'flex-direction': 'column', 'gap': '8px', 'max-height': '500px', 'overflow': 'auto'}}>
 				<Show
 					when={filteredChanges().length > 0}
 					fallback={
-						<div
-							style={{
-								padding: "32px",
-								"text-align": "center",
-								color: "var(--color-text-muted)",
-							}}
-						>
+						<div class="text-center text-muted" style={{padding: '32px'}}>
 							{props.changes.length === 0 ? "No state changes" : "No matching state changes"}
 						</div>
 					}
