@@ -65,9 +65,16 @@ const DB_NAME = "devtool-sim";
 const DB_VERSION = 1;
 const STORE_NAME = "simulations";
 
+// Browser environment check
+const isBrowser =
+	typeof window !== "undefined" && typeof indexedDB !== "undefined";
+
 let dbPromise: Promise<IDBDatabase> | null = null;
 
 function openDB(): Promise<IDBDatabase> {
+	if (!isBrowser) {
+		return Promise.reject(new Error("IndexedDB not available in this environment"));
+	}
 	if (dbPromise) return dbPromise;
 
 	dbPromise = new Promise((resolve, reject) => {
@@ -97,10 +104,11 @@ export async function saveSim(artifact: SimArtifact): Promise<void> {
 
 		// Serialize bigints for storage
 		const serialized = serializeArtifact(artifact);
-		const request = store.put(serialized);
+		store.put(serialized);
 
-		request.onerror = () => reject(request.error);
-		request.onsuccess = () => resolve();
+		tx.oncomplete = () => resolve();
+		tx.onerror = () => reject(tx.error);
+		tx.onabort = () => reject(tx.error ?? new Error("Transaction aborted"));
 	});
 }
 
@@ -130,10 +138,11 @@ export async function deleteSim(id: SimId): Promise<void> {
 	return new Promise((resolve, reject) => {
 		const tx = db.transaction(STORE_NAME, "readwrite");
 		const store = tx.objectStore(STORE_NAME);
-		const request = store.delete(id);
+		store.delete(id);
 
-		request.onerror = () => reject(request.error);
-		request.onsuccess = () => resolve();
+		tx.oncomplete = () => resolve();
+		tx.onerror = () => reject(tx.error);
+		tx.onabort = () => reject(tx.error ?? new Error("Transaction aborted"));
 	});
 }
 
@@ -190,11 +199,24 @@ export async function pruneOldSims(keepCount = 50): Promise<number> {
 }
 
 // Serialization helpers for bigint
-type SerializedBigInt = { __bigint: string };
+// Use unique marker to avoid collision with user data
+const BIGINT_MARKER = "__devtool_bigint__";
+type SerializedBigInt = { [BIGINT_MARKER]: string; __type: "bigint" };
+
+function isSerializedBigInt(val: unknown): val is SerializedBigInt {
+	return (
+		val !== null &&
+		typeof val === "object" &&
+		BIGINT_MARKER in val &&
+		"__type" in val &&
+		(val as SerializedBigInt).__type === "bigint" &&
+		typeof (val as SerializedBigInt)[BIGINT_MARKER] === "string"
+	);
+}
 
 function serializeValue(val: unknown): unknown {
 	if (typeof val === "bigint") {
-		return { __bigint: val.toString() } as SerializedBigInt;
+		return { [BIGINT_MARKER]: val.toString(), __type: "bigint" } as SerializedBigInt;
 	}
 	if (Array.isArray(val)) {
 		return val.map(serializeValue);
@@ -210,13 +232,8 @@ function serializeValue(val: unknown): unknown {
 }
 
 function deserializeValue(val: unknown): unknown {
-	if (
-		val &&
-		typeof val === "object" &&
-		"__bigint" in val &&
-		typeof (val as SerializedBigInt).__bigint === "string"
-	) {
-		return BigInt((val as SerializedBigInt).__bigint);
+	if (isSerializedBigInt(val)) {
+		return BigInt(val[BIGINT_MARKER]);
 	}
 	if (Array.isArray(val)) {
 		return val.map(deserializeValue);

@@ -223,6 +223,7 @@ export function formatGasPercent(used: bigint, limit: bigint): string {
 /** Format wei value as ETH using bigint math for precision */
 export function formatEth(wei: bigint, decimals = 4): string {
   if (wei === 0n) return '0'
+  if (decimals <= 0) return (wei / 1000000000000000000n).toString()
 
   const WEI_PER_ETH = 1000000000000000000n // 1e18
   const whole = wei / WEI_PER_ETH
