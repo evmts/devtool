@@ -1,10 +1,10 @@
 # 00 Project Setup
 
 ## Status
-- [ ] Research & Planning
-- [ ] Implementation
-- [ ] Testing
-- [ ] Verification
+- [x] Research & Planning
+- [x] Implementation
+- [x] Testing
+- [x] Verification
 - [ ] Review & Amend Previous Prompts
 
 ## Pre-Flight Check
@@ -22,14 +22,14 @@ Initialize pnpm monorepo with all package scaffolds, configs, and tooling.
 5. Plan tsconfig inheritance strategy
 
 ## Tasks
-- [ ] Create root package.json with pnpm workspaces
-- [ ] Create pnpm-workspace.yaml
-- [ ] Create biome.json
-- [ ] Create root tsconfig.json + tsconfig.base.json
-- [ ] Update .gitignore
-- [ ] Create .npmrc
-- [ ] Scaffold all package dirs with minimal package.json
-- [ ] Create wrangler.toml templates per worker
+- [x] Create root package.json with pnpm workspaces
+- [x] Create pnpm-workspace.yaml
+- [x] Create biome.json
+- [x] Create root tsconfig.json + tsconfig.base.json
+- [x] Update .gitignore
+- [x] Create .npmrc
+- [x] Scaffold all package dirs with minimal package.json
+- [x] Create wrangler.toml templates per worker
 
 ## Files to Create
 - `pnpm-workspace.yaml`
@@ -49,14 +49,14 @@ Initialize pnpm monorepo with all package scaffolds, configs, and tooling.
 - `packages/infra/package.json`
 
 ## Test Cases
-- [ ] `pnpm install` succeeds
-- [ ] `pnpm typecheck` runs (even if empty)
-- [ ] `pnpm lint` runs
+- [x] `pnpm install` succeeds
+- [x] `pnpm typecheck` runs (even if empty)
+- [x] `pnpm lint` runs
 
 ## Verification
-- [ ] All packages recognized by pnpm
-- [ ] No circular deps
-- [ ] Biome works on all packages
+- [x] All packages recognized by pnpm
+- [x] No circular deps
+- [x] Biome works on all packages
 
 ## Dependencies
 - Requires: None
