@@ -178,7 +178,12 @@ export default {
       return errorResponse('Authorization required', 401, origin, env.ALLOWED_ORIGIN)
     }
 
-    const payload = await verifyAndCheckToken(env.AUTH_SECRET, token)
+    let payload
+    try {
+      payload = await verifyAndCheckToken(env.AUTH_SECRET, token)
+    } catch {
+      return errorResponse('Token verification failed', 401, origin, env.ALLOWED_ORIGIN)
+    }
     if (!payload) {
       return errorResponse('Invalid or expired token', 401, origin, env.ALLOWED_ORIGIN)
     }
@@ -204,7 +209,7 @@ export default {
     const cached = await getFromCache(chainId, address, cacheConfig)
 
     if (cached) {
-      // Schedule background revalidation if needed
+      // Schedule background revalidation if needed (uses ctx.waitUntil internally)
       if (cached.needsRevalidation) {
         scheduleRevalidation(chainId, address, fetchFn, cacheConfig)
       }
@@ -219,7 +224,12 @@ export default {
     }
 
     // Cache miss - fetch fresh
-    const artifact = await fetchFn()
+    let artifact
+    try {
+      artifact = await fetchFn()
+    } catch {
+      return errorResponse('Failed to fetch contract artifact', 502, origin, env.ALLOWED_ORIGIN)
+    }
 
     // Store in cache (fire and forget)
     ctx.waitUntil(storeInCache(artifact, cacheConfig))
