@@ -33,8 +33,6 @@ export class BlockFeedDO implements DurableObject {
   // Cached state (loaded on first request)
   private processedHead: number | null = null
   private reorgEpoch: number | null = null
-  // Track client's last known reorg epoch for reset detection
-  private lastClientReorgEpoch: number | null = null
 
   constructor(state: DurableObjectState, _env: unknown) {
     this.state = state
@@ -93,7 +91,7 @@ export class BlockFeedDO implements DurableObject {
 
     // Cursor behind head: return available blocks
     if (cursor < head) {
-      return this.buildResponse(cursor + 1, head, epoch)
+      return this.buildResponse(cursor + 1, head)
     }
 
     // Cursor at head: long-poll
@@ -115,7 +113,7 @@ export class BlockFeedDO implements DurableObject {
     }
 
     if (newHead > cursor) {
-      return this.buildResponse(cursor + 1, newHead, newEpoch)
+      return this.buildResponse(cursor + 1, newHead)
     }
 
     // Timeout or no new blocks
@@ -125,7 +123,7 @@ export class BlockFeedDO implements DurableObject {
   /**
    * Build response with blocks and write-sets for range [start, end]
    */
-  private async buildResponse(start: number, end: number, _epoch: number): Promise<SyncResponseWire> {
+  private async buildResponse(start: number, end: number): Promise<SyncResponseWire> {
     const [blocks, writes] = await Promise.all([
       this.getBlockSummaries(start, end),
       this.journal.getRange(start, end),
@@ -194,7 +192,7 @@ export class BlockFeedDO implements DurableObject {
   /** Clean up block summaries older than retention window (O(1) per block) */
   private async cleanupOldBlocks(head: number): Promise<void> {
     const oldest = this.journal.oldestRetainedBlock(head)
-    if (oldest <= 1) return
+    if (oldest <= 0) return
 
     // Delete by computed key (one block per call, the one that just fell out of window)
     const toDelete = `${BLOCK_PREFIX}${oldest - 1}`

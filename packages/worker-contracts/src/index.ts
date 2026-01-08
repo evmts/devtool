@@ -45,7 +45,7 @@ const SUPPORTED_CHAINS = new Set([8453, 84532])
  */
 function parseRoute(url: URL): { chainId: number; address: string } | null {
   const match = url.pathname.match(/^\/contracts\/(\d+)\/(0x[a-fA-F0-9]{40})$/)
-  if (!match) return null
+  if (!match || !match[1] || !match[2]) return null
   return {
     chainId: Number(match[1]),
     address: match[2].toLowerCase(),
@@ -74,7 +74,7 @@ function getAuthToken(request: Request): string | null {
   const cookie = request.headers.get('Cookie')
   if (cookie) {
     const match = cookie.match(/devtool_token=([^;]+)/)
-    if (match) return match[1]
+    if (match?.[1]) return match[1]
   }
 
   return null

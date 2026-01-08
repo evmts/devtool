@@ -47,13 +47,17 @@ type CacheMetadata = {
  * Parse R2 string metadata to typed values
  */
 function parseMetadata(raw: Record<string, string> | undefined): CacheMetadata | null {
-  if (!raw?.cachedAt || !raw?.ttl) return null
-  const cachedAt = Number(raw.cachedAt)
-  const ttl = Number(raw.ttl)
+  if (!raw) return null
+  const cachedAtStr = raw['cachedAt']
+  const ttlStr = raw['ttl']
+  const verifiedStr = raw['verified']
+  if (!cachedAtStr || !ttlStr) return null
+  const cachedAt = Number(cachedAtStr)
+  const ttl = Number(ttlStr)
   // Validate numeric values to avoid NaN in age/expiry math
   if (!Number.isFinite(cachedAt) || !Number.isFinite(ttl)) return null
   return {
-    verified: raw.verified === 'true',
+    verified: verifiedStr === 'true',
     cachedAt,
     ttl,
   }
