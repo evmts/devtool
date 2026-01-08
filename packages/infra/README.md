@@ -149,10 +149,16 @@ The subdomain is configured in Cloudflare dashboard under Workers & Pages > Your
 - name: Deploy Workers
   run: pnpm wrangler deploy
   # Wrangler deploys actual bundle over Terraform placeholder
+  env:
+    CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+    CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
 
 - name: Inject Secrets
   run: |
     echo "${{ secrets.ALCHEMY_API_KEY }}" | wrangler secret put ALCHEMY_API_KEY --name devtool-rpc-staging
+  env:
+    CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+    CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
 ```
 
 ## Remote State (Staging/Prod)
