@@ -20,11 +20,14 @@ const exp = now + DEFAULT_TOKEN_TTL;
 const expiresAt = exp * 1000; // ms for client
 
 let bootstrapData = { token: "", expiresAt: 0 };
-try {
-	const token = await mintToken(authSecret, { sub: sessionId, exp });
-	bootstrapData = { token, expiresAt };
-} catch (e) {
-	console.error("Failed to mint initial token:", e);
+// Only mint if secret is configured (skip in production without AUTH_SECRET)
+if (authSecret) {
+	try {
+		const token = await mintToken(authSecret, { sub: sessionId, exp });
+		bootstrapData = { token, expiresAt };
+	} catch (e) {
+		console.error("Failed to mint initial token:", e);
+	}
 }
 ---
 

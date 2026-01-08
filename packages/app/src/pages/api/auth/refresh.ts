@@ -56,8 +56,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
   // Preserve session ID from existing token
   const sessionId = verified.sub
 
-  // Calculate new expiry
-  const now = Math.floor(Date.now() / 1000)
+  // Calculate new expiry (reuse now from grace period check)
   const exp = now + DEFAULT_TOKEN_TTL
   const expiresAt = exp * 1000 // Convert to ms for client
 
