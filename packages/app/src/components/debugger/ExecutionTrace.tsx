@@ -71,140 +71,41 @@ export default function ExecutionTrace(props: ExecutionTraceProps) {
 
   return (
     <div class="execution-trace">
-      <div class="trace-header">
-        <span class="header-title">Execution Trace</span>
-        <span class="step-info">
-          {state.totalSteps()} steps
-        </span>
+      <div class="panel-header">
+        <span>Execution Trace</span>
+        <span class="text-muted font-mono">{state.totalSteps()} steps</span>
       </div>
 
-      <div class="trace-list">
+      <div class="panel-content trace-list">
         <For each={visibleSteps()}>
           {({ step, index }) => (
             <div
-              class={`trace-row ${index === state.currentStep() ? 'active' : ''} ${step.error ? 'error' : ''}`}
+              class="trace-list-row"
+              classList={{
+                active: index === state.currentStep(),
+                error: !!step.error,
+              }}
               onClick={() => state.stepToIndex(index)}
             >
-              <span class="step-index">{index}</span>
-              <span class="step-depth" style={{ 'padding-left': `${step.depth * 12}px` }}>
-                {step.depth > 0 && <span class="depth-marker">{'|'.repeat(step.depth)}</span>}
+              <span class="trace-step-index">{index}</span>
+              <span class="trace-step-depth" style={{ 'padding-left': `${step.depth * 12}px` }}>
+                {step.depth > 0 && <span class="trace-depth-marker">{'|'.repeat(step.depth)}</span>}
               </span>
-              <span class={`step-opcode opcode-${getOpcodeCategory(step.op)}`}>
+              <span class={`trace-step-op op-${getOpcodeCategory(step.op)}`}>
                 {step.op}
               </span>
-              <span class="step-gas">
+              <span class="trace-step-gas">
                 {step.gasCost.toString()}
               </span>
               <Show when={step.error}>
-                <span class="step-error" title={step.error}>
-                  &#x26A0;
+                <span class="trace-step-error" title={step.error}>
+                  ⚠️
                 </span>
               </Show>
             </div>
           )}
         </For>
       </div>
-
-      <style>{`
-        .execution-trace {
-          display: flex;
-          flex-direction: column;
-          height: 100%;
-          background: var(--color-bg-panel);
-          border-right: 1px solid var(--color-border);
-        }
-
-        .trace-header {
-          display: flex;
-          justify-content: space-between;
-          align-items: center;
-          padding: 8px 12px;
-          background: var(--color-bg);
-          border-bottom: 1px solid var(--color-border);
-          font-size: 12px;
-          font-weight: 600;
-        }
-
-        .step-info {
-          color: var(--color-text-muted);
-          font-weight: normal;
-        }
-
-        .trace-list {
-          flex: 1;
-          overflow-y: auto;
-          font-family: var(--font-mono);
-          font-size: 12px;
-        }
-
-        .trace-row {
-          display: flex;
-          align-items: center;
-          padding: 4px 8px;
-          cursor: pointer;
-          border-left: 3px solid transparent;
-        }
-
-        .trace-row:hover {
-          background: var(--color-bg-elevated);
-        }
-
-        .trace-row.active {
-          background: rgba(59, 130, 246, 0.1);
-          border-left-color: #3b82f6;
-        }
-
-        .trace-row.error {
-          background: rgba(239, 68, 68, 0.05);
-        }
-
-        .trace-row.error.active {
-          background: rgba(239, 68, 68, 0.15);
-          border-left-color: #ef4444;
-        }
-
-        .step-index {
-          width: 50px;
-          color: var(--color-text-muted);
-          text-align: right;
-          padding-right: 8px;
-          flex-shrink: 0;
-        }
-
-        .step-depth {
-          flex-shrink: 0;
-        }
-
-        .depth-marker {
-          color: var(--color-border);
-          margin-right: 4px;
-        }
-
-        .step-opcode {
-          flex: 1;
-          font-weight: 500;
-        }
-
-        .opcode-call { color: #8b5cf6; }
-        .opcode-storage { color: #f59e0b; }
-        .opcode-memory { color: #10b981; }
-        .opcode-stack { color: var(--color-text-muted); }
-        .opcode-control { color: #ef4444; }
-        .opcode-log { color: #3b82f6; }
-        .opcode-default { color: var(--color-text); }
-
-        .step-gas {
-          width: 60px;
-          text-align: right;
-          color: var(--color-text-muted);
-          font-size: 11px;
-        }
-
-        .step-error {
-          margin-left: 8px;
-          color: #ef4444;
-        }
-      `}</style>
     </div>
   )
 }
