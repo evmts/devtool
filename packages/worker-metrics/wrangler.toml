@@ -11,10 +11,7 @@ enabled = true
 
 # Analytics Engine binding
 # Dataset created automatically on first write
-# Retention: dev=7d, staging=30d, prod=90d (configured in Terraform)
-[[analytics_engine_datasets]]
-binding = "METRICS"
-dataset = "devtool_metrics_prod"
+# Retention: dev=7d, staging=30d, prod=90d (configured in Alchemy)
 
 [env.dev]
 name = "devtool-metrics-dev"

@@ -9,11 +9,6 @@ inspector_port = 9231
 [observability]
 enabled = true
 
-# Analytics Engine binding
-[[analytics_engine_datasets]]
-binding = "METRICS"
-dataset = "devtool_metrics_prod"
-
 # Durable Object binding for BlockFeedDO
 [[durable_objects.bindings]]
 name = "BLOCK_FEED"
