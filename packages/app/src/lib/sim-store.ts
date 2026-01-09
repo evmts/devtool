@@ -52,6 +52,8 @@ export type SimInput = {
 	functionName?: string;
 	/** Decoded args (for UI re-population) */
 	args?: unknown[];
+	/** Transaction hash to replay */
+	txHash?: Hex;
 };
 
 /** Stored simulation artifact */

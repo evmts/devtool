@@ -12,7 +12,8 @@ import {
 } from "../../lib/sim-store";
 
 export type SimFormProps = {
-	onSimulate: (simId: SimId) => void;
+	/** Optional callback - if not provided, navigates directly */
+	onSimulate?: (simId: SimId) => void;
 	defaults?: Partial<SimInput>;
 };
 
@@ -89,7 +90,13 @@ export default function SimForm(props: SimFormProps) {
 			await saveSim(artifact);
 
 			// Navigate to result page
-			props.onSimulate(simId);
+			// Use callback if provided, otherwise navigate directly
+			// (Astro can't serialize functions across client/server boundary)
+			if (props.onSimulate) {
+				props.onSimulate(simId);
+			} else {
+				window.location.href = `/app/sim/${simId}`;
+			}
 		} catch (err) {
 			setError(err instanceof Error ? err.message : "Failed to start simulation");
 		} finally {
