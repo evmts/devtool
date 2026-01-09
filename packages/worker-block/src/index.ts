@@ -29,6 +29,7 @@ const MAX_BLOCKS_PER_ALARM = 10
 /**
  * Notify sync worker of new block.
  * POST /sync/block with block summary and addresses.
+ * TODO: Add auth when sync worker implements authentication
  */
 async function notifySyncBlock(
   syncUrl: string,
@@ -49,6 +50,7 @@ async function notifySyncBlock(
 /**
  * Notify sync worker of reorg.
  * POST /sync/reorg with new head position.
+ * TODO: Add auth when sync worker implements authentication
  */
 async function notifySyncReorg(syncUrl: string, newHead: number): Promise<void> {
   const url = `${syncUrl}/sync/reorg`
