@@ -136,7 +136,7 @@ async function apiFetch<T>(
  */
 export async function fetchBlocks(
   cursor?: string,
-): Promise<ApiResponse<Block[]>> {
+): Promise<ApiResponse<{ blocks: Block[]; next?: string; prev?: string }>> {
   const params: Record<string, string> = {};
   if (cursor) {
     params.cursor = cursor;
