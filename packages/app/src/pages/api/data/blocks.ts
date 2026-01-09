@@ -162,7 +162,9 @@ export async function GET(context: APIContext) {
 	}
 
 	// Fetch blocks
-	const dir = (direction === 'prev' ? 'prev' : 'next') as 'next' | 'prev';
+	// When no cursor, always fetch from latest going backward (direction 'next')
+	// direction=prev only makes sense with a cursor (to page toward newer blocks)
+	const dir = cursor && direction === 'prev' ? 'prev' : 'next';
 	const blocks = await fetchBlocks(rpcUrl, startBlock, PAGE_SIZE, dir);
 
 	if (blocks.length === 0) {
@@ -184,12 +186,12 @@ export async function GET(context: APIContext) {
 	let next = '';
 	let prev = '';
 
-	if (direction === 'prev') {
-		// Paging to newer blocks
+	if (cursor && direction === 'prev') {
+		// Paging to newer blocks (only valid with cursor)
 		next = firstNum > 0 ? String(firstNum - 1) : '';
 		prev = latestBlock !== null && lastNum < latestBlock ? String(lastNum + 1) : '';
 	} else {
-		// Default: paging to older blocks
+		// Default: paging to older blocks (initial load or direction=next)
 		next = lastNum > 0 ? String(lastNum - 1) : '';
 		prev = cursor && latestBlock !== null && firstNum < latestBlock ? String(firstNum + 1) : '';
 	}
