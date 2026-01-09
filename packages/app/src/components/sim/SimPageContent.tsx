@@ -1,12 +1,14 @@
 import { createSignal, createEffect, Show, Switch, Match } from "solid-js";
+import type { ExecutionResult as TevmExecutionResult, CallTrace as TevmCallTrace, EventLog, StateChanges } from "@devtool/shared";
 import TxHeader, { type TxHeaderData } from "../tx/TxHeader";
 import TxTabs, { type TabId } from "../tx/TxTabs";
 import TxOverview, { type TxOverviewData } from "../tx/TxOverview";
 import TxTrace from "../tx/TxTrace";
 import TxEvents, { type TxEvent } from "../tx/TxEvents";
-import TxStateChanges, { type AccountStateChange } from "../tx/TxStateChanges";
+import TxStateChanges, { type AccountStateChange, type StorageChange } from "../tx/TxStateChanges";
 import { type TraceCall, assignCallIds } from "../TraceTree";
 import { loadSim, saveSim, type SimId, type SimArtifact } from "../../lib/sim-store";
+import { simulate } from "../../lib/tevm";
 import { StatusBanner } from "./StatusBanner";
 import { SummaryGrid } from "./SummaryGrid";
 import { NetEffect, type Transfer } from "./NetEffect";
@@ -56,9 +58,9 @@ export default function SimPageContent(props: Props) {
 			}
 			setArtifact(sim);
 
-			// If already has result, show it
+			// If already has result, show it (convert from stored ExecutionResult)
 			if (sim.result) {
-				setResult(sim.result as unknown as SimulationResult);
+				setResult(convertExecutionResult(sim.result));
 				setLoading(false);
 				return;
 			}
@@ -67,13 +69,25 @@ export default function SimPageContent(props: Props) {
 			setLoading(false);
 			setRunning(true);
 
-			const simResult = await executeSimulation(sim);
+			const { input } = sim;
+			const tevmResult = await simulate({
+				to: input.to,
+				data: input.data,
+				value: input.value,
+				from: input.from,
+				gas: input.gas,
+				blockNumber: input.blockNumber,
+				stateOverrides: input.stateOverrides,
+				includeTrace: true,
+				createAccessList: true,
+			});
 
-			// Save result back
-			sim.result = simResult;
+			// Save raw ExecutionResult back
+			sim.result = tevmResult;
 			await saveSim(sim);
 
-			setResult(simResult);
+			// Convert to UI format
+			setResult(convertExecutionResult(tevmResult));
 		} catch (err) {
 			console.error("Simulation failed:", err);
 			setError(err instanceof Error ? err.message : "Unknown error");
@@ -83,59 +97,112 @@ export default function SimPageContent(props: Props) {
 		}
 	}
 
-	async function executeSimulation(sim: SimArtifact): Promise<SimulationResult> {
-		// Mock simulation - in production this would call Tevm via web worker
-		await new Promise(r => setTimeout(r, 1500));
+	/** Convert Tevm CallTrace to UI TraceCall */
+	function convertCallTrace(call: TevmCallTrace): TraceCall {
+		return {
+			type: call.type === "CALLCODE" ? "CALL" : call.type,
+			from: call.from,
+			to: call.to || "0x0000000000000000000000000000000000000000",
+			function: call.functionName || call.decodedInput?.functionName,
+			input: call.input,
+			output: call.output,
+			value: call.value.toString(),
+			gasUsed: Number(call.gasUsed),
+			gasProvided: Number(call.gas),
+			error: call.error,
+			revertReason: call.revertReason,
+			depth: call.depth,
+			children: call.children.map(convertCallTrace),
+		};
+	}
 
-		const { input } = sim;
-		const isSuccess = Math.random() > 0.2; // 80% success for demo
+	/** Convert Tevm EventLog to UI TxEvent */
+	function convertEventLog(log: EventLog, index: number): TxEvent {
+		return {
+			name: log.eventName,
+			contractAddress: log.address,
+			topics: log.topics as string[],
+			data: log.data,
+			logIndex: log.logIndex ?? index,
+			decodedParams: log.decodedArgs?.map(arg => ({
+				name: arg.name || "",
+				type: arg.type,
+				value: String(arg.value),
+				indexed: false, // decodedArgs doesn't include indexed info
+			})),
+		};
+	}
 
-		const traceResult: TraceCall[] = [
-			{
-				type: "CALL",
-				from: input.from || "0x0000000000000000000000000000000000000000",
-				to: input.to || "0x0000000000000000000000000000000000000000",
-				function: input.functionName || "unknown",
-				input: input.data || "0x",
-				output: isSuccess ? "0x01" : undefined,
-				value: input.value?.toString() || "0",
-				gasUsed: 45000,
-				gasProvided: 100000,
-				error: isSuccess ? undefined : "Revert",
-				revertReason: isSuccess ? undefined : "Execution reverted",
-				depth: 0,
-				children: [],
-			},
-		];
+	/** Convert Tevm StateChanges to UI AccountStateChange[] */
+	function convertStateChanges(changes: StateChanges): AccountStateChange[] {
+		const accountMap = new Map<string, AccountStateChange>();
 
-		// Assign IDs to trace calls
+		// Process balance changes
+		for (const bc of changes.balances) {
+			const existing = accountMap.get(bc.address) || {
+				address: bc.address,
+				isContract: false,
+			};
+			existing.balanceBefore = bc.oldBalance.toString();
+			existing.balanceAfter = bc.newBalance.toString();
+			accountMap.set(bc.address, existing);
+		}
+
+		// Process nonce changes
+		for (const nc of changes.nonces) {
+			const existing = accountMap.get(nc.address) || {
+				address: nc.address,
+				isContract: false,
+			};
+			existing.nonceBefore = Number(nc.oldNonce);
+			existing.nonceAfter = Number(nc.newNonce);
+			accountMap.set(nc.address, existing);
+		}
+
+		// Process storage changes
+		for (const sc of changes.storage) {
+			const existing = accountMap.get(sc.address) || {
+				address: sc.address,
+				isContract: true,
+			};
+			existing.isContract = true;
+			const storageChange: StorageChange = {
+				slot: sc.slot,
+				oldValue: sc.oldValue,
+				newValue: sc.newValue,
+			};
+			existing.storage = existing.storage || [];
+			existing.storage.push(storageChange);
+			accountMap.set(sc.address, existing);
+		}
+
+		// Process code changes
+		for (const cc of changes.code) {
+			const existing = accountMap.get(cc.address) || {
+				address: cc.address,
+				isContract: true,
+			};
+			existing.isContract = true;
+			existing.codeChanged = true;
+			accountMap.set(cc.address, existing);
+		}
+
+		return Array.from(accountMap.values());
+	}
+
+	/** Convert Tevm ExecutionResult to UI SimulationResult */
+	function convertExecutionResult(result: TevmExecutionResult): SimulationResult {
+		const traceResult: TraceCall[] = [convertCallTrace(result.callTrace)];
 		assignCallIds(traceResult);
 
 		return {
-			success: isSuccess,
-			gasUsed: BigInt(Math.floor(Math.random() * 100000) + 21000),
-			returnData: isSuccess ? "0x0000000000000000000000000000000000000000000000000000000000000001" : undefined,
-			revertReason: isSuccess ? undefined : "Execution reverted",
+			success: result.status === "success",
+			gasUsed: result.gasUsed,
+			returnData: result.returnData,
+			revertReason: result.revertReason,
 			trace: traceResult,
-			events: isSuccess ? [
-				{
-					name: "SimulatedEvent",
-					signature: "SimulatedEvent(address,uint256)",
-					contractAddress: input.to || "0x0000000000000000000000000000000000000000",
-					topics: ["0x..."],
-					data: "0x...",
-					logIndex: 0,
-					decodedParams: [],
-				},
-			] : [],
-			stateChanges: [
-				{
-					address: input.from || "0x0000000000000000000000000000000000000000",
-					isContract: false,
-					nonceBefore: 0,
-					nonceAfter: 1,
-				},
-			],
+			events: result.logs.map(convertEventLog),
+			stateChanges: convertStateChanges(result.stateChanges),
 		};
 	}
 
@@ -220,9 +287,10 @@ export default function SimPageContent(props: Props) {
 
 					const overviewData: TxOverviewData = {
 						from: art.input.from || "0x0000000000000000000000000000000000000000",
-						to: art.input.to,
+						to: art.input.to ?? null,
 						value: art.input.value || BigInt(0),
 						input: art.input.data || "0x",
+						nonce: 0, // Simulations don't have a nonce
 						methodId: art.input.data?.slice(0, 10),
 						methodName: art.input.functionName,
 						decodedInput: art.input.args?.map((arg, i) => ({
