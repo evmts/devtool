@@ -325,22 +325,22 @@ LIMIT 1`
  * IndexSupply API request structure.
  */
 export interface IndexSupplyRequest {
-  'api-key': string
   query: string
   signatures?: string[]
+  cursor?: string
 }
 
 /**
  * Build IndexSupply API request body.
  */
 export function buildIndexSupplyRequest(
-  apiKey: string,
   query: string,
-  signatures?: string[]
+  signatures?: string[],
+  cursor?: string
 ): IndexSupplyRequest {
   return {
-    'api-key': apiKey,
     query,
     ...(signatures && { signatures }),
+    ...(cursor && { cursor }),
   }
 }

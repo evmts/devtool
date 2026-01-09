@@ -3,7 +3,7 @@
  * Falls back to guessed ABI for unverified contracts.
  */
 
-import type { Abi, Address, ChainId, ContractArtifact, Timestamp } from '@devtool/shared'
+import type { Abi, Address, ChainId, ContractArtifact, SolcInput, Timestamp } from '@devtool/shared'
 
 /** whatsabi autoload result shape (subset we use) */
 type WhatsAbiResult = {
@@ -76,6 +76,7 @@ async function fetchVerifiedSource(
   name?: string
   compilerVersion?: string
   sources?: Record<string, string>
+  solcInput?: SolcInput
   verified: boolean
 } | null> {
   const apiUrl = getExplorerApiUrl(chainId)
@@ -111,17 +112,27 @@ async function fetchVerifiedSource(
 
     // Parse source code - could be JSON (multiple files) or plain text (single file)
     const sources: Record<string, string> = {}
+    let solcInput: SolcInput | undefined
     if (result.SourceCode) {
       // Handle multi-file format (wrapped in {{}})
       if (result.SourceCode.startsWith('{{')) {
         try {
           // Remove outer braces and parse
           const sourceJson = JSON.parse(result.SourceCode.slice(1, -1)) as {
+            language?: string
             sources?: Record<string, { content: string }>
+            settings?: Record<string, unknown>
           }
           if (sourceJson.sources) {
             for (const [filename, source] of Object.entries(sourceJson.sources)) {
               sources[filename] = source.content
+            }
+          }
+          if (sourceJson.language === 'Solidity' && sourceJson.sources) {
+            solcInput = {
+              language: 'Solidity',
+              sources: sourceJson.sources,
+              settings: sourceJson.settings,
             }
           }
         } catch {
@@ -132,11 +143,20 @@ async function fetchVerifiedSource(
         // Standard JSON input format
         try {
           const sourceJson = JSON.parse(result.SourceCode) as {
+            language?: string
             sources?: Record<string, { content: string }>
+            settings?: Record<string, unknown>
           }
           if (sourceJson.sources) {
             for (const [filename, source] of Object.entries(sourceJson.sources)) {
               sources[filename] = source.content
+            }
+          }
+          if (sourceJson.language === 'Solidity' && sourceJson.sources) {
+            solcInput = {
+              language: 'Solidity',
+              sources: sourceJson.sources,
+              settings: sourceJson.settings,
             }
           }
         } catch {
@@ -148,11 +168,31 @@ async function fetchVerifiedSource(
       }
     }
 
+    if (!solcInput && Object.keys(sources).length > 0) {
+      const optimizationEnabled = result.OptimizationUsed === '1'
+      const runs = Number(result.Runs)
+      const evmVersion = result.EVMVersion || undefined
+      solcInput = {
+        language: 'Solidity',
+        sources: Object.fromEntries(
+          Object.entries(sources).map(([filename, content]) => [filename, { content }])
+        ),
+        settings: {
+          optimizer: {
+            enabled: optimizationEnabled,
+            runs: Number.isFinite(runs) ? runs : undefined,
+          },
+          evmVersion: evmVersion || undefined,
+        },
+      }
+    }
+
     return {
       abi,
       name: result.ContractName || undefined,
       compilerVersion: result.CompilerVersion || undefined,
       sources: Object.keys(sources).length > 0 ? sources : undefined,
+      solcInput,
       verified: true,
     }
   } catch {
@@ -246,6 +286,7 @@ export async function fetchContractArtifact(
       chainId,
       abi: verified.abi,
       sources: verified.sources,
+      solcInput: verified.solcInput,
       verified: true,
       fetchedAt: now,
       name: verified.name,

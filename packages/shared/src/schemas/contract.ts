@@ -68,6 +68,15 @@ export type AbiItem =
 export type Abi = readonly AbiItem[]
 
 /**
+ * Solidity Standard JSON input (subset used for recompilation).
+ */
+export type SolcInput = {
+  readonly language: 'Solidity'
+  readonly sources: Readonly<Record<string, { readonly content: string }>>
+  readonly settings?: Readonly<Record<string, unknown>>
+}
+
+/**
  * Contract artifact from /contracts/:chainId/:address
  *
  * Fetched via whatsabi, cached at SW -> edge -> R2 levels.
@@ -82,6 +91,8 @@ export type ContractArtifact = {
   readonly sources?: Readonly<Record<string, string>>
   /** Source maps: filename -> sourcemap JSON string */
   readonly sourcemaps?: Readonly<Record<string, string>>
+  /** Standard JSON input for deterministic solc recompiles */
+  readonly solcInput?: SolcInput
   /** Whether contract is verified on block explorer */
   readonly verified: boolean
   /** Unix timestamp when artifact was fetched */

@@ -53,6 +53,7 @@ export {
   type AbiReceiveItem,
   type AbiItem,
   type Abi,
+  type SolcInput,
   type ContractArtifact,
   type ContractArtifactRequest,
   type ContractInfo,

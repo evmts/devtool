@@ -115,15 +115,15 @@ describe('indexsupply query builders', () => {
   })
 
   it('builds IndexSupply request payloads', () => {
-    const payload = buildIndexSupplyRequest('api-key', 'SELECT 1', ['sig1', 'sig2'])
+    const payload = buildIndexSupplyRequest('SELECT 1', ['sig1', 'sig2'], '8453-0')
     expect(payload).toMatchInlineSnapshot(`
       {
-        "api-key": "api-key",
         "query": "SELECT 1",
         "signatures": [
           "sig1",
           "sig2",
         ],
+        "cursor": "8453-0",
       }
     `)
   })
