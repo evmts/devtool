@@ -1,55 +1,51 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vitest';
+import { toAddress, toHash } from '../schemas/common.js';
 import {
-  buildBlockByNumberQuery,
-  buildBlocksQuery,
-  buildIndexSupplyRequest,
-  buildLogsQuery,
-  buildTxByHashQuery,
-  buildTxsQuery,
-  buildUserOpQuery,
-} from '../utils/indexsupply.js'
-import { toAddress, toHash } from '../schemas/common.js'
+	buildBlockByNumberQuery,
+	buildBlocksQuery,
+	buildIndexSupplyRequest,
+	buildLogsQuery,
+	buildTxByHashQuery,
+	buildTxsQuery,
+	buildUserOpQuery,
+} from '../utils/indexsupply.js';
 
 describe('indexsupply query builders', () => {
-  it('builds blocks list query', () => {
-    const query = buildBlocksQuery({ limit: 5, cursor: 100, chainId: 8453 })
-    expect(query).toMatchInlineSnapshot(`
+	it('builds blocks list query', () => {
+		const query = buildBlocksQuery({ limit: 5, cursor: 100, chainId: 8453 });
+		expect(query).toMatchInlineSnapshot(`
       "SELECT num, hash, timestamp, gas_used, gas_limit, tx_count
       FROM blocks
       WHERE chain = 8453 AND num < 100
       ORDER BY num DESC
       LIMIT 5"
-    `)
-  })
+    `);
+	});
 
-  it('builds transactions list query with address and cursor', () => {
-    const query = buildTxsQuery({
-      limit: 10,
-      address: toAddress('0x1234567890abcdef1234567890abcdef12345678'),
-      cursor: { blockNum: 200, txIdx: 5 },
-    })
-    expect(query).toMatchInlineSnapshot(`
+	it('builds transactions list query with address and cursor', () => {
+		const query = buildTxsQuery({
+			limit: 10,
+			address: toAddress('0x1234567890abcdef1234567890abcdef12345678'),
+			cursor: { blockNum: 200, txIdx: 5 },
+		});
+		expect(query).toMatchInlineSnapshot(`
       "SELECT hash, block_num, tx_idx, "from", "to", value, gas, gas_price, input, nonce
       FROM txs
       WHERE chain = 8453 AND ("from" = '0x1234567890abcdef1234567890abcdef12345678' OR "to" = '0x1234567890abcdef1234567890abcdef12345678') AND (block_num < 200 OR (block_num = 200 AND tx_idx < 5))
       ORDER BY block_num DESC, tx_idx DESC
       LIMIT 10"
-    `)
-  })
+    `);
+	});
 
-  it('builds logs query with address and topics', () => {
-    const query = buildLogsQuery({
-      address: toAddress('0xabcdefabcdefabcdefabcdefabcdefabcdefabcd'),
-      topics: [
-        '0x' + '11'.repeat(32),
-        null,
-        '0x' + '22'.repeat(32),
-      ],
-      fromBlock: 10,
-      toBlock: 20,
-      limit: 50,
-    })
-    expect(query).toMatchInlineSnapshot(`
+	it('builds logs query with address and topics', () => {
+		const query = buildLogsQuery({
+			address: toAddress('0xabcdefabcdefabcdefabcdefabcdefabcdefabcd'),
+			topics: [`0x${'11'.repeat(32)}`, null, `0x${'22'.repeat(32)}`],
+			fromBlock: 10,
+			toBlock: 20,
+			limit: 50,
+		});
+		expect(query).toMatchInlineSnapshot(`
       "SELECT address, topic0, topic1, topic2, topic3, data, block_num, tx_idx, log_idx, tx_hash
       FROM logs
       WHERE chain = 8453
@@ -60,18 +56,18 @@ describe('indexsupply query builders', () => {
         AND topic2 = '0x2222222222222222222222222222222222222222222222222222222222222222'
       ORDER BY block_num DESC, tx_idx DESC, log_idx DESC
       LIMIT 50"
-    `)
-  })
+    `);
+	});
 
-  it('builds user operation query with hash and sender', () => {
-    const query = buildUserOpQuery({
-      userOpHash: toHash('0x' + '33'.repeat(32) as `0x${string}`),
-      sender: toAddress('0x1234567890abcdef1234567890abcdef12345678'),
-      fromBlock: 100,
-      toBlock: 110,
-      limit: 25,
-    })
-    expect(query).toMatchInlineSnapshot(`
+	it('builds user operation query with hash and sender', () => {
+		const query = buildUserOpQuery({
+			userOpHash: toHash(`0x${'33'.repeat(32)}` as `0x${string}`),
+			sender: toAddress('0x1234567890abcdef1234567890abcdef12345678'),
+			fromBlock: 100,
+			toBlock: 110,
+			limit: 25,
+		});
+		expect(query).toMatchInlineSnapshot(`
       "SELECT address, topic0, topic1, topic2, topic3, data, block_num, tx_idx, log_idx, tx_hash
       FROM logs
       WHERE chain = 8453
@@ -83,40 +79,40 @@ describe('indexsupply query builders', () => {
         AND topic2 = '0x0000000000000000000000001234567890abcdef1234567890abcdef12345678'
       ORDER BY block_num DESC, tx_idx DESC, log_idx DESC
       LIMIT 25"
-    `)
-  })
+    `);
+	});
 
-  it('builds single tx and block queries', () => {
-    expect(
-      buildTxByHashQuery({
-        hash: toHash('0x' + '44'.repeat(32) as `0x${string}`),
-        chainId: 8453,
-      })
-    ).toMatchInlineSnapshot(`
+	it('builds single tx and block queries', () => {
+		expect(
+			buildTxByHashQuery({
+				hash: toHash(`0x${'44'.repeat(32)}` as `0x${string}`),
+				chainId: 8453,
+			})
+		).toMatchInlineSnapshot(`
       "SELECT hash, block_num, tx_idx, "from", "to", value, gas, gas_price, input, nonce
       FROM txs
       WHERE chain = 8453
         AND hash = '0x4444444444444444444444444444444444444444444444444444444444444444'
       LIMIT 1"
-    `)
+    `);
 
-    expect(
-      buildBlockByNumberQuery({
-        blockNumber: 123,
-        chainId: 8453,
-      })
-    ).toMatchInlineSnapshot(`
+		expect(
+			buildBlockByNumberQuery({
+				blockNumber: 123,
+				chainId: 8453,
+			})
+		).toMatchInlineSnapshot(`
       "SELECT num, hash, parent_hash, timestamp, gas_used, gas_limit, tx_count, miner
       FROM blocks
       WHERE chain = 8453
         AND num = 123
       LIMIT 1"
-    `)
-  })
+    `);
+	});
 
-  it('builds IndexSupply request payloads', () => {
-    const payload = buildIndexSupplyRequest('SELECT 1', ['sig1', 'sig2'], '8453-0')
-    expect(payload).toMatchInlineSnapshot(`
+	it('builds IndexSupply request payloads', () => {
+		const payload = buildIndexSupplyRequest('SELECT 1', ['sig1', 'sig2'], '8453-0');
+		expect(payload).toMatchInlineSnapshot(`
       {
         "cursor": "8453-0",
         "query": "SELECT 1",
@@ -125,6 +121,6 @@ describe('indexsupply query builders', () => {
           "sig2",
         ],
       }
-    `)
-  })
-})
+    `);
+	});
+});
