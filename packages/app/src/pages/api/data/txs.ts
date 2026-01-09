@@ -27,11 +27,11 @@ async function rpcCall<T>(rpcUrl: string, method: string, params: unknown[]): Pr
 	return rpcResponse.result;
 }
 
-function transformTx(tx: RpcTransaction, blockNum: number, txIdx: number) {
+function transformTx(tx: RpcTransaction, blockNum: number) {
 	return {
 		hash: tx.hash,
 		block_num: blockNum,
-		tx_idx: txIdx,
+		tx_idx: tx.transactionIndex ? Number.parseInt(tx.transactionIndex, 16) : 0,
 		from: tx.from,
 		to: tx.to,
 		value: BigInt(tx.value).toString(),
@@ -117,12 +117,20 @@ export async function GET(context: APIContext) {
 				true,
 			]);
 
+			// For specific block request, fail if block not found
+			if (parsedBlock !== undefined && !block) {
+				return new Response(JSON.stringify({ error: 'Block not found' }), {
+					status: 404,
+					headers: { 'Content-Type': 'application/json' },
+				});
+			}
+
 			if (block && Array.isArray(block.transactions)) {
 				const blockNum = Number.parseInt(block.number, 16);
 				for (let i = 0; i < block.transactions.length && txs.length < limit; i++) {
 					const tx = block.transactions[i];
 					if (typeof tx === 'object' && tx !== null) {
-						txs.push(transformTx(tx, blockNum, i));
+						txs.push(transformTx(tx, blockNum));
 					}
 				}
 			}
