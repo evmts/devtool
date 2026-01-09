@@ -13,25 +13,37 @@ const blocksBody = z.object({
 });
 
 export async function GET(context: APIContext) {
-  const db = getDb(context.locals.runtime.env.DB);
   const search = new URL(context.request.url).searchParams;
-  const { cursor, direction } = blocksBody.parse({
+  const parsed = blocksBody.safeParse({
     cursor: search.get("cursor") || undefined,
     direction: search.get("direction") || undefined,
   });
 
+  if (!parsed.success) {
+    return new Response(
+      JSON.stringify({ error: "Invalid parameters", details: parsed.error.flatten() }),
+      { status: 400, headers: { "Content-Type": "application/json" } },
+    );
+  }
+
+  const { cursor, direction } = parsed.data;
+  const cursorBigInt = cursor ? toBigInt(cursor) : undefined;
+
+  const db = getDb(context.locals.runtime.env.DB);
   const { blocks, next, prev } = await fetchBlocks(db, {
-    cursor: toBigInt(cursor),
+    cursor: cursorBigInt,
     direction,
   });
 
-  // TODO(Wilson): Run this in a background task.
-  await runTask("sync", {
-    env: context.locals.runtime.env,
-    payload: {
-      syncUpTo: toBigInt(cursor),
-    },
-  });
+  // Only sync when paginating forward with a valid cursor
+  if (cursor && direction === "next") {
+    await runTask("sync", {
+      env: context.locals.runtime.env,
+      payload: {
+        syncUpTo: cursorBigInt,
+      },
+    });
+  }
 
   return new Response(
     JSON.stringify({

@@ -11,6 +11,9 @@ import "@fontsource/jetbrains-mono/500.css";
 import "../styles/global.css";
 import "../styles/landing.css";
 
+// Import components
+import { SkipLink } from "../components/ui/SkipLink";
+
 interface Props {
 	title?: string;
 }
@@ -31,7 +34,10 @@ const { title = 'Base Explorer' } = Astro.props;
 		<!-- Design tokens and base styles are imported in frontmatter -->
 	</head>
 	<body>
-		<slot />
+		<SkipLink client:load />
+		<main id="main-content">
+			<slot />
+		</main>
 		<script>
 			// Register service worker for offline support and caching
 			import("../lib/sw-register").then(({ registerSW }) => {
