@@ -1,0 +1,62 @@
+#!/bin/bash
+# Post-commit hook: Run checks (sync) + codex review (async)
+# Creates .critical.md on failures, regular .md for feedback
+
+REPO_ROOT=$(git rev-parse --show-toplevel)
+REVIEWS_DIR="$REPO_ROOT/reviews"
+HASH=$(git rev-parse --short HEAD)
+MSG=$(git log -1 --pretty=%B)
+
+# Skip review commits to prevent infinite loop
+if echo "$MSG" | grep -q "^review:"; then
+  exit 0
+fi
+
+mkdir -p "$REVIEWS_DIR"
+
+# SYNC: Run checks - create .critical.md immediately on failure
+CRITICAL_FILE="$REVIEWS_DIR/$HASH.critical.md"
+HAS_CRITICAL=false
+
+# Typecheck (suppress output, just check exit code)
+if ! pnpm typecheck 2>/dev/null; then
+  echo "# Critical Review: $HASH" > "$CRITICAL_FILE"
+  echo "" >> "$CRITICAL_FILE"
+  echo "**Commit:** $(git rev-parse HEAD)" >> "$CRITICAL_FILE"
+  echo "**Date:** $(date -u +"%Y-%m-%d %H:%M:%S UTC")" >> "$CRITICAL_FILE"
+  echo "" >> "$CRITICAL_FILE"
+  echo "## Failures" >> "$CRITICAL_FILE"
+  echo "" >> "$CRITICAL_FILE"
+  echo "### TypeScript Errors" >> "$CRITICAL_FILE"
+  echo '```' >> "$CRITICAL_FILE"
+  pnpm typecheck 2>&1 | head -50 >> "$CRITICAL_FILE"
+  echo '```' >> "$CRITICAL_FILE"
+  HAS_CRITICAL=true
+fi
+
+# Lint check
+if ! pnpm lint 2>/dev/null; then
+  if [ "$HAS_CRITICAL" = false ]; then
+    echo "# Critical Review: $HASH" > "$CRITICAL_FILE"
+    echo "" >> "$CRITICAL_FILE"
+    echo "**Commit:** $(git rev-parse HEAD)" >> "$CRITICAL_FILE"
+    echo "**Date:** $(date -u +"%Y-%m-%d %H:%M:%S UTC")" >> "$CRITICAL_FILE"
+    echo "" >> "$CRITICAL_FILE"
+    echo "## Failures" >> "$CRITICAL_FILE"
+  fi
+  echo "" >> "$CRITICAL_FILE"
+  echo "### Lint Errors" >> "$CRITICAL_FILE"
+  echo '```' >> "$CRITICAL_FILE"
+  pnpm lint 2>&1 | head -50 >> "$CRITICAL_FILE"
+  echo '```' >> "$CRITICAL_FILE"
+  HAS_CRITICAL=true
+fi
+
+# If critical file exists, don't run codex review
+if [ "$HAS_CRITICAL" = true ]; then
+  echo "Critical issues found, review saved to $CRITICAL_FILE"
+  exit 0
+fi
+
+# ASYNC: Run codex review in background (non-blocking)
+("$REPO_ROOT/scripts/codex-review.sh" "$HASH" &)
