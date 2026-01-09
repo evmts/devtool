@@ -118,12 +118,12 @@ describe('indexsupply query builders', () => {
     const payload = buildIndexSupplyRequest('SELECT 1', ['sig1', 'sig2'], '8453-0')
     expect(payload).toMatchInlineSnapshot(`
       {
+        "cursor": "8453-0",
         "query": "SELECT 1",
         "signatures": [
           "sig1",
           "sig2",
         ],
-        "cursor": "8453-0",
       }
     `)
   })
