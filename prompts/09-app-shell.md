@@ -34,7 +34,7 @@ Astro SPA with Solid.js, routing, auth bootstrap, basic layout, and PWA manifest
 - [x] Create lib/auth.ts - token from bootstrap
 - [x] Create wrangler.toml for app worker
 - [x] Add manifest.json for PWA (scope + start_url `/app/`)
-- [ ] Register root service worker (`/sw.js`) for offline across site
+- [x] Register root service worker (`/sw.js`) for offline across site
 
 ## Files Created
 - `packages/app/astro.config.mjs` - Astro config with CF adapter + Solid.js
@@ -64,7 +64,7 @@ Astro SPA with Solid.js, routing, auth bootstrap, basic layout, and PWA manifest
 - TopBar detects query type (tx hash, address, block) and navigates
 - Auth token bootstrapped from `#__bootstrap` script element
 - PWA manifest scoped to `/app/` with `/app/` start_url
-- Service worker registration deferred to prompt 10
+- Service worker registration wired in AppLayout/LandingLayout via sw-register
 
 ## Dependencies
 - Requires: 04-08 workers

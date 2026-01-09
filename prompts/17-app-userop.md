@@ -32,6 +32,7 @@ UserOp detail page with lifecycle trace, bundler tx link, and search routing by 
 - [x] Create components/userop/UserOpLifecycle.tsx
 - [x] Create components/userop/BundlerTxLink.tsx
 - [x] Create lib/userop.ts - query/parse UserOps
+- [x] Add /api/data/userop + /api/data/userops endpoints (IndexSupply-backed)
 - [ ] Link debugger with UserOp filter
 - [ ] Ensure search routes userOpHash -> /app/userop/:hash
 
@@ -41,6 +42,8 @@ UserOp detail page with lifecycle trace, bundler tx link, and search routing by 
 - `packages/app/src/components/userop/UserOpLifecycle.tsx`
 - `packages/app/src/components/userop/BundlerTxLink.tsx`
 - `packages/app/src/lib/userop.ts`
+- `packages/app/src/pages/api/data/userop.ts`
+- `packages/app/src/pages/api/data/userops.ts`
 
 ## Test Cases
 - [x] UserOp loads by hash (userop/[hash].astro)
@@ -55,9 +58,9 @@ UserOp detail page with lifecycle trace, bundler tx link, and search routing by 
 - [x] Links all functional (userop-utils.test.ts: 4 tests pass)
 
 ## Known Gaps
-- IndexSupply integration pending (fetchUserOpByHash returns mock)
 - Search routing can't distinguish userOpHash from txHash (both 66 chars)
 - Debugger UserOp filter not implemented
+- Timestamp not populated yet (requires block lookup)
 
 ## Dependencies
 - Requires: 16-app-address-contract

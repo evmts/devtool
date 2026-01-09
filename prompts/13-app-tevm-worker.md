@@ -9,7 +9,8 @@
 
 ## Pre-Flight Check
 Required before starting:
-- [ ] `ALCHEMY_API_KEY` exists in .dev.vars or environment
+- [ ] `JSON_RPC_URL` exists in .dev.vars or environment
+- [ ] `AUTH_SECRET` exists in .dev.vars or environment
 
 If any unchecked, STOP and ask user to provide missing items.
 

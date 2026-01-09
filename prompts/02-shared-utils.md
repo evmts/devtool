@@ -15,7 +15,7 @@ Required before starting:
 Types defined. Need utility functions for caching, auth, query building.
 
 ## Objective
-Implement cache key generation (epoch-based), token mint/verify with TTL, and templated IndexSupply query builders (no raw SQL from client).
+Implement cache key generation (epoch-based), token mint/verify with TTL, and templated IndexSupply query builders (no raw SQL from client). IndexSupply API keys are passed in the URL; request bodies only include query/signatures/cursor.
 
 ## Research Phase
 1. Search: "cloudflare workers jwt hmac auth"
@@ -52,6 +52,9 @@ Implement cache key generation (epoch-based), token mint/verify with TTL, and te
 ## Verification
 - [x] `pnpm test` passes in shared package
 - [x] Utils importable from other packages
+
+## Notes
+- IndexSupply request builder returns `{ query, signatures?, cursor? }` for POST bodies; API key stays in the URL
 
 ## Dependencies
 - Requires: 01-shared-types

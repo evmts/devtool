@@ -12,13 +12,14 @@
 
 Required before starting:
 
-- [x] `ALCHEMY_API_KEY` exists in .dev.vars or environment
+- [x] `JSON_RPC_URL` exists in .dev.vars or environment
+- [x] `AUTH_SECRET` exists in .dev.vars or environment
 
 If any unchecked, STOP and ask user to provide missing items.
 
 ## Context
 
-Infra ready. Implement JSON-RPC gateway to Alchemy with caching.
+Infra ready. Implement JSON-RPC gateway to an upstream RPC with caching.
 
 ## Objective
 
@@ -38,8 +39,8 @@ Create /rpc/:chainId worker with method allowlist, epoch-based caching, scoped a
 - [x] Create src/allowlist.ts - method allowlist
 - [x] Create src/cache.ts - epoch-based cache logic
 - [x] Create src/rate-limit.ts - per-IP + per-token limits
-- [x] Create src/proxy.ts - upstream Alchemy proxy
-- [x] Add headers: X-Processed-Head, X-Cache
+- [x] Create src/proxy.ts - upstream RPC proxy
+- [x] Add headers: X-Cache, X-Rate-Limit-Remaining
 - [x] Create wrangler.toml with bindings
 - [x] Add unit tests for allowlist/cache key
 
@@ -59,7 +60,7 @@ Create /rpc/:chainId worker with method allowlist, epoch-based caching, scoped a
 - [x] Allowed methods pass through
 - [x] Blocked methods return 403
 - [x] Cache hit returns cached response
-- [x] Cache miss fetches from Alchemy
+- [x] Cache miss fetches from upstream RPC
 - [x] Rate limit triggers after threshold
 - [x] Invalid token returns 401
 - [x] Token refresh path works (single retry on 401) - deferred to app layer (Phase 09)
@@ -70,6 +71,7 @@ Create /rpc/:chainId worker with method allowlist, epoch-based caching, scoped a
 - [x] eth_getBalance returns correct data (in allowlist, properly cached/proxied)
 - [x] eth_sendRawTransaction blocked (403 METHOD_NOT_ALLOWED)
 - [x] X-Cache header shows HIT/MISS/BYPASS
+- [x] X-Rate-Limit-Remaining header returned
 
 ## Dependencies
 

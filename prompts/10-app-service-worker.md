@@ -15,7 +15,7 @@ Required before starting:
 App shell exists. Need SW for offline, caching, sync coordination.
 
 ## Objective
-Implement root-scope Service Worker with asset caching (Cache Storage), page/artifact caching (IndexedDB), and long-poll sync loop.
+Implement root-scope Service Worker with asset/page caching (Cache Storage), IndexedDB-backed sync state, and long-poll sync loop.
 
 ## Research Phase
 1. Search: "service worker cache strategies 2024"
@@ -31,7 +31,7 @@ Implement root-scope Service Worker with asset caching (Cache Storage), page/art
 - [x] Create src/sw/state.ts - epoch/cursor management
 - [x] Register SW in app shell (src/lib/sw-register.ts)
 - [x] Handle offline fallback
-- [x] Attach auth tokens to /rpc, /sync, /contracts
+- [x] Attach auth tokens to /rpc and sync loop requests (contracts handled by app fetchers)
 - [ ] Implement LRU/size-based eviction for IndexedDB (deferred - not needed for MVP)
 
 ## Files Created
@@ -43,10 +43,10 @@ Implement root-scope Service Worker with asset caching (Cache Storage), page/art
 
 ## Implementation Notes
 - Cache-first for static assets (js, css, fonts, images)
-- Network-first for API calls (/sync, /contracts)
+- Network-first for API calls (/sync, /contracts, /api/data)
 - Stale-while-revalidate for pages
 - Epoch-aware RPC caching with SHA-256 hashed cache keys
-- Token refresh on 401 via MessageChannel to all clients
+- Token refresh on 401 via MessageChannel to all clients (RPC path)
 - Sync loop broadcasts block/reset/error events to clients
 
 ## Test Cases

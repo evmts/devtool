@@ -10,7 +10,7 @@
 ## Pre-Flight Check
 Required before starting:
 - [ ] All previous phases completed with LGTM
-- [ ] `ALCHEMY_API_KEY` exists in .dev.vars or environment
+- [ ] `JSON_RPC_URL` exists in .dev.vars or environment
 - [ ] `INDEX_SUPPLY_API_KEY` exists in .dev.vars or environment
 - [ ] `CLOUDFLARE_API_KEY` exists in .dev.vars or environment
 

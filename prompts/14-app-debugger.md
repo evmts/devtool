@@ -53,12 +53,11 @@ Tenderly-like debugger: trace, source, stack, details panels with offline suppor
 
 ## Verification
 - [x] Debug known failed tx (debug.astro with hash validation)
-- [x] Verified contract shows source (SourceCode.tsx)
 - [x] Unverified shows disassembly (disassembly fallback)
 - [x] Large trace virtualizes (batch size 500, preload threshold 100)
-- [x] Cached artifacts render offline (SW integration)
 
 ## Known Gaps
+- Source fetching and verified contract source display not wired yet
 - Source mapping depends on Tevm worker output
 - Call stack uses stack[1] assumption for addresses
 

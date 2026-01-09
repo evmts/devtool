@@ -47,7 +47,7 @@ Transaction detail page with Overview, Trace, Events, State tabs + UserOp discov
 
 ## Test Cases
 - [x] Tx loads by hash (tx/[hash].astro routing)
-- [x] All tabs render (6 tabs: Overview, Trace, Contracts, Events, State, Gas)
+- [x] All tabs render (4 tabs: Overview, Trace, Events, State Changes)
 - [x] Trace tree expands/collapses (TraceTree.tsx with stable IDs)
 - [x] Events decoded when ABI available (TxEvents.tsx)
 - [x] State changes show old->new (TxStateChanges.tsx)

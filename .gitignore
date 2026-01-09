@@ -25,7 +25,7 @@ test-results/
 .env.*.local
 .dev.vars
 
-# Terraform
+# Terraform (legacy)
 .terraform/
 *.tfstate
 *.tfstate.*
@@ -33,7 +33,11 @@ test-results/
 terraform.tfvars
 *.auto.tfvars
 
+# Alchemy IaC
+.alchemy/
+
 # Logs
+logs/
 *.log
 npm-debug.log*
 pnpm-debug.log*
@@ -48,3 +52,6 @@ pnpm-debug.log*
 
 # Types
 *.tsbuildinfo
+
+# Reference repos (cloned for development)
+opentui-ref/

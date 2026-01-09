@@ -17,7 +17,7 @@
 | Constraint | Detail |
 |------------|--------|
 | Infra | Deploy only Cloudflare Workers (no Pages) |
-| IaC | Terraform provisions all infra; secrets injected via CI for staging/prod; dev uses gitignored `.dev.vars` |
+| IaC | Alchemy (TypeScript-native IaC) provisions all infra; secrets via `alchemy.secret()`; state in `.alchemy/` |
 | Language | All code TypeScript (Zig only if later required) |
 | Package Manager | pnpm monorepo |
 | Linting | Biome |
@@ -86,6 +86,7 @@ External: Alchemy / IndexSupply / whatsabi
 ```
 packages/
   app/                  # Astro SSR app worker: /app/* + manifest + sw registration
+  tui/                  # Terminal UI (OpenTUI + Bun) for rapid prototyping
   worker-rpc/           # /rpc/:chainId JSON-RPC gateway
   worker-sync/          # /sync/* HTTP endpoints + DO binding client
   worker-block/         # block processor entry (optional if all in DO)
@@ -93,11 +94,56 @@ packages/
   worker-metrics/       # /m ingestion to Analytics Engine
   shared/               # types, schemas, cache keys, auth, utilities
   e2e/                  # Playwright tests + fixtures
-  infra/                # terraform modules + envs/dev|staging|prod
+  infra/                # Alchemy IaC (alchemy.run.ts + state)
 tools/
   scripts/              # dev orchestration, git-notes helpers
 prompts/                # prompt files referenced in git notes
 ```
+
+## 2.1) TUI Package
+
+**Purpose**: Terminal UI for rapid feature prototyping without browser overhead. Uses same Solid.js patterns as web app.
+
+**Technology**:
+- OpenTUI (`@opentui/solid`) - Terminal rendering with Solid.js reconciler
+- Bun runtime - Fast startup, native SQLite, TypeScript execution
+- Tree-sitter syntax highlighting (built into OpenTUI)
+
+**Structure**:
+```
+packages/tui/
+  src/
+    index.tsx           # Entry point
+    app.tsx             # Main app with view routing
+    components/         # TUI-specific components
+      common/           # AddressChip, HashDisplay, StatusBadge, KeyValue
+      explorer/         # BlocksList, TxsList, Dashboard
+      tx/               # TxHeader, TxTabs, TxTrace
+      debugger/         # 4-panel layout, step controls
+      sim/              # SimForm, SimResult
+      address/          # AddressHeader, AddressTxList
+      contract/         # ContractCode, ContractABI
+      userop/           # UserOpHeader, UserOpLifecycle
+    views/              # Full-screen view compositions
+    lib/                # State, RPC, keyboard handling
+  bunfig.toml           # Bun config with @opentui/solid preload
+  tsconfig.json         # JSX config for Solid
+```
+
+**Key Differences from Web App**:
+| Aspect | Web App | TUI |
+|--------|---------|-----|
+| Rendering | Browser DOM | Terminal cells |
+| Persistence | IndexedDB | bun:sqlite |
+| Fetch | Service Worker | Direct Bun fetch |
+| Tevm | Web Worker | Main thread (Bun is fast) |
+| Layout | CSS Grid/Flex | Yoga (Flexbox-like) |
+
+**Development Workflow**:
+1. Prototype new feature in TUI (instant restart, keyboard-driven)
+2. Validate all states and edge cases
+3. Upstream validated patterns to web app
+4. Keep TUI as reference implementation
 
 **Required Repo Docs**:
 - `AGENTS.md`: read Voltaire + Tevm llms.txt; follow conventions; how to run dev/test/deploy
@@ -395,30 +441,60 @@ MVP: linking + explanation > perfect slicing.
 
 ---
 
-## 11) Infrastructure & Deployment (Terraform + CI)
+## 11) Infrastructure & Deployment (Alchemy IaC + CI)
 
 ### Environments
 `dev` / `staging` / `prod` (separate keys, datasets, DO namespaces)
 
-### Terraform Responsibilities
+### Alchemy IaC
+Uses [Alchemy](https://github.com/alchemy-run/alchemy) - TypeScript-native Infrastructure-as-Code.
+
+**Why Alchemy:**
+- Same language as codebase (TypeScript)
+- No separate toolchain or DSL to learn
+- State stored locally as JSON (versionable, inspectable)
+- First-class Cloudflare Workers + DO support
+- Embeddable - runs anywhere JS runs
+
+**Resources Managed:**
 - Workers (scripts, routes, bindings)
 - Durable Object namespaces + bindings
 - Analytics Engine dataset bindings
 - (Optional) R2 buckets for artifacts
-- DNS/routes
+
+**Entry Point:** `packages/infra/alchemy.run.ts`
+```typescript
+import alchemy from "alchemy";
+import { Worker, DurableObjectNamespace } from "alchemy/cloudflare";
+
+const app = await alchemy("devtool", { stage: process.env.STAGE ?? "dev" });
+
+const worker = await Worker("api", {
+  name: `devtool-api-${app.stage}`,
+  entrypoint: "./src/index.ts",
+  bindings: { SECRET: alchemy.secret(process.env.API_KEY) },
+  url: true,
+});
+
+await app.finalize();
+```
 
 ### Secrets Strategy
-- **dev**: `.dev.vars` gitignored; `wrangler dev`
-- **staging/prod**: GitHub Actions secrets -> `wrangler secret put` after deploy
+- Secrets via `alchemy.secret(process.env.VAR)` - never stored in state
+- **dev**: `.env` gitignored
+- **staging/prod**: GitHub Actions secrets injected as env vars
+
+### State Management
+- State file: `.alchemy/state.json`
+- Dev: can commit for reproducibility
+- Staging/Prod: ephemeral in CI, or use remote storage
 
 ### CI Pipeline (per env)
 1. biome + typecheck
 2. vitest
-3. build bundles
-4. terraform plan/apply
-5. wrangler deploy each worker
-6. wrangler secrets (if changed)
-7. playwright smoke (staging)
+3. build bundles (Astro, workers)
+4. `pnpm deploy:${env}` (runs alchemy.run.ts)
+5. playwright smoke (staging)
 
 ---
 

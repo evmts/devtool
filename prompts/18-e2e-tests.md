@@ -9,7 +9,7 @@
 
 ## Pre-Flight Check
 Required before starting:
-- [ ] `ALCHEMY_API_KEY` exists in .dev.vars or environment
+- [ ] `JSON_RPC_URL` exists in .dev.vars or environment
 - [ ] `INDEX_SUPPLY_API_KEY` exists in .dev.vars or environment
 - [ ] `CLOUDFLARE_API_KEY` exists in .dev.vars or environment
 - [ ] Human input: Known test tx hashes on Base for determinism
@@ -47,6 +47,7 @@ Playwright tests for core flows with deterministic fixtures.
 - `packages/e2e/tests/simulation.spec.ts`
 - `packages/e2e/tests/offline.spec.ts`
 - `packages/e2e/tests/userop.spec.ts`
+- `packages/e2e/tests/accessibility.spec.ts`
 
 ## Test Cases
 - [ ] search -> tx -> debugger -> jump to revert

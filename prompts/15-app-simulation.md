@@ -9,7 +9,7 @@
 
 ## Pre-Flight Check
 Required before starting:
-- [x] `ALCHEMY_API_KEY` exists in .dev.vars or environment
+- [x] None required for current mock implementation
 
 If any unchecked, STOP and ask user to provide missing items.
 
@@ -33,7 +33,7 @@ Simulation form + result page with re-simulate flow (latest-only in UI).
 - [x] Create components/sim/FunctionInputs.tsx
 - [x] Create components/sim/TxContext.tsx
 - [x] Create components/sim/StateOverrides.tsx
-- [x] Store sim artifacts for permalink (R2-backed; re-run on miss)
+- [x] Store sim artifacts for permalink (IndexedDB-backed; R2 deferred)
 
 ## Files to Create
 - `packages/app/src/pages/app/simulate/index.astro`
@@ -54,9 +54,9 @@ Simulation form + result page with re-simulate flow (latest-only in UI).
 - [x] Permalink loads simulation (sim/[id].astro)
 
 ## Verification
-- [x] Simulate USDC transfer (ContractSelector + FunctionInputs)
-- [x] Result matches expected (Tevm worker integration)
-- [x] Debug button opens debugger (sim/[id]/debug.astro)
+- [x] Simulation form flows end-to-end (ContractSelector + FunctionInputs)
+- [x] Result renders from mock execution and is stored in IndexedDB
+- [ ] Debug button opens debugger (sim/[id]/debug.astro) - route pending
 - [x] Offline re-run works (IndexedDB + SW caching)
 
 ## Dependencies
@@ -76,7 +76,7 @@ Simulation form + result page with re-simulate flow (latest-only in UI).
 
 **ContractSelector.tsx** - Contract address input
 - Address validation with 0x prefix
-- ABI fetch from /api/contracts endpoint
+- ABI fetch from /contracts endpoint
 - Verified/unverified status badge
 - Contract name display
 
@@ -124,3 +124,4 @@ Simulation form + result page with re-simulate flow (latest-only in UI).
 - Function overload disambiguation
 - Tevm web worker integration for actual simulation
 - R2 backend for shared simulation links
+- Debug route for simulations (/app/sim/[id]/debug)

@@ -27,6 +27,13 @@ Arguments: $ARGUMENTS
 
 5. **IF STUCK**: Leave a comment in the code explaining what didn't work, then hand off. Don't spin.
 
+6. **ZERO TOLERANCE FOR BROKEN REPO**: The repo must ALWAYS pass typecheck and lint. No exceptions.
+   - **NEVER suppress lint rules** (no `// biome-ignore`, no `eslint-disable`, no config changes to disable rules)
+   - **NEVER work around issues** (no casting to `any`, no `!` assertions to silence type errors)
+   - **NEVER leave pre-existing issues unfixed** - if the repo is broken when you start, fix it first
+   - **FIX THE ROOT CAUSE** - every lint error exists for a reason (accessibility, type safety, code quality)
+   - If you inherit a broken repo, fixing lint/type errors IS your first piece of work
+
 ## Workflow
 
 ### If --fix-review is provided:

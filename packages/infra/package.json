@@ -2,5 +2,6 @@
 	"name": "@devtool/infra",
 	"version": "0.0.0",
 	"private": true,
-	"description": "Terraform infrastructure for devtool"
+	"type": "module",
+	"description": "Alchemy IaC for Cloudflare Workers deployment"
 }

@@ -9,7 +9,7 @@
 
 ## Pre-Flight Check
 Required before starting:
-- [x] `ALCHEMY_API_KEY` exists in .dev.vars or environment
+- [x] `JSON_RPC_URL` exists in .dev.vars or environment
 
 If any unchecked, STOP and ask user to provide missing items.
 
@@ -17,7 +17,7 @@ If any unchecked, STOP and ask user to provide missing items.
 Sync DO exists. Need block processing to generate write-sets.
 
 ## Objective
-Poll Alchemy for new blocks, execute with Tevm, emit write-sets (writes only) to sync DO and advance processedHead.
+Poll upstream RPC for new blocks, execute with Tevm, emit write-sets (writes only) to sync DO and advance processedHead.
 
 ## Research Phase
 1. Fetch: tevm.sh/llms.txt for execution API
@@ -30,7 +30,7 @@ Poll Alchemy for new blocks, execute with Tevm, emit write-sets (writes only) to
 - [x] Create src/index.ts - alarm-triggered processor
 - [x] Create src/executor.ts - Tevm block execution
 - [x] Create src/write-set.ts - extract written addresses (SSTORE/code/balance only)
-- [x] Create src/alchemy.ts - block/tx fetching
+- [x] Create src/alchemy.ts - block/tx fetching (RPC provider wrapper)
 - [x] Wire to BlockFeedDO for write-set storage
 - [x] Handle reorgs (detect via parent hash)
 
@@ -38,7 +38,7 @@ Poll Alchemy for new blocks, execute with Tevm, emit write-sets (writes only) to
 - `packages/worker-block/src/index.ts` - BlockFeedDO with alarm-triggered processing
 - `packages/worker-block/src/executor.ts` - Tevm block executor (simplified MVP)
 - `packages/worker-block/src/write-set.ts` - Write-set extraction and builder
-- `packages/worker-block/src/alchemy.ts` - Alchemy RPC client for block/tx fetching
+- `packages/worker-block/src/alchemy.ts` - RPC client for block/tx fetching
 - `packages/worker-block/wrangler.toml` - Worker config with DO binding
 - `packages/worker-block/tsconfig.json` - TypeScript config (existed)
 

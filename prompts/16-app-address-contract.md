@@ -37,9 +37,11 @@ Address detail (EOA/contract), contract code viewer.
 - `packages/app/src/pages/app/address/[address].astro`
 - `packages/app/src/pages/app/contract/[address].astro`
 - `packages/app/src/components/address/AddressHeader.tsx`
+- `packages/app/src/components/address/AddressPageContent.tsx`
 - `packages/app/src/components/address/AddressTxList.tsx`
 - `packages/app/src/components/contract/ContractCode.tsx`
 - `packages/app/src/components/contract/ContractABI.tsx`
+- `packages/app/src/components/contract/ContractPageContent.tsx`
 - `packages/app/src/components/CodeViewer.tsx`
 
 ## Test Cases
@@ -57,6 +59,7 @@ Address detail (EOA/contract), contract code viewer.
 ## Known Gaps
 - AddressUserOps deferred to Phase 17 (UserOp-specific)
 - Some inline styles remain (minor, functional)
+- Address/contract data is still mocked (RPC + IndexSupply wiring pending)
 
 ## Dependencies
 - Requires: 15-app-simulation
