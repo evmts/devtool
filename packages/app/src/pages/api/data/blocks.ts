@@ -25,9 +25,22 @@ function getMockBlocks(cursor?: string, direction?: string) {
   const firstNum = blocks[0]?.num ?? baseNum;
   const lastNum = blocks[blocks.length - 1]?.num ?? baseNum;
 
+  // Cursors for pagination:
+  // - next: continue in same direction (older for "next", newer for "prev")
+  // - prev: go back (newer for "next", older for "prev")
+  if (direction === "prev") {
+    // Paging to newer blocks
+    return {
+      blocks,
+      next: String(firstNum - 1),  // Go back to older blocks
+      prev: lastNum < 20000100 ? String(lastNum + 1) : "",  // Continue to newer if more exist
+    };
+  }
+
+  // Default: paging to older blocks (or initial load)
   return {
     blocks,
-    next: String(lastNum - 1),  // Continue to older blocks
+    next: lastNum > 1 ? String(lastNum - 1) : "",  // Continue to older blocks
     prev: cursor ? String(firstNum + 1) : "",  // Go back to newer blocks
   };
 }
