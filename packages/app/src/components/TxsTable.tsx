@@ -116,8 +116,7 @@ export default function TxsTable(props: Props) {
                     role="link"
                     onClick={() => window.location.href = `/app/tx/${tx.hash}`}
                     onKeyDown={(e) => {
-                      if (e.key === 'Enter' || e.key === ' ') {
-                        e.preventDefault()
+                      if (e.key === 'Enter') {
                         window.location.href = `/app/tx/${tx.hash}`
                       }
                     }}

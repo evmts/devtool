@@ -104,8 +104,7 @@ export default function BlocksTable(props: Props) {
                     role="link"
                     onClick={() => window.location.href = `/app/block/${block.number}`}
                     onKeyDown={(e) => {
-                      if (e.key === 'Enter' || e.key === ' ') {
-                        e.preventDefault()
+                      if (e.key === 'Enter') {
                         window.location.href = `/app/block/${block.number}`
                       }
                     }}
