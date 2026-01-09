@@ -1,4 +1,4 @@
-import { JSX, createSignal, Show } from 'solid-js';
+import { JSX, createSignal, Show, onCleanup } from 'solid-js';
 
 export interface TooltipProps {
   /** Tooltip content */
@@ -22,6 +22,13 @@ export function Tooltip(props: TooltipProps) {
 
   const position = () => props.position ?? 'top';
   const delay = () => props.delay ?? 200;
+
+  // Clean up timeout on unmount
+  onCleanup(() => {
+    if (timeoutId) {
+      clearTimeout(timeoutId);
+    }
+  });
 
   const handleMouseEnter = () => {
     timeoutId = window.setTimeout(() => setVisible(true), delay());
