@@ -194,3 +194,9 @@ export {
   type BlockByNumberQueryParams,
   type IndexSupplyRequest,
 } from './utils/index.js'
+
+// Test IDs for E2E testing
+export {
+  TEST_IDS,
+  type TestId,
+} from './test-ids.js'

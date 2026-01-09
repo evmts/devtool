@@ -1,6 +1,7 @@
 ---
 import Sidebar from "../components/Sidebar";
 import TopBar from "../components/TopBar";
+import { SkipLink } from "../components/ui/SkipLink";
 import { mintToken, DEFAULT_TOKEN_TTL } from "@devtool/shared";
 
 // Import fonts
@@ -54,6 +55,7 @@ if (authSecret) {
 		<!-- Design tokens and base styles are imported in frontmatter -->
 	</head>
 	<body>
+		<SkipLink client:load />
 		<!-- Auth token bootstrap for client-side RPC -->
 		<script id="__bootstrap" type="application/json" set:html={JSON.stringify(bootstrapData)}></script>
 		<div class="app-shell">
@@ -63,7 +65,7 @@ if (authSecret) {
 			<aside class="sidebar-area">
 				<Sidebar client:load />
 			</aside>
-			<main class="main-content-area">
+			<main id="main-content" class="main-content-area">
 				<slot />
 			</main>
 		</div>

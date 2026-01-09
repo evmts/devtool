@@ -13,3 +13,8 @@ export type { LoadingStepperProps, Step } from './LoadingStepper';
 
 export { Tooltip } from './Tooltip';
 export type { TooltipProps } from './Tooltip';
+
+export { SkipLink } from './SkipLink';
+
+export { LiveRegion } from './LiveRegion';
+export type { LiveRegionProps } from './LiveRegion';
