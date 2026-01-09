@@ -32,7 +32,7 @@ function getMockBlocks(cursor?: string, direction?: string) {
     // Paging to newer blocks
     return {
       blocks,
-      next: String(firstNum - 1),  // Go back to older blocks
+      next: firstNum > 1 ? String(firstNum - 1) : "",  // Go back to older blocks
       prev: lastNum < 20000100 ? String(lastNum + 1) : "",  // Continue to newer if more exist
     };
   }
