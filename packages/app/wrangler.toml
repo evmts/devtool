@@ -3,6 +3,10 @@ main = "dist/_worker.js"
 compatibility_date = "2024-12-30"
 compatibility_flags = ["nodejs_compat"]
 
+[dev]
+port = 8788
+inspector_port = 9235
+
 [assets]
 directory = "dist"
 binding = "ASSETS"
@@ -10,5 +14,66 @@ binding = "ASSETS"
 [observability]
 enabled = true
 
+# Service bindings
+[[services]]
+binding = "RPC"
+service = "devtool-rpc"
+[[services]]
+binding = "SYNC"
+service = "devtool-sync"
+[[services]]
+binding = "CONTRACTS"
+service = "devtool-contracts"
+
+# Analytics Engine binding
+[[analytics_engine_datasets]]
+binding = "METRICS"
+dataset = "devtool_metrics_prod"
+
 [vars]
 CHAIN_ID = "8453"
+
+[env.dev]
+name = "devtool-app-dev"
+[[env.dev.services]]
+binding = "RPC"
+service = "devtool-rpc-dev"
+[[env.dev.services]]
+binding = "SYNC"
+service = "devtool-sync-dev"
+[[env.dev.services]]
+binding = "CONTRACTS"
+service = "devtool-contracts-dev"
+[[env.dev.analytics_engine_datasets]]
+binding = "METRICS"
+dataset = "devtool_metrics_dev"
+
+[env.staging]
+name = "devtool-app-staging"
+[[env.staging.services]]
+binding = "RPC"
+service = "devtool-rpc-staging"
+[[env.staging.services]]
+binding = "SYNC"
+service = "devtool-sync-staging"
+[[env.staging.services]]
+binding = "CONTRACTS"
+service = "devtool-contracts-staging"
+[[env.staging.analytics_engine_datasets]]
+binding = "METRICS"
+dataset = "devtool_metrics_staging"
+
+[env.production]
+name = "devtool-app"
+[[env.production.services]]
+binding = "RPC"
+service = "devtool-rpc"
+[[env.production.services]]
+binding = "SYNC"
+service = "devtool-sync"
+[[env.production.services]]
+binding = "CONTRACTS"
+service = "devtool-contracts"
+[[env.production.analytics_engine_datasets]]
+binding = "METRICS"
+dataset = "devtool_metrics_prod"
