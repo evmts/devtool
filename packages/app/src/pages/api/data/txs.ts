@@ -32,6 +32,21 @@ export async function GET(context: APIContext) {
 
   const cursorBlock = cursorBlockParam ? Number.parseInt(cursorBlockParam, 10) : undefined
   const cursorIdx = cursorIdxParam ? Number.parseInt(cursorIdxParam, 10) : undefined
+
+  // Validate cursor params if provided
+  if (cursorBlockParam && (cursorBlock === undefined || !Number.isFinite(cursorBlock) || cursorBlock < 0)) {
+    return new Response(JSON.stringify({ error: 'Invalid cursor_block parameter' }), {
+      status: 400,
+      headers: { 'Content-Type': 'application/json' },
+    })
+  }
+  if (cursorIdxParam && (cursorIdx === undefined || !Number.isFinite(cursorIdx) || cursorIdx < 0)) {
+    return new Response(JSON.stringify({ error: 'Invalid cursor_idx parameter' }), {
+      status: 400,
+      headers: { 'Content-Type': 'application/json' },
+    })
+  }
+
   const cursor = cursorBlock !== undefined && cursorIdx !== undefined
     ? { blockNum: cursorBlock, txIdx: cursorIdx }
     : undefined

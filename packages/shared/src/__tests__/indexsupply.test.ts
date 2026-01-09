@@ -106,7 +106,7 @@ describe('indexsupply query builders', () => {
         chainId: 8453,
       })
     ).toMatchInlineSnapshot(`
-      "SELECT num, hash, parent_hash, timestamp, gas_used, gas_limit, base_fee_per_gas, tx_count, miner
+      "SELECT num, hash, parent_hash, timestamp, gas_used, gas_limit, tx_count, miner
       FROM blocks
       WHERE chain = 8453
         AND num = 123

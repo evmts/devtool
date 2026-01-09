@@ -314,7 +314,7 @@ export function buildBlockByNumberQuery(params: BlockByNumberQueryParams): strin
   const safeChain = escapeNumber(chainId)
   const safeNum = escapeNumber(blockNumber)
 
-  return `SELECT num, hash, parent_hash, timestamp, gas_used, gas_limit, base_fee_per_gas, tx_count, miner
+  return `SELECT num, hash, parent_hash, timestamp, gas_used, gas_limit, tx_count, miner
 FROM blocks
 WHERE chain = ${safeChain}
   AND num = ${safeNum}
