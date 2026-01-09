@@ -1,3 +1,46 @@
 ---
-return Astro.redirect('/app/')
+import FeatureCards from '../components/landing/FeatureCards';
+import QuickActions from '../components/landing/QuickActions';
+import SearchHero from '../components/landing/SearchHero';
+import StatusFooter from '../components/landing/StatusFooter';
+import LandingLayout from '../layouts/LandingLayout.astro';
 ---
+
+<LandingLayout title="Base Explorer - Local-first Debugging">
+	<div class="landing-container">
+		<div class="landing-content">
+			<header class="landing-header">
+				<div class="landing-logo">
+					<div class="landing-logo-icon">
+						<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+							<polygon points="12 2 2 7 12 12 22 7 12 2" />
+							<polyline points="2 17 12 22 22 17" />
+							<polyline points="2 12 12 17 22 12" />
+						</svg>
+					</div>
+					<h1 class="landing-title">Base Explorer</h1>
+				</div>
+				<p class="landing-subtitle">Local-first debugging for Base</p>
+			</header>
+
+			<SearchHero client:load />
+
+			<QuickActions />
+
+			<div class="landing-divider" />
+
+			<FeatureCards />
+
+			<div class="landing-cta">
+				<a href="/app/" class="landing-cta-btn">
+					Enter Dashboard
+					<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+						<line x1="5" y1="12" x2="19" y2="12" />
+						<polyline points="12 5 19 12 12 19" />
+					</svg>
+				</a>
+				<StatusFooter client:load />
+			</div>
+		</div>
+	</div>
+</LandingLayout>
