@@ -26,11 +26,11 @@ export default function BlocksTable(props: Props) {
     inFlight = true
 
     try {
-      const res = await fetchBlocks(limit())
+      const res = await fetchBlocks()
       if (res.error) {
         setError(res.error)
-      } else if (res.data) {
-        setBlocks(res.data)
+      } else if (res.data?.blocks) {
+        setBlocks(res.data.blocks.slice(0, limit()))
         setError(null)
       }
     } catch (err) {
