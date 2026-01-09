@@ -34,6 +34,51 @@ When `reviews/<hash>.md` appears after commit:
 Co-Authored-By: Claude <noreply@anthropic.com>
 ```
 
+### Review File Priority
+- `.critical.md` reviews (typecheck/lint failures, security issues) - MUST fix first
+- Regular `.md` reviews - fix before new work
+
+---
+
+## Ralph - Automated Development Loop
+
+Ralph is an autonomous development agent that runs in a loop, finding and executing the smallest logical piece of work.
+
+### Running Ralph
+```bash
+# Run indefinitely (Ctrl+C to stop)
+bun scripts/ralph.ts
+
+# Run with timeout
+bun scripts/ralph.ts --timeout 60
+
+# Run with eager memory loading
+bun scripts/ralph.ts --remember
+```
+
+### How It Works
+1. Check for `.critical.md` reviews → fix one
+2. Check for regular `reviews/*.md` → fix one
+3. Otherwise → find smallest piece of work from `prompts/status.md`
+4. Execute, commit, sleep 5 minutes, repeat
+
+### Key Files
+- `prompts/status.md` - What needs doing (manually maintained, only incomplete items)
+- `prompts/memory.md` - Short-term context for future ralphs (max 20 entries)
+- `.claude/commands/ralph.md` - The prompt each loop executes
+- `scripts/ralph.ts` - The outer while loop runner
+- `scripts/memory.ts` - Memory management (`bun scripts/memory.ts "your memory"`)
+
+### Writing Memories
+When you discover something useful for future agents:
+```bash
+bun scripts/memory.ts "IndexSupply returns max 100 items per page"
+```
+Memories auto-evict when >20 entries.
+
+### Git Notes
+Ralph automatically adds session transcripts to git notes on successful commits.
+
 ---
 
 ## Project Overview
@@ -44,6 +89,7 @@ A Base-first, local-first block explorer with Tenderly-class simulation and step
 - `docs/PRD.md` - Product requirements
 - `docs/DESIGN.md` - UI design spec
 - `docs/ARCHITECTURE.md` - Engineering architecture
+- `docs/TUI.md` - TUI strategy and feature mapping
 
 ---
 
@@ -52,11 +98,12 @@ A Base-first, local-first block explorer with Tenderly-class simulation and step
 | Layer | Technology |
 |-------|------------|
 | Frontend | Astro (SPA mode) + Solid.js |
+| TUI | OpenTUI (@opentui/solid) + Bun |
 | Backend | Cloudflare Workers (no Pages) |
 | EVM Execution | Tevm (browser + Cloudflare) |
 | State/Cache | Service Worker + Cloudflare edge cache |
 | Data | IndexSupply (logs/txs/blocks), Alchemy (RPC), whatsabi (verified contracts) |
-| IaC | Terraform |
+| IaC | Alchemy (TypeScript-native) |
 | Package Manager | pnpm (monorepo) |
 | Language | TypeScript (Zig only if required) |
 | Linting | Biome |
@@ -69,6 +116,7 @@ A Base-first, local-first block explorer with Tenderly-class simulation and step
 Before implementing, read:
 - **Tevm**: https://tevm.sh/llms.txt
 - **Voltaire**: https://voltaire.tevm.sh/llms.txt
+- **OpenTUI**: Clone `github.com/sst/opentui` to `opentui-ref/` for reference
 
 Follow conventions from these docs for Tevm API usage, types, and patterns.
 
@@ -79,6 +127,7 @@ Follow conventions from these docs for Tevm API usage, types, and patterns.
 ```
 packages/
   app/                  # Astro SSR app worker
+  tui/                  # Terminal UI (OpenTUI + Bun)
   worker-rpc/           # JSON-RPC gateway
   worker-sync/          # Long-poll sync + DO
   worker-block/         # Block processor
@@ -86,7 +135,7 @@ packages/
   worker-metrics/       # Analytics ingestion
   shared/               # Types, schemas, utilities
   e2e/                  # Playwright tests
-  infra/                # Terraform
+  infra/                # Alchemy IaC
 ```
 
 ---
@@ -99,6 +148,12 @@ pnpm install
 
 # Dev server (all workers + app)
 pnpm dev
+
+# TUI dev (runs in terminal)
+pnpm --filter tui dev
+
+# TUI build (creates binary)
+pnpm --filter tui build
 
 # Typecheck
 pnpm typecheck
@@ -282,7 +337,7 @@ After completing any prompt:
 00-project-setup
   └─> 01-shared-types
         └─> 02-shared-utils
-              └─> 03-infra-terraform
+              └─> 03-infra-alchemy
                     ├─> 04-worker-rpc
                     ├─> 05-worker-contracts
                     ├─> 06-worker-sync
@@ -299,7 +354,37 @@ After completing any prompt:
                                                   └─> 17-app-userop
                                                         └─> 18-e2e-tests
                                                               └─> 19-polish
+
+TUI Track (parallel to web app, for rapid prototyping):
+27-tui-setup
+  └─> 28-tui-explorer
+        └─> 29-tui-tx-detail
+              └─> 30-tui-debugger
+                    └─> 31-tui-simulation
+                          └─> 32-tui-address
+                                └─> 33-tui-userop
 ```
+
+### TUI Development Workflow
+
+**TUI-first iteration**: When building new features:
+1. Prototype in TUI for fast feedback (no browser, instant restart)
+2. Test all keyboard nav, edge cases, data flows
+3. Once validated, upstream patterns/logic to web app
+4. Keep TUI in sync as reference implementation
+
+**OpenTUI tips**:
+- Use `<code>` for syntax-highlighted source (tree-sitter built-in)
+- Use `<scrollbox>` for long lists (virtualized)
+- Use `<select>` for navigable lists (j/k built-in)
+- Use `<tab_select>` for tab interfaces
+- Focus management: only one component focused at a time
+- Keyboard: `renderer.keyInput.on("keypress", handler)`
+
+**Bun-specific**:
+- Use `bun:sqlite` for local persistence (replaces IndexedDB)
+- Use `Bun.file()` for file I/O
+- Direct fetch to Alchemy RPC (no SW needed)
 
 ---
 
