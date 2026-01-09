@@ -3,8 +3,8 @@ import type { APIContext } from "astro";
 // Mock data for dev mode
 function getMockBlock(blockNumber: number) {
   const now = Math.floor(Date.now() / 1000);
-  const age = 20000000 - blockNumber;
-  return [{
+  const age = Math.max(0, 20000000 - blockNumber);
+  return {
     num: blockNumber,
     hash: `0x${blockNumber.toString(16).padStart(64, 'a')}`,
     timestamp: now - age * 2,
@@ -12,9 +12,9 @@ function getMockBlock(blockNumber: number) {
     gas_limit: "30000000",
     base_fee_per_gas: "1000000000",
     tx_count: 100 + (blockNumber % 50),
-    parent_hash: `0x${(blockNumber - 1).toString(16).padStart(64, 'b')}`,
+    parent_hash: blockNumber > 0 ? `0x${(blockNumber - 1).toString(16).padStart(64, 'b')}` : `0x${'0'.repeat(64)}`,
     miner: "0x4200000000000000000000000000000000000011",
-  }];
+  };
 }
 
 export async function GET(context: APIContext) {
@@ -29,7 +29,7 @@ export async function GET(context: APIContext) {
   }
 
   const blockNumber = parseInt(numberParam, 10);
-  if (isNaN(blockNumber)) {
+  if (isNaN(blockNumber) || blockNumber < 0) {
     return new Response(JSON.stringify({ error: "Invalid block number" }), {
       status: 400,
       headers: { "Content-Type": "application/json" },
