@@ -15,9 +15,14 @@ export default function ContractSelector(props: ContractSelectorProps) {
 	const [contractName, setContractName] = createSignal<string | undefined>();
 	const [verified, setVerified] = createSignal<boolean | undefined>();
 
+	// Only sync from props when the prop actually changes externally
+	// Using a previous value ref to detect external changes vs user typing
+	let prevPropsValue = props.value;
 	createEffect(() => {
 		const nextValue = props.value ?? "";
-		if (nextValue !== input()) {
+		// Only update if props.value changed (external update), not on every render
+		if (props.value !== prevPropsValue) {
+			prevPropsValue = props.value;
 			setInput(nextValue);
 		}
 	});
