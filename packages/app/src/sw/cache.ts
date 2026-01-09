@@ -14,7 +14,7 @@ const CACHE_API = 'api-v1'
 
 // Patterns for routing
 const STATIC_PATTERN = /\.(js|css|woff2?|png|jpg|svg|ico)$/
-const API_PATTERNS = ['/rpc/', '/sync/', '/contracts/']
+const API_PATTERNS = ["/rpc/", "/sync/", "/contracts/", "/api/data/"];
 const PAGE_PATTERNS = ['/app/']
 
 type Address = `0x${string}`
