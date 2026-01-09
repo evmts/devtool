@@ -104,6 +104,69 @@ export default function AddressPageContent(props: Props) {
           </>
         )}
       </Show>
+      <style>{`
+        .address-page {
+          background: var(--color-bg);
+          min-height: calc(100vh - 60px);
+        }
+
+        .loading-state,
+        .error-state {
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+          justify-content: center;
+          padding: 80px 20px;
+          color: var(--color-text-muted);
+        }
+
+        .spinner {
+          width: 32px;
+          height: 32px;
+          border: 3px solid var(--color-border);
+          border-top-color: var(--color-primary);
+          border-radius: 50%;
+          animation: spin 1s linear infinite;
+          margin-bottom: 16px;
+        }
+
+        @keyframes spin {
+          to { transform: rotate(360deg); }
+        }
+
+        .tabs {
+          display: flex;
+          gap: 4px;
+          padding: 0 24px;
+          background: var(--color-bg-panel);
+          border-bottom: 1px solid var(--color-border);
+        }
+
+        .tab {
+          padding: 12px 16px;
+          background: transparent;
+          border: none;
+          border-bottom: 2px solid transparent;
+          font-size: 13px;
+          color: var(--color-text-muted);
+          cursor: pointer;
+        }
+
+        .tab:hover {
+          color: var(--color-text);
+        }
+
+        .tab.active {
+          color: var(--color-text);
+          border-bottom-color: var(--color-primary);
+        }
+
+        .coming-soon {
+          padding: 60px 20px;
+          text-align: center;
+          color: var(--color-text-muted);
+        }
+      `}</style>
     </div>
   );
 }
