@@ -1,5 +1,5 @@
-import { createSignal, createEffect, Show, on } from "solid-js";
-import type { StateOverrides as StateOverridesType, Address, Hex } from "@devtool/shared";
+import type { Address, Hex, StateOverrides as StateOverridesType } from '@devtool/shared';
+import { Show, createEffect, createSignal, on } from 'solid-js';
 
 export type StateOverridesProps = {
 	value: StateOverridesType | undefined;
@@ -8,9 +8,7 @@ export type StateOverridesProps = {
 
 export default function StateOverrides(props: StateOverridesProps) {
 	const [expanded, setExpanded] = createSignal(false);
-	const [jsonInput, setJsonInput] = createSignal(
-		props.value ? formatOverrides(props.value) : ""
-	);
+	const [jsonInput, setJsonInput] = createSignal(props.value ? formatOverrides(props.value) : '');
 	const [error, setError] = createSignal<string | undefined>();
 
 	// Sync jsonInput when props.value changes externally
@@ -23,7 +21,7 @@ export default function StateOverrides(props: StateOverridesProps) {
 				if (prevValue === undefined && newValue === undefined) return;
 				if (newValue === prevValue) return;
 
-				const formatted = newValue ? formatOverrides(newValue) : "";
+				const formatted = newValue ? formatOverrides(newValue) : '';
 				setJsonInput(formatted);
 				setError(undefined);
 			},
@@ -47,20 +45,20 @@ export default function StateOverrides(props: StateOverridesProps) {
 			setError(undefined);
 			props.onChange(validated);
 		} catch (err) {
-			setError(err instanceof Error ? err.message : "Invalid JSON");
+			setError(err instanceof Error ? err.message : 'Invalid JSON');
 		}
 	}
 
 	function insertTemplate() {
 		const template = JSON.stringify(
 			{
-				"0x0000000000000000000000000000000000000000": {
-					balance: "0x1000000000000000000",
-					nonce: "0x1",
-					code: "0x",
+				'0x0000000000000000000000000000000000000000': {
+					balance: '0x1000000000000000000',
+					nonce: '0x1',
+					code: '0x',
 					stateDiff: {
-						"0x0000000000000000000000000000000000000000000000000000000000000000":
-							"0x0000000000000000000000000000000000000000000000000000000000000001",
+						'0x0000000000000000000000000000000000000000000000000000000000000000':
+							'0x0000000000000000000000000000000000000000000000000000000000000001',
 					},
 				},
 			},
@@ -92,6 +90,7 @@ export default function StateOverrides(props: StateOverridesProps) {
 				onClick={() => setExpanded(!expanded())}
 			>
 				<svg
+					aria-hidden="true"
 					width="16"
 					height="16"
 					viewBox="0 0 24 24"
@@ -99,15 +98,17 @@ export default function StateOverrides(props: StateOverridesProps) {
 					stroke="currentColor"
 					stroke-width="2"
 					style={{
-						transform: expanded() ? "rotate(90deg)" : "rotate(0deg)",
-						transition: "transform 0.2s ease",
+						transform: expanded() ? 'rotate(90deg)' : 'rotate(0deg)',
+						transition: 'transform 0.2s ease',
 					}}
 				>
 					<path d="M9 18l6-6-6-6" />
 				</svg>
 				State Overrides
 				<Show when={props.value}>
-					<span class="badge badge-primary" style={{'margin-left': 'auto'}}>Active</span>
+					<span class="badge badge-primary" style={{ 'margin-left': 'auto' }}>
+						Active
+					</span>
 				</Show>
 			</button>
 
@@ -129,7 +130,7 @@ export default function StateOverrides(props: StateOverridesProps) {
 						class="form-input"
 						spellcheck={false}
 						rows={10}
-						style={{'resize': 'vertical', 'min-height': '150px'}}
+						style={{ resize: 'vertical', 'min-height': '150px' }}
 					/>
 
 					<Show when={error()}>
@@ -192,17 +193,20 @@ function formatOverrides(overrides: StateOverridesType): string {
 }
 
 function validateOverrides(parsed: unknown): StateOverridesType {
-	if (typeof parsed !== "object" || parsed === null) {
-		throw new Error("Must be an object");
+	if (typeof parsed !== 'object' || parsed === null) {
+		throw new Error('Must be an object');
 	}
 
-	const result: Record<Address, {
-		balance?: bigint;
-		nonce?: bigint;
-		code?: Hex;
-		state?: Record<Hex, Hex>;
-		stateDiff?: Record<Hex, Hex>;
-	}> = {};
+	const result: Record<
+		Address,
+		{
+			balance?: bigint;
+			nonce?: bigint;
+			code?: Hex;
+			state?: Record<Hex, Hex>;
+			stateDiff?: Record<Hex, Hex>;
+		}
+	> = {};
 
 	for (const [address, override] of Object.entries(parsed)) {
 		// Validate address
@@ -210,7 +214,7 @@ function validateOverrides(parsed: unknown): StateOverridesType {
 			throw new Error(`Invalid address: ${address}`);
 		}
 
-		if (typeof override !== "object" || override === null) {
+		if (typeof override !== 'object' || override === null) {
 			throw new Error(`Invalid override for ${address}`);
 		}
 
@@ -224,21 +228,21 @@ function validateOverrides(parsed: unknown): StateOverridesType {
 		const o = override as Record<string, unknown>;
 
 		if (o.balance !== undefined) {
-			if (typeof o.balance !== "string" || !o.balance.startsWith("0x")) {
+			if (typeof o.balance !== 'string' || !o.balance.startsWith('0x')) {
 				throw new Error(`Invalid balance for ${address}`);
 			}
 			entry.balance = BigInt(o.balance);
 		}
 
 		if (o.nonce !== undefined) {
-			if (typeof o.nonce !== "string" || !o.nonce.startsWith("0x")) {
+			if (typeof o.nonce !== 'string' || !o.nonce.startsWith('0x')) {
 				throw new Error(`Invalid nonce for ${address}`);
 			}
 			entry.nonce = BigInt(o.nonce);
 		}
 
 		if (o.code !== undefined) {
-			if (typeof o.code !== "string" || !/^0x[a-fA-F0-9]*$/.test(o.code)) {
+			if (typeof o.code !== 'string' || !/^0x[a-fA-F0-9]*$/.test(o.code)) {
 				throw new Error(`Invalid code for ${address}`);
 			}
 			// Validate even length for bytecode
@@ -249,11 +253,11 @@ function validateOverrides(parsed: unknown): StateOverridesType {
 		}
 
 		if (o.state !== undefined) {
-			entry.state = validateStorageMap(o.state, address, "state");
+			entry.state = validateStorageMap(o.state, address, 'state');
 		}
 
 		if (o.stateDiff !== undefined) {
-			entry.stateDiff = validateStorageMap(o.stateDiff, address, "stateDiff");
+			entry.stateDiff = validateStorageMap(o.stateDiff, address, 'stateDiff');
 		}
 
 		result[address as Address] = entry;
@@ -262,12 +266,8 @@ function validateOverrides(parsed: unknown): StateOverridesType {
 	return result as StateOverridesType;
 }
 
-function validateStorageMap(
-	value: unknown,
-	address: string,
-	field: string
-): Record<Hex, Hex> {
-	if (typeof value !== "object" || value === null) {
+function validateStorageMap(value: unknown, address: string, field: string): Record<Hex, Hex> {
+	if (typeof value !== 'object' || value === null) {
 		throw new Error(`Invalid ${field} for ${address}`);
 	}
 
@@ -277,7 +277,7 @@ function validateStorageMap(
 		if (!/^0x[a-fA-F0-9]{64}$/.test(slot)) {
 			throw new Error(`Invalid slot key in ${field} for ${address}: ${slot}`);
 		}
-		if (typeof val !== "string" || !/^0x[a-fA-F0-9]{64}$/.test(val)) {
+		if (typeof val !== 'string' || !/^0x[a-fA-F0-9]{64}$/.test(val)) {
 			throw new Error(`Invalid slot value in ${field} for ${address}`);
 		}
 		result[slot as Hex] = val as Hex;

@@ -1,6 +1,6 @@
-import { createSignal, Show, For } from "solid-js";
-import TraceTree, { type TraceCall, getCallId } from "../TraceTree";
-import type { TraceStep } from "@devtool/shared";
+import type { TraceStep } from '@devtool/shared';
+import { For, Show, createSignal } from 'solid-js';
+import TraceTree, { type TraceCall, getCallId } from '../TraceTree';
 
 interface TxTraceProps {
 	calls: TraceCall[];
@@ -14,8 +14,8 @@ export default function TxTrace(props: TxTraceProps) {
 	const [showGas, setShowGas] = createSignal(true);
 	const [showStorage, setShowStorage] = createSignal(false);
 	const [showLogs, setShowLogs] = createSignal(false);
-	const [searchQuery, setSearchQuery] = createSignal("");
-	const [filterMode, setFilterMode] = createSignal<"all" | "calls">("calls");
+	const [searchQuery, setSearchQuery] = createSignal('');
+	const [filterMode, setFilterMode] = createSignal<'all' | 'calls'>('calls');
 
 	const filteredCalls = () => {
 		const query = searchQuery().toLowerCase();
@@ -38,9 +38,7 @@ export default function TxTrace(props: TxTraceProps) {
 			return null;
 		};
 
-		return props.calls
-			.map(filterCall)
-			.filter((c): c is TraceCall => c !== null);
+		return props.calls.map(filterCall).filter((c): c is TraceCall => c !== null);
 	};
 
 	const filteredSteps = () => {
@@ -49,10 +47,10 @@ export default function TxTrace(props: TxTraceProps) {
 		let steps = props.steps;
 
 		if (!showStorage()) {
-			steps = steps.filter((step) => step.op !== "SLOAD" && step.op !== "SSTORE");
+			steps = steps.filter((step) => step.op !== 'SLOAD' && step.op !== 'SSTORE');
 		}
 		if (!showLogs()) {
-			steps = steps.filter((step) => !step.op.startsWith("LOG"));
+			steps = steps.filter((step) => !step.op.startsWith('LOG'));
 		}
 
 		if (!query) return steps;
@@ -70,23 +68,23 @@ export default function TxTrace(props: TxTraceProps) {
 					<button
 						type="button"
 						class="btn"
-						classList={{active: filterMode() === "calls"}}
-						onClick={() => setFilterMode("calls")}
+						classList={{ active: filterMode() === 'calls' }}
+						onClick={() => setFilterMode('calls')}
 					>
 						Calls Only
 					</button>
 					<button
 						type="button"
 						class="btn"
-						classList={{active: filterMode() === "all"}}
-						onClick={() => setFilterMode("all")}
+						classList={{ active: filterMode() === 'all' }}
+						onClick={() => setFilterMode('all')}
 					>
 						Full Trace
 					</button>
 				</div>
 
-				<div class="d-flex align-items-center" style={{gap: '8px'}}>
-					<label class="form-control d-flex align-items-center" style={{gap: '4px'}}>
+				<div class="d-flex align-items-center" style={{ gap: '8px' }}>
+					<label class="form-control d-flex align-items-center" style={{ gap: '4px' }}>
 						<input
 							type="checkbox"
 							checked={showGas()}
@@ -94,7 +92,7 @@ export default function TxTrace(props: TxTraceProps) {
 						/>
 						Gas
 					</label>
-					<label class="form-control d-flex align-items-center" style={{gap: '4px'}}>
+					<label class="form-control d-flex align-items-center" style={{ gap: '4px' }}>
 						<input
 							type="checkbox"
 							checked={showStorage()}
@@ -102,7 +100,7 @@ export default function TxTrace(props: TxTraceProps) {
 						/>
 						Storage
 					</label>
-					<label class="form-control d-flex align-items-center" style={{gap: '4px'}}>
+					<label class="form-control d-flex align-items-center" style={{ gap: '4px' }}>
 						<input
 							type="checkbox"
 							checked={showLogs()}
@@ -112,7 +110,7 @@ export default function TxTrace(props: TxTraceProps) {
 					</label>
 				</div>
 
-				<div style={{ flex: "1", "min-width": "150px", "max-width": "300px" }}>
+				<div style={{ flex: '1', 'min-width': '150px', 'max-width': '300px' }}>
 					<input
 						type="text"
 						placeholder="Search trace..."
@@ -122,7 +120,7 @@ export default function TxTrace(props: TxTraceProps) {
 					/>
 				</div>
 
-				<Show when={props.calls.some(c => hasRevert(c))}>
+				<Show when={props.calls.some((c) => hasRevert(c))}>
 					<button
 						type="button"
 						onClick={() => {
@@ -131,7 +129,15 @@ export default function TxTrace(props: TxTraceProps) {
 						}}
 						class="btn btn-revert"
 					>
-						<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+						<svg
+							width="14"
+							height="14"
+							viewBox="0 0 24 24"
+							fill="none"
+							stroke="currentColor"
+							stroke-width="2"
+						>
+							<title>Revert warning</title>
 							<circle cx="12" cy="12" r="10" />
 							<line x1="12" y1="8" x2="12" y2="12" />
 							<line x1="12" y1="16" x2="12.01" y2="16" />
@@ -141,7 +147,7 @@ export default function TxTrace(props: TxTraceProps) {
 				</Show>
 			</div>
 
-			<Show when={filterMode() === "calls"}>
+			<Show when={filterMode() === 'calls'}>
 				<div class="trace-content">
 					<TraceTree
 						calls={filteredCalls()}
@@ -152,30 +158,35 @@ export default function TxTrace(props: TxTraceProps) {
 				</div>
 			</Show>
 
-			<Show when={filterMode() === "all"}>
-				<div class="trace-content font-mono" style={{'font-size': '13px'}}>
+			<Show when={filterMode() === 'all'}>
+				<div class="trace-content font-mono" style={{ 'font-size': '13px' }}>
 					<Show
 						when={props.steps && props.steps.length > 0}
 						fallback={
-							<div class="text-muted" style={{ padding: "16px" }}>
+							<div class="text-muted" style={{ padding: '16px' }}>
 								Full trace is unavailable. Open the debugger for opcode stepping.
 							</div>
 						}
 					>
 						<For each={filteredSteps()}>
 							{(step) => (
-								<div class="d-flex align-items-center" style={{gap: '12px', 'padding': '4px 8px', 'border-bottom': '1px solid var(--color-border)'}}>
-									<span class="text-muted" style={{ width: "60px", "text-align": "right" }}>
-										{step.pc.toString(16).padStart(4, "0")}
+								<div
+									class="d-flex align-items-center"
+									style={{
+										gap: '12px',
+										padding: '4px 8px',
+										'border-bottom': '1px solid var(--color-border)',
+									}}
+								>
+									<span class="text-muted" style={{ width: '60px', 'text-align': 'right' }}>
+										{step.pc.toString(16).padStart(4, '0')}
 									</span>
-									<span class="text-muted" style={{ width: "40px" }}>
+									<span class="text-muted" style={{ width: '40px' }}>
 										{step.depth}
 									</span>
-									<span style={{ flex: "1", "font-weight": "500" }}>
-										{step.op}
-									</span>
+									<span style={{ flex: '1', 'font-weight': '500' }}>{step.op}</span>
 									<Show when={showGas()}>
-										<span class="text-muted" style={{ width: "80px", "text-align": "right" }}>
+										<span class="text-muted" style={{ width: '80px', 'text-align': 'right' }}>
 											{step.gasCost.toString()}
 										</span>
 									</Show>
@@ -196,11 +207,15 @@ export default function TxTrace(props: TxTraceProps) {
 						</div>
 						<div class="data-item">
 							<div class="label">From</div>
-							<div class="value font-mono" style={{'word-break': 'break-all'}}>{props.selectedCall?.from}</div>
+							<div class="value font-mono" style={{ 'word-break': 'break-all' }}>
+								{props.selectedCall?.from}
+							</div>
 						</div>
 						<div class="data-item">
 							<div class="label">To</div>
-							<div class="value font-mono" style={{'word-break': 'break-all'}}>{props.selectedCall?.to}</div>
+							<div class="value font-mono" style={{ 'word-break': 'break-all' }}>
+								{props.selectedCall?.to}
+							</div>
 						</div>
 						<Show when={props.selectedCall?.function}>
 							<div class="data-item">
@@ -221,32 +236,50 @@ export default function TxTrace(props: TxTraceProps) {
 							</div>
 						</Show>
 						<Show when={props.selectedCall?.error}>
-							<div class="data-item" style={{ "grid-column": "1 / -1" }}>
-								<div class="label" style={{'color': 'var(--color-error)'}}>Error</div>
-								<div class="value font-mono" style={{'color': 'var(--color-error)'}}>{props.selectedCall?.error}</div>
+							<div class="data-item" style={{ 'grid-column': '1 / -1' }}>
+								<div class="label" style={{ color: 'var(--color-error)' }}>
+									Error
+								</div>
+								<div class="value font-mono" style={{ color: 'var(--color-error)' }}>
+									{props.selectedCall?.error}
+								</div>
 							</div>
 						</Show>
 						<Show when={props.selectedCall?.revertReason}>
-							<div class="data-item" style={{ "grid-column": "1 / -1" }}>
-								<div class="label" style={{'color': 'var(--color-error)'}}>Revert Reason</div>
-								<div class="value font-mono" style={{'color': 'var(--color-error)'}}>{props.selectedCall?.revertReason}</div>
+							<div class="data-item" style={{ 'grid-column': '1 / -1' }}>
+								<div class="label" style={{ color: 'var(--color-error)' }}>
+									Revert Reason
+								</div>
+								<div class="value font-mono" style={{ color: 'var(--color-error)' }}>
+									{props.selectedCall?.revertReason}
+								</div>
 							</div>
 						</Show>
 					</div>
 
 					<Show when={props.selectedCall?.input}>
-						<div style={{ "margin-top": "12px" }}>
-							<div class="label" style={{'margin-bottom': '4px'}}>Input</div>
-							<div class="input-data-view font-mono" style={{'font-size': '12px', 'max-height': '80px'}}>
+						<div style={{ 'margin-top': '12px' }}>
+							<div class="label" style={{ 'margin-bottom': '4px' }}>
+								Input
+							</div>
+							<div
+								class="input-data-view font-mono"
+								style={{ 'font-size': '12px', 'max-height': '80px' }}
+							>
 								{props.selectedCall?.input}
 							</div>
 						</div>
 					</Show>
 
 					<Show when={props.selectedCall?.output}>
-						<div style={{ "margin-top": "12px" }}>
-							<div class="label" style={{'margin-bottom': '4px'}}>Output</div>
-							<div class="input-data-view font-mono" style={{'font-size': '12px', 'max-height': '80px'}}>
+						<div style={{ 'margin-top': '12px' }}>
+							<div class="label" style={{ 'margin-bottom': '4px' }}>
+								Output
+							</div>
+							<div
+								class="input-data-view font-mono"
+								style={{ 'font-size': '12px', 'max-height': '80px' }}
+							>
 								{props.selectedCall?.output}
 							</div>
 						</div>

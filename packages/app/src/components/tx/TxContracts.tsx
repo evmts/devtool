@@ -1,4 +1,4 @@
-import { createSignal, For, Show } from "solid-js";
+import { For, Show, createSignal } from 'solid-js';
 
 export interface TxContractItem {
 	address: string;
@@ -15,15 +15,16 @@ function shortAddress(address: string): string {
 }
 
 export default function TxContracts(props: TxContractsProps) {
-	const [searchQuery, setSearchQuery] = createSignal("");
+	const [searchQuery, setSearchQuery] = createSignal('');
 
 	const filtered = () => {
 		const query = searchQuery().toLowerCase();
 		if (!query) return props.contracts;
 
-		return props.contracts.filter((contract) =>
-			contract.address.toLowerCase().includes(query) ||
-			(contract.name?.toLowerCase()?.includes(query) ?? false)
+		return props.contracts.filter(
+			(contract) =>
+				contract.address.toLowerCase().includes(query) ||
+				(contract.name?.toLowerCase()?.includes(query) ?? false)
 		);
 	};
 
@@ -32,12 +33,12 @@ export default function TxContracts(props: TxContractsProps) {
 			<div
 				class="contracts-toolbar"
 				style={{
-					display: "flex",
-					"align-items": "center",
-					gap: "12px",
-					padding: "12px 16px",
-					"border-bottom": "1px solid var(--color-border)",
-					"flex-wrap": "wrap",
+					display: 'flex',
+					'align-items': 'center',
+					gap: '12px',
+					padding: '12px 16px',
+					'border-bottom': '1px solid var(--color-border)',
+					'flex-wrap': 'wrap',
 				}}
 			>
 				<input
@@ -46,31 +47,31 @@ export default function TxContracts(props: TxContractsProps) {
 					value={searchQuery()}
 					onInput={(e) => setSearchQuery(e.currentTarget.value)}
 					style={{
-						padding: "6px 10px",
-						background: "var(--color-bg)",
-						border: "1px solid var(--color-border)",
-						"border-radius": "4px",
-						color: "var(--color-text)",
-						"font-size": "12px",
-						outline: "none",
-						"min-width": "180px",
+						padding: '6px 10px',
+						background: 'var(--color-bg)',
+						border: '1px solid var(--color-border)',
+						'border-radius': '4px',
+						color: 'var(--color-text)',
+						'font-size': '12px',
+						outline: 'none',
+						'min-width': '180px',
 					}}
 				/>
 
-				<span style={{ "font-size": "12px", color: "var(--color-text-muted)" }}>
-					{props.contracts.length} contract{props.contracts.length === 1 ? "" : "s"}
+				<span style={{ 'font-size': '12px', color: 'var(--color-text-muted)' }}>
+					{props.contracts.length} contract{props.contracts.length === 1 ? '' : 's'}
 				</span>
 			</div>
 
 			<div
 				class="contracts-list"
 				style={{
-					padding: "16px",
-					display: "flex",
-					"flex-direction": "column",
-					gap: "8px",
-					"max-height": "500px",
-					overflow: "auto",
+					padding: '16px',
+					display: 'flex',
+					'flex-direction': 'column',
+					gap: '8px',
+					'max-height': '500px',
+					overflow: 'auto',
 				}}
 			>
 				<Show
@@ -78,12 +79,12 @@ export default function TxContracts(props: TxContractsProps) {
 					fallback={
 						<div
 							style={{
-								padding: "32px",
-								"text-align": "center",
-								color: "var(--color-text-muted)",
+								padding: '32px',
+								'text-align': 'center',
+								color: 'var(--color-text-muted)',
 							}}
 						>
-							{props.contracts.length === 0 ? "No contracts involved" : "No matching contracts"}
+							{props.contracts.length === 0 ? 'No contracts involved' : 'No matching contracts'}
 						</div>
 					}
 				>
@@ -93,23 +94,26 @@ export default function TxContracts(props: TxContractsProps) {
 								href={`/app/contract/${contract.address}`}
 								class="contract-item"
 								style={{
-									display: "flex",
-									"align-items": "center",
-									"justify-content": "space-between",
-									gap: "12px",
-									padding: "12px 14px",
-									background: "var(--color-bg-panel)",
-									border: "1px solid var(--color-border)",
-									"border-radius": "6px",
-									color: "var(--color-text)",
-									"text-decoration": "none",
+									display: 'flex',
+									'align-items': 'center',
+									'justify-content': 'space-between',
+									gap: '12px',
+									padding: '12px 14px',
+									background: 'var(--color-bg-panel)',
+									border: '1px solid var(--color-border)',
+									'border-radius': '6px',
+									color: 'var(--color-text)',
+									'text-decoration': 'none',
 								}}
 							>
-								<div style={{ display: "flex", "flex-direction": "column", gap: "4px" }}>
-									<span style={{ "font-size": "13px", "font-weight": "500" }}>
-										{contract.name || "Unknown Contract"}
+								<div style={{ display: 'flex', 'flex-direction': 'column', gap: '4px' }}>
+									<span style={{ 'font-size': '13px', 'font-weight': '500' }}>
+										{contract.name || 'Unknown Contract'}
 									</span>
-									<span class="font-mono" style={{ "font-size": "12px", color: "var(--color-text-muted)" }}>
+									<span
+										class="font-mono"
+										style={{ 'font-size': '12px', color: 'var(--color-text-muted)' }}
+									>
 										{shortAddress(contract.address)}
 									</span>
 								</div>
@@ -118,11 +122,11 @@ export default function TxContracts(props: TxContractsProps) {
 									<span
 										class="badge"
 										classList={{
-											"badge-success": contract.verified,
-											"badge-warning": contract.verified === false,
+											'badge-success': contract.verified,
+											'badge-warning': contract.verified === false,
 										}}
 									>
-										{contract.verified ? "Verified" : "Unverified"}
+										{contract.verified ? 'Verified' : 'Unverified'}
 									</span>
 								</Show>
 							</a>

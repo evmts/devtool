@@ -3,17 +3,13 @@
  * Visible only when focused.
  */
 export function SkipLink() {
-  return (
-    <>
-      <a
-        href="#main-content"
-        class="skip-link"
-        data-testid="skip-link"
-      >
-        Skip to main content
-      </a>
+	return (
+		<>
+			<a href="#main-content" class="skip-link" data-testid="skip-link">
+				Skip to main content
+			</a>
 
-      <style>{`
+			<style>{`
         .skip-link {
           position: fixed;
           top: -100%;
@@ -36,6 +32,6 @@ export function SkipLink() {
           outline-offset: 2px;
         }
       `}</style>
-    </>
-  );
+		</>
+	);
 }

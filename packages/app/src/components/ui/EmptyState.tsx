@@ -2,39 +2,39 @@ import type { JSX } from 'solid-js';
 import { Show } from 'solid-js';
 
 export interface EmptyStateProps {
-  /** Icon to display */
-  icon?: JSX.Element;
-  /** Main title text */
-  title: string;
-  /** Description text */
-  description?: string;
-  /** Optional action button */
-  action?: JSX.Element;
-  /** Additional CSS class */
-  class?: string;
+	/** Icon to display */
+	icon?: JSX.Element;
+	/** Main title text */
+	title: string;
+	/** Description text */
+	description?: string;
+	/** Optional action button */
+	action?: JSX.Element;
+	/** Additional CSS class */
+	class?: string;
 }
 
 /**
  * Empty state component for when there's no data to display.
  */
 export function EmptyState(props: EmptyStateProps) {
-  return (
-    <div class={`empty-state ${props.class ?? ''}`} data-testid="empty-state">
-      <Show when={props.icon}>
-        <div class="empty-state__icon">{props.icon}</div>
-      </Show>
+	return (
+		<div class={`empty-state ${props.class ?? ''}`} data-testid="empty-state">
+			<Show when={props.icon}>
+				<div class="empty-state__icon">{props.icon}</div>
+			</Show>
 
-      <h3 class="empty-state__title">{props.title}</h3>
+			<h3 class="empty-state__title">{props.title}</h3>
 
-      <Show when={props.description}>
-        <p class="empty-state__description">{props.description}</p>
-      </Show>
+			<Show when={props.description}>
+				<p class="empty-state__description">{props.description}</p>
+			</Show>
 
-      <Show when={props.action}>
-        <div class="empty-state__action">{props.action}</div>
-      </Show>
+			<Show when={props.action}>
+				<div class="empty-state__action">{props.action}</div>
+			</Show>
 
-      <style>{`
+			<style>{`
         .empty-state {
           display: flex;
           flex-direction: column;
@@ -79,6 +79,6 @@ export function EmptyState(props: EmptyStateProps) {
           margin-top: var(--space-2);
         }
       `}</style>
-    </div>
-  );
+		</div>
+	);
 }

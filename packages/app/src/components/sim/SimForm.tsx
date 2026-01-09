@@ -1,15 +1,10 @@
-import { createSignal, Show } from "solid-js";
-import type { Address, Hex, Abi, StateOverrides as StateOverridesType } from "@devtool/shared";
-import ContractSelector from "./ContractSelector";
-import FunctionInputs from "./FunctionInputs";
-import TxContext from "./TxContext";
-import StateOverrides from "./StateOverrides";
-import {
-	generateSimId,
-	saveSim,
-	type SimInput,
-	type SimId,
-} from "../../lib/sim-store";
+import type { Abi, Address, Hex, StateOverrides as StateOverridesType } from '@devtool/shared';
+import { Show, createSignal } from 'solid-js';
+import { type SimId, type SimInput, generateSimId, saveSim } from '../../lib/sim-store';
+import ContractSelector from './ContractSelector';
+import FunctionInputs from './FunctionInputs';
+import StateOverrides from './StateOverrides';
+import TxContext from './TxContext';
 
 export type SimFormProps = {
 	/** Optional callback - if not provided, navigates directly */
@@ -27,7 +22,6 @@ export default function SimForm(props: SimFormProps) {
 	const [from, setFrom] = createSignal<Address | undefined>();
 	const [value, setValue] = createSignal<bigint | undefined>();
 	const [gas, setGas] = createSignal<bigint | undefined>();
-	const [gasPrice, setGasPrice] = createSignal<bigint | undefined>();
 	const [stateOverrides, setStateOverrides] = createSignal<StateOverridesType | undefined>();
 
 	// UI state
@@ -53,12 +47,12 @@ export default function SimForm(props: SimFormProps) {
 
 		// Validation
 		if (!contractAddress()) {
-			setError("Contract address is required");
+			setError('Contract address is required');
 			return;
 		}
 
 		if (!calldata()) {
-			setError("Calldata is required - select a function or enter raw calldata");
+			setError('Calldata is required - select a function or enter raw calldata');
 			return;
 		}
 
@@ -98,7 +92,7 @@ export default function SimForm(props: SimFormProps) {
 				window.location.href = `/app/sim/${simId}`;
 			}
 		} catch (err) {
-			setError(err instanceof Error ? err.message : "Failed to start simulation");
+			setError(err instanceof Error ? err.message : 'Failed to start simulation');
 		} finally {
 			setSubmitting(false);
 		}
@@ -118,9 +112,13 @@ export default function SimForm(props: SimFormProps) {
 	}
 
 	return (
-		<form class="d-flex" style={{'flex-direction': 'column', 'gap': '24px'}} onSubmit={handleSubmit}>
+		<form
+			class="d-flex"
+			style={{ 'flex-direction': 'column', gap: '24px' }}
+			onSubmit={handleSubmit}
+		>
 			<div class="form-grid">
-				<div class="form-grid-col d-flex" style={{'flex-direction': 'column', 'gap': '16px'}}>
+				<div class="form-grid-col d-flex" style={{ 'flex-direction': 'column', gap: '16px' }}>
 					<h3>Target & Inputs</h3>
 
 					<ContractSelector
@@ -131,33 +129,25 @@ export default function SimForm(props: SimFormProps) {
 
 					<div class="form-section-divider" />
 
-					<FunctionInputs
-						abi={abi()}
-						onCalldataChange={handleCalldataChange}
-					/>
+					<FunctionInputs abi={abi()} onCalldataChange={handleCalldataChange} />
 				</div>
 
-				<div class="form-grid-col d-flex" style={{'flex-direction': 'column', 'gap': '16px'}}>
+				<div class="form-grid-col d-flex" style={{ 'flex-direction': 'column', gap: '16px' }}>
 					<h3>Transaction Context</h3>
 
 					<TxContext
 						from={from()}
 						value={value()}
 						gas={gas()}
-						gasPrice={gasPrice()}
 						onFromChange={setFrom}
 						onValueChange={setValue}
 						onGasChange={setGas}
-						onGasPriceChange={setGasPrice}
 					/>
 
 					<div class="form-section-divider" />
 
 					<h4>Advanced</h4>
-					<StateOverrides
-						value={stateOverrides()}
-						onChange={setStateOverrides}
-					/>
+					<StateOverrides value={stateOverrides()} onChange={setStateOverrides} />
 				</div>
 			</div>
 
@@ -166,12 +156,7 @@ export default function SimForm(props: SimFormProps) {
 			</Show>
 
 			<div class="form-actions">
-				<button
-					type="button"
-					onClick={handleReset}
-					class="btn"
-					disabled={submitting()}
-				>
+				<button type="button" onClick={handleReset} class="btn" disabled={submitting()}>
 					Reset
 				</button>
 				<button
@@ -179,7 +164,7 @@ export default function SimForm(props: SimFormProps) {
 					class="btn primary"
 					disabled={submitting() || !contractAddress() || !calldata()}
 				>
-					{submitting() ? "Simulating..." : "Simulate"}
+					{submitting() ? 'Simulating...' : 'Simulate'}
 				</button>
 			</div>
 		</form>

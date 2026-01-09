@@ -1,5 +1,5 @@
-import { createSignal, Show } from "solid-js";
-import type { Address } from "@devtool/shared";
+import type { Address } from '@devtool/shared';
+import { Show, createSignal } from 'solid-js';
 
 export type TxContextProps = {
 	from: Address | undefined;
@@ -11,17 +11,15 @@ export type TxContextProps = {
 };
 
 export default function TxContext(props: TxContextProps) {
-	const [fromInput, setFromInput] = createSignal(props.from ?? "");
+	const [fromInput, setFromInput] = createSignal(props.from ?? '');
 	const [valueInput, setValueInput] = createSignal(
-		props.value !== undefined ? formatWei(props.value) : ""
+		props.value !== undefined ? formatWei(props.value) : ''
 	);
-	const [gasInput, setGasInput] = createSignal(
-		props.gas !== undefined ? props.gas.toString() : ""
-	);
+	const [gasInput, setGasInput] = createSignal(props.gas !== undefined ? props.gas.toString() : '');
 	const [fromError, setFromError] = createSignal<string | undefined>();
 	const [valueError, setValueError] = createSignal<string | undefined>();
 	const [gasError, setGasError] = createSignal<string | undefined>();
-	const [valueUnit, setValueUnit] = createSignal<"eth" | "wei">("eth");
+	const [valueUnit, setValueUnit] = createSignal<'eth' | 'wei'>('eth');
 
 	function handleFromChange(value: string) {
 		setFromInput(value);
@@ -34,7 +32,7 @@ export default function TxContext(props: TxContextProps) {
 		}
 
 		if (!/^0x[a-fA-F0-9]{40}$/.test(trimmed)) {
-			setFromError("Invalid address");
+			setFromError('Invalid address');
 			return;
 		}
 
@@ -53,16 +51,15 @@ export default function TxContext(props: TxContextProps) {
 		}
 
 		try {
-			const wei =
-				valueUnit() === "eth" ? parseEthToWei(trimmed) : BigInt(trimmed);
+			const wei = valueUnit() === 'eth' ? parseEthToWei(trimmed) : BigInt(trimmed);
 			if (wei < 0n) {
-				setValueError("Must be positive");
+				setValueError('Must be positive');
 				return;
 			}
 			setValueError(undefined);
 			props.onValueChange(wei);
 		} catch {
-			setValueError("Invalid value");
+			setValueError('Invalid value');
 		}
 	}
 
@@ -79,17 +76,17 @@ export default function TxContext(props: TxContextProps) {
 		try {
 			const gas = BigInt(trimmed);
 			if (gas < 0n) {
-				setGasError("Must be positive");
+				setGasError('Must be positive');
 				return;
 			}
 			setGasError(undefined);
 			props.onGasChange(gas);
 		} catch {
-			setGasError("Invalid gas limit");
+			setGasError('Invalid gas limit');
 		}
 	}
 
-	function handleUnitChange(unit: "eth" | "wei") {
+	function handleUnitChange(unit: 'eth' | 'wei') {
 		// Convert current value to new unit for display
 		const currentValue = valueInput();
 		const prevUnit = valueUnit();
@@ -99,16 +96,16 @@ export default function TxContext(props: TxContextProps) {
 
 		try {
 			let wei: bigint;
-			if (prevUnit === "eth") {
+			if (prevUnit === 'eth') {
 				// Was ETH, convert to wei
 				wei = parseEthToWei(currentValue);
-				if (unit === "wei") {
+				if (unit === 'wei') {
 					setValueInput(wei.toString());
 				}
 			} else {
 				// Was wei
 				wei = BigInt(currentValue);
-				if (unit === "eth") {
+				if (unit === 'eth') {
 					setValueInput(formatWei(wei));
 				}
 			}
@@ -122,10 +119,13 @@ export default function TxContext(props: TxContextProps) {
 	}
 
 	return (
-		<div class="d-flex" style={{'flex-direction': 'column', 'gap': '16px'}}>
+		<div class="d-flex" style={{ 'flex-direction': 'column', gap: '16px' }}>
 			<div class="form-field">
-				<label class="form-label">From Address</label>
+				<label class="form-label" for="tx-context-from">
+					From Address
+				</label>
 				<input
+					id="tx-context-from"
 					type="text"
 					value={fromInput()}
 					onInput={(e) => handleFromChange(e.target.value)}
@@ -140,13 +140,16 @@ export default function TxContext(props: TxContextProps) {
 			</div>
 
 			<div class="form-field">
-				<label class="form-label">Value</label>
+				<label class="form-label" for="tx-context-value">
+					Value
+				</label>
 				<div class="value-input-group">
 					<input
+						id="tx-context-value"
 						type="text"
 						value={valueInput()}
 						onInput={(e) => handleValueChange(e.target.value)}
-						placeholder={valueUnit() === "eth" ? "0.0" : "0"}
+						placeholder={valueUnit() === 'eth' ? '0.0' : '0'}
 						class="form-input"
 						spellcheck={false}
 					/>
@@ -154,16 +157,16 @@ export default function TxContext(props: TxContextProps) {
 						<button
 							type="button"
 							class="btn"
-							classList={{ active: valueUnit() === "eth" }}
-							onClick={() => handleUnitChange("eth")}
+							classList={{ active: valueUnit() === 'eth' }}
+							onClick={() => handleUnitChange('eth')}
 						>
 							ETH
 						</button>
 						<button
 							type="button"
 							class="btn"
-							classList={{ active: valueUnit() === "wei" }}
-							onClick={() => handleUnitChange("wei")}
+							classList={{ active: valueUnit() === 'wei' }}
+							onClick={() => handleUnitChange('wei')}
 						>
 							Wei
 						</button>
@@ -175,8 +178,11 @@ export default function TxContext(props: TxContextProps) {
 			</div>
 
 			<div class="form-field">
-				<label class="form-label">Gas Limit (optional)</label>
+				<label class="form-label" for="tx-context-gas">
+					Gas Limit (optional)
+				</label>
 				<input
+					id="tx-context-gas"
 					type="text"
 					value={gasInput()}
 					onInput={(e) => handleGasChange(e.target.value)}
@@ -199,17 +205,17 @@ const WEI_PER_ETH = 1_000_000_000_000_000_000n;
 
 function parseEthToWei(eth: string): bigint {
 	const trimmed = eth.trim();
-	if (!trimmed || trimmed === "0") return 0n;
+	if (!trimmed || trimmed === '0') return 0n;
 
 	// Handle decimal input
-	const parts = trimmed.split(".");
-	if (parts.length > 2) throw new Error("Invalid number");
+	const parts = trimmed.split('.');
+	if (parts.length > 2) throw new Error('Invalid number');
 
 	const whole = parts[0] ? BigInt(parts[0]) : 0n;
 	let wei = whole * WEI_PER_ETH;
 
 	if (parts.length === 2 && parts[1]) {
-		const decimals = parts[1].padEnd(18, "0").slice(0, 18);
+		const decimals = parts[1].padEnd(18, '0').slice(0, 18);
 		wei += BigInt(decimals);
 	}
 
@@ -217,7 +223,7 @@ function parseEthToWei(eth: string): bigint {
 }
 
 function formatWei(wei: bigint): string {
-	if (wei === 0n) return "0";
+	if (wei === 0n) return '0';
 
 	const whole = wei / WEI_PER_ETH;
 	const remainder = wei % WEI_PER_ETH;
@@ -227,8 +233,8 @@ function formatWei(wei: bigint): string {
 	}
 
 	// Format decimals, trimming trailing zeros
-	const decimals = remainder.toString().padStart(18, "0");
-	const trimmed = decimals.replace(/0+$/, "");
+	const decimals = remainder.toString().padStart(18, '0');
+	const trimmed = decimals.replace(/0+$/, '');
 
 	return `${whole}.${trimmed}`;
 }

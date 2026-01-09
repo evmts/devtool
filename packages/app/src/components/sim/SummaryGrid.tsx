@@ -1,14 +1,14 @@
 import type { JSX } from 'solid-js';
 
 export interface SummaryGridProps {
-  /** Net effect section content */
-  netEffect: JSX.Element;
-  /** Approvals section content */
-  approvals: JSX.Element;
-  /** Warnings section content */
-  warnings: JSX.Element;
-  /** Additional CSS class */
-  class?: string;
+	/** Net effect section content */
+	netEffect: JSX.Element;
+	/** Approvals section content */
+	approvals: JSX.Element;
+	/** Warnings section content */
+	warnings: JSX.Element;
+	/** Additional CSS class */
+	class?: string;
 }
 
 /**
@@ -16,24 +16,24 @@ export interface SummaryGridProps {
  * Displays Net Effect, Approvals, and Warnings sections.
  */
 export function SummaryGrid(props: SummaryGridProps) {
-  return (
-    <div class={`summary-grid ${props.class ?? ''}`} data-testid="summary-grid">
-      <div class="summary-grid__card">
-        <h3 class="summary-grid__title">Net Effect</h3>
-        <div class="summary-grid__content">{props.netEffect}</div>
-      </div>
+	return (
+		<div class={`summary-grid ${props.class ?? ''}`} data-testid="summary-grid">
+			<div class="summary-grid__card">
+				<h3 class="summary-grid__title">Net Effect</h3>
+				<div class="summary-grid__content">{props.netEffect}</div>
+			</div>
 
-      <div class="summary-grid__card">
-        <h3 class="summary-grid__title">Approvals</h3>
-        <div class="summary-grid__content">{props.approvals}</div>
-      </div>
+			<div class="summary-grid__card">
+				<h3 class="summary-grid__title">Approvals</h3>
+				<div class="summary-grid__content">{props.approvals}</div>
+			</div>
 
-      <div class="summary-grid__card">
-        <h3 class="summary-grid__title">Warnings</h3>
-        <div class="summary-grid__content">{props.warnings}</div>
-      </div>
+			<div class="summary-grid__card">
+				<h3 class="summary-grid__title">Warnings</h3>
+				<div class="summary-grid__content">{props.warnings}</div>
+			</div>
 
-      <style>{`
+			<style>{`
         .summary-grid {
           display: grid;
           grid-template-columns: repeat(3, 1fr);
@@ -82,6 +82,6 @@ export function SummaryGrid(props: SummaryGridProps) {
           min-height: 80px;
         }
       `}</style>
-    </div>
-  );
+		</div>
+	);
 }

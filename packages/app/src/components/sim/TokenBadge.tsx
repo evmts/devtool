@@ -1,18 +1,18 @@
 import { Show } from 'solid-js';
 
 export interface TokenBadgeProps {
-  /** Token symbol */
-  symbol: string;
-  /** Amount (formatted string) */
-  amount: string;
-  /** Direction of transfer */
-  direction: 'in' | 'out';
-  /** Whether this is an unlimited approval */
-  unlimited?: boolean;
-  /** Whether this is a new spender */
-  newSpender?: boolean;
-  /** Additional CSS class */
-  class?: string;
+	/** Token symbol */
+	symbol: string;
+	/** Amount (formatted string) */
+	amount: string;
+	/** Direction of transfer */
+	direction: 'in' | 'out';
+	/** Whether this is an unlimited approval */
+	unlimited?: boolean;
+	/** Whether this is a new spender */
+	newSpender?: boolean;
+	/** Additional CSS class */
+	class?: string;
 }
 
 /**
@@ -20,36 +20,37 @@ export interface TokenBadgeProps {
  * Colors: green (in), red (out), amber (unlimited), blue (new spender)
  */
 export function TokenBadge(props: TokenBadgeProps) {
-  const variant = () => {
-    if (props.unlimited) return 'unlimited';
-    if (props.newSpender) return 'new-spender';
-    return props.direction;
-  };
+	const variant = () => {
+		if (props.unlimited) return 'unlimited';
+		if (props.newSpender) return 'new-spender';
+		return props.direction;
+	};
 
-  const prefix = () => {
-    if (props.unlimited) return '';
-    return props.direction === 'in' ? '+' : '-';
-  };
+	const prefix = () => {
+		if (props.unlimited) return '';
+		return props.direction === 'in' ? '+' : '-';
+	};
 
-  const displayAmount = () => {
-    if (props.unlimited) return 'Unlimited';
-    return props.amount;
-  };
+	const displayAmount = () => {
+		if (props.unlimited) return 'Unlimited';
+		return props.amount;
+	};
 
-  return (
-    <span
-      class={`token-badge token-badge--${variant()} ${props.class ?? ''}`}
-      data-testid="token-badge"
-    >
-      <span class="token-badge__amount">
-        {prefix()}{displayAmount()}
-      </span>
-      <span class="token-badge__symbol">{props.symbol}</span>
-      <Show when={props.newSpender}>
-        <span class="token-badge__tag">New Spender</span>
-      </Show>
+	return (
+		<span
+			class={`token-badge token-badge--${variant()} ${props.class ?? ''}`}
+			data-testid="token-badge"
+		>
+			<span class="token-badge__amount">
+				{prefix()}
+				{displayAmount()}
+			</span>
+			<span class="token-badge__symbol">{props.symbol}</span>
+			<Show when={props.newSpender}>
+				<span class="token-badge__tag">New Spender</span>
+			</Show>
 
-      <style>{`
+			<style>{`
         .token-badge {
           display: inline-flex;
           align-items: center;
@@ -99,6 +100,6 @@ export function TokenBadge(props: TokenBadgeProps) {
           letter-spacing: 0.5px;
         }
       `}</style>
-    </span>
-  );
+		</span>
+	);
 }

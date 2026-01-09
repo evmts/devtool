@@ -1,149 +1,158 @@
-import { createSignal, createResource, Show } from "solid-js";
-import ContractCode from "./ContractCode";
-import ContractABI from "./ContractABI";
-import type { Address, Abi } from "@devtool/shared";
+import type { Abi, Address } from '@devtool/shared';
+import { Show, createResource, createSignal } from 'solid-js';
+import { fetchContractArtifact } from '../../lib/contracts';
+import { getBytecode } from '../../lib/rpc';
+import ContractABI from './ContractABI';
+import ContractCode from './ContractCode';
 
 interface ContractPageContentProps {
-  address: Address;
+	address: Address;
 }
 
 interface ContractInfo {
-  name?: string;
-  isVerified: boolean;
-  sources?: Array<{ name: string; content: string }>;
-  abi?: Abi;
-  bytecode?: string;
+	name?: string;
+	isVerified: boolean;
+	sources?: Array<{ name: string; content: string }>;
+	abi?: Abi;
+	bytecode?: string;
 }
 
-// Mock data fetch - replace with actual worker-contracts API
 async function fetchContractInfo(addr: Address): Promise<ContractInfo> {
-  // TODO: Fetch from worker-contracts
-  return {
-    name: undefined,
-    isVerified: false,
-    bytecode: "0x608060405234801561001057600080fd5b50...", // Truncated
-  };
+	const [artifact, bytecode] = await Promise.all([
+		fetchContractArtifact(addr),
+		getBytecode(addr).catch(() => '0x'),
+	]);
+
+	const sources = artifact?.sources
+		? Object.entries(artifact.sources).map(([name, content]) => ({ name, content }))
+		: undefined;
+
+	return {
+		name: artifact?.name,
+		isVerified: artifact?.verified ?? false,
+		sources,
+		abi: artifact?.abi,
+		bytecode,
+	};
 }
 
 function shortenAddress(addr: string): string {
-  return addr.slice(0, 10) + "..." + addr.slice(-8);
+	return `${addr.slice(0, 10)}...${addr.slice(-8)}`;
 }
 
 export default function ContractPageContent(props: ContractPageContentProps) {
-  const [tab, setTab] = createSignal<"overview" | "code" | "abi">("code");
-  const [contract] = createResource(() => props.address, fetchContractInfo);
+	const [tab, setTab] = createSignal<'overview' | 'code' | 'abi'>('code');
+	const [contract] = createResource(() => props.address, fetchContractInfo);
 
-  function copyAddress() {
-    navigator.clipboard.writeText(props.address);
-  }
+	function copyAddress() {
+		navigator.clipboard.writeText(props.address);
+	}
 
-  return (
-    <div class="contract-page">
-      <div class="contract-header">
-        <div class="header-main">
-          <div class="contract-name">
-            <Show when={contract()?.name} fallback="Unverified Contract">
-              {contract()!.name}
-            </Show>
-          </div>
-          <div class="address-row">
-            <span class="address-value">{shortenAddress(props.address)}</span>
-            <button type="button" class="copy-btn" onClick={copyAddress}>
-              Copy
-            </button>
-            <Show when={contract()?.isVerified}>
-              <span class="verified-badge">Verified</span>
-            </Show>
-          </div>
-        </div>
+	return (
+		<div class="contract-page">
+			<div class="contract-header">
+				<div class="header-main">
+					<div class="contract-name">
+						<Show when={contract()?.name} fallback="Unverified Contract">
+							{contract()?.name}
+						</Show>
+					</div>
+					<div class="address-row">
+						<span class="address-value">{shortenAddress(props.address)}</span>
+						<button type="button" class="copy-btn" onClick={copyAddress}>
+							Copy
+						</button>
+						<Show when={contract()?.isVerified}>
+							<span class="verified-badge">Verified</span>
+						</Show>
+					</div>
+				</div>
 
-        <div class="header-actions">
-          <a href={"/app/simulate?to=" + props.address} class="action-btn primary">
-            Simulate
-          </a>
-          <a href={"/app/address/" + props.address} class="action-btn">
-            View Address
-          </a>
-        </div>
-      </div>
+				<div class="header-actions">
+					<a href={`/app/simulate?to=${props.address}`} class="action-btn primary">
+						Simulate
+					</a>
+					<a href={`/app/address/${props.address}`} class="action-btn">
+						View Address
+					</a>
+				</div>
+			</div>
 
-      <div class="tabs">
-        <button
-          type="button"
-          class={"tab " + (tab() === "overview" ? "active" : "")}
-          onClick={() => setTab("overview")}
-        >
-          Overview
-        </button>
-        <button
-          type="button"
-          class={"tab " + (tab() === "code" ? "active" : "")}
-          onClick={() => setTab("code")}
-        >
-          Code
-        </button>
-        <button
-          type="button"
-          class={"tab " + (tab() === "abi" ? "active" : "")}
-          onClick={() => setTab("abi")}
-          disabled={!contract()?.abi}
-        >
-          ABI
-        </button>
-      </div>
+			<div class="tabs">
+				<button
+					type="button"
+					class={`tab ${tab() === 'overview' ? 'active' : ''}`}
+					onClick={() => setTab('overview')}
+				>
+					Overview
+				</button>
+				<button
+					type="button"
+					class={`tab ${tab() === 'code' ? 'active' : ''}`}
+					onClick={() => setTab('code')}
+				>
+					Code
+				</button>
+				<button
+					type="button"
+					class={`tab ${tab() === 'abi' ? 'active' : ''}`}
+					onClick={() => setTab('abi')}
+					disabled={!contract()?.abi}
+				>
+					ABI
+				</button>
+			</div>
 
-      <div class="tab-content">
-        <Show when={contract.loading}>
-          <div class="loading-state">Loading contract info...</div>
-        </Show>
+			<div class="tab-content">
+				<Show when={contract.loading}>
+					<div class="loading-state">Loading contract info...</div>
+				</Show>
 
-        <Show when={!contract.loading && contract()}>
-          <Show when={tab() === "overview"}>
-            <div class="overview-content">
-              <div class="overview-section">
-                <h3>Contract Info</h3>
-                <div class="info-grid">
-                  <div class="info-item">
-                    <span class="info-label">Status</span>
-                    <span class="info-value">
-                      {contract()?.isVerified ? "Verified" : "Not Verified"}
-                    </span>
-                  </div>
-                  <Show when={contract()?.name}>
-                    <div class="info-item">
-                      <span class="info-label">Contract Name</span>
-                      <span class="info-value">{contract()?.name}</span>
-                    </div>
-                  </Show>
-                  <Show when={contract()?.sources}>
-                    <div class="info-item">
-                      <span class="info-label">Source Files</span>
-                      <span class="info-value">
-                        {contract()?.sources?.length} file(s)
-                      </span>
-                    </div>
-                  </Show>
-                </div>
-              </div>
-            </div>
-          </Show>
+				<Show when={!contract.loading && contract()}>
+					<Show when={tab() === 'overview'}>
+						<div class="overview-content">
+							<div class="overview-section">
+								<h3>Contract Info</h3>
+								<div class="info-grid">
+									<div class="info-item">
+										<span class="info-label">Status</span>
+										<span class="info-value">
+											{contract()?.isVerified ? 'Verified' : 'Not Verified'}
+										</span>
+									</div>
+									<Show when={contract()?.name}>
+										<div class="info-item">
+											<span class="info-label">Contract Name</span>
+											<span class="info-value">{contract()?.name}</span>
+										</div>
+									</Show>
+									<Show when={contract()?.sources}>
+										<div class="info-item">
+											<span class="info-label">Source Files</span>
+											<span class="info-value">{contract()?.sources?.length} file(s)</span>
+										</div>
+									</Show>
+								</div>
+							</div>
+						</div>
+					</Show>
 
-          <Show when={tab() === "code"}>
-            <ContractCode
-              name={contract()?.name}
-              sources={contract()?.sources}
-              bytecode={contract()?.bytecode}
-              isVerified={contract()?.isVerified ?? false}
-            />
-          </Show>
+					<Show when={tab() === 'code'}>
+						<ContractCode
+							name={contract()?.name}
+							sources={contract()?.sources}
+							bytecode={contract()?.bytecode}
+							isVerified={contract()?.isVerified ?? false}
+						/>
+					</Show>
 
-          <Show when={tab() === "abi" && contract()?.abi}>
-            <ContractABI abi={contract()!.abi!} address={props.address} />
-          </Show>
-        </Show>
-      </div>
+					<Show when={tab() === 'abi' ? contract()?.abi : undefined}>
+						{(abi) => <ContractABI abi={abi()} address={props.address} />}
+					</Show>
+				</Show>
+			</div>
 
-      <style>{`
+			<style>{`
         .contract-page {
           display: flex;
           flex-direction: column;
@@ -321,6 +330,6 @@ export default function ContractPageContent(props: ContractPageContentProps) {
           }
         }
       `}</style>
-    </div>
-  );
+		</div>
+	);
 }

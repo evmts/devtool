@@ -1,178 +1,235 @@
-import { createSignal, createEffect, Show, Switch, Match } from "solid-js";
-import type { Hash } from "@devtool/shared";
-import TxHeader, { type TxHeaderData } from "./TxHeader";
-import TxTabs, { type TabId } from "./TxTabs";
-import TxOverview, { type TxOverviewData } from "./TxOverview";
-import TxTrace from "./TxTrace";
-import TxEvents, { type TxEvent } from "./TxEvents";
-import TxStateChanges, { type AccountStateChange } from "./TxStateChanges";
-import { type TraceCall, assignCallIds } from "../TraceTree";
+import type { Address, CallTrace, EventLog, Hash } from '@devtool/shared';
+import { Match, Show, Switch, createEffect, createSignal } from 'solid-js';
+import { fetchContractArtifact, fetchContractArtifacts } from '../../lib/contracts';
+import {
+	decodeInputForOverview,
+	mapExecutionContracts,
+	mapExecutionEvents,
+	mapExecutionStateChanges,
+	mapExecutionTrace,
+	methodIdFromInput,
+} from '../../lib/execution-ui';
+import { getBlockByNumber, getTransactionByHash, getTransactionReceipt } from '../../lib/rpc';
+import { replayTransaction } from '../../lib/tevm';
+import { type TraceCall, assignCallIds } from '../TraceTree';
+import TxEvents, { type TxEvent } from './TxEvents';
+import TxHeader, { type TxHeaderData } from './TxHeader';
+import TxOverview, { type TxOverviewData } from './TxOverview';
+import TxStateChanges, { type AccountStateChange } from './TxStateChanges';
+import TxTabs, { type TabId } from './TxTabs';
+import TxTrace from './TxTrace';
 
 interface Props {
-  hash: Hash;
+	hash: Hash;
 }
 
 interface TxData {
-  header: TxHeaderData;
-  overview: TxOverviewData;
-  trace: TraceCall[];
-  events: TxEvent[];
-  stateChanges: AccountStateChange[];
+	header: TxHeaderData;
+	overview: TxOverviewData;
+	trace: TraceCall[];
+	events: TxEvent[];
+	stateChanges: AccountStateChange[];
+}
+
+function hexToNumber(value?: string | null): number | undefined {
+	if (!value) return undefined;
+	return Number.parseInt(value, 16);
+}
+
+function hexToBigInt(value?: string | null): bigint | undefined {
+	if (!value) return undefined;
+	return BigInt(value);
+}
+
+function collectExecutionAddresses(
+	callTrace: CallTrace | null,
+	logs: readonly EventLog[],
+	to?: string | null
+): Address[] {
+	const addresses = new Set<Address>();
+	if (to) addresses.add(to.toLowerCase() as Address);
+
+	if (callTrace) {
+		const walk = (call: CallTrace) => {
+			if (call.to) addresses.add(call.to.toLowerCase() as Address);
+			if (call.createdAddress) {
+				addresses.add(call.createdAddress.toLowerCase() as Address);
+			}
+			for (const child of call.children) {
+				walk(child);
+			}
+		};
+		walk(callTrace);
+	}
+
+	for (const log of logs) {
+		addresses.add(log.address.toLowerCase() as Address);
+	}
+
+	return Array.from(addresses);
+}
+
+async function fetchTxData(hash: Hash): Promise<TxData> {
+	const tx = await getTransactionByHash(hash);
+	if (!tx) {
+		throw new Error('Transaction not found');
+	}
+
+	const receipt = await getTransactionReceipt(hash);
+	const block = tx.blockNumber ? await getBlockByNumber(tx.blockNumber) : null;
+
+	const status: TxHeaderData['status'] = receipt?.status
+		? receipt.status === '0x1' || receipt.status === '0x01'
+			? 'success'
+			: 'reverted'
+		: 'pending';
+
+	const gasUsed = hexToBigInt(receipt?.gasUsed);
+	const gasLimit = hexToBigInt(tx.gas);
+	const effectiveGasPrice = hexToBigInt(receipt?.effectiveGasPrice) ?? hexToBigInt(tx.gasPrice);
+
+	let trace: TraceCall[] = [];
+	let events: TxEvent[] = [];
+	let stateChanges: AccountStateChange[] = [];
+	let contractsInvolved: TxOverviewData['contractsInvolved'];
+	let methodName: string | undefined;
+	let decodedInput: TxOverviewData['decodedInput'];
+	let revertReason: string | undefined;
+
+	try {
+		const execution = await replayTransaction(hash, { includeTrace: false });
+		const addresses = collectExecutionAddresses(execution.callTrace, execution.logs, tx.to);
+		const artifacts = await fetchContractArtifacts(addresses);
+
+		trace = mapExecutionTrace(execution.callTrace, artifacts);
+		events = mapExecutionEvents(execution.logs, artifacts);
+		stateChanges = mapExecutionStateChanges(execution.stateChanges, artifacts);
+		contractsInvolved = mapExecutionContracts(execution.callTrace, execution.logs, artifacts);
+		revertReason = execution.revertReason;
+
+		if (tx.to) {
+			const artifact =
+				artifacts.get(tx.to.toLowerCase() as Address) ??
+				(await fetchContractArtifact(tx.to.toLowerCase() as Address));
+			const decoded = decodeInputForOverview(artifact?.abi, tx.input);
+			methodName = decoded.methodName;
+			decodedInput = decoded.decodedInput;
+		}
+	} catch {
+		if (tx.to) {
+			const artifact = await fetchContractArtifact(tx.to.toLowerCase() as Address);
+			const decoded = decodeInputForOverview(artifact?.abi, tx.input);
+			methodName = decoded.methodName;
+			decodedInput = decoded.decodedInput;
+		}
+	}
+
+	const overview: TxOverviewData = {
+		from: tx.from,
+		to: tx.to,
+		value: BigInt(tx.value),
+		input: tx.input,
+		nonce: Number.parseInt(tx.nonce, 16),
+		methodId: methodIdFromInput(tx.input),
+		methodName,
+		decodedInput,
+		contractsInvolved,
+	};
+
+	const header: TxHeaderData = {
+		hash,
+		status,
+		blockNumber: hexToNumber(tx.blockNumber),
+		timestamp: block ? hexToNumber(block.timestamp) : undefined,
+		gasUsed,
+		gasLimit,
+		effectiveGasPrice,
+		revertReason,
+	};
+
+	return { header, overview, trace, events, stateChanges };
 }
 
 export default function TxPageContent(props: Props) {
-  const [loading, setLoading] = createSignal(true);
-  const [error, setError] = createSignal<string | null>(null);
-  const [txData, setTxData] = createSignal<TxData | null>(null);
-  const [activeTab, setActiveTab] = createSignal<TabId>("overview");
+	const [loading, setLoading] = createSignal(true);
+	const [error, setError] = createSignal<string | null>(null);
+	const [txData, setTxData] = createSignal<TxData | null>(null);
+	const [activeTab, setActiveTab] = createSignal<TabId>('overview');
 
-  async function fetchTxData(hash: string): Promise<TxData> {
-    // Mock data for development
-    await new Promise(r => setTimeout(r, 300));
+	async function loadTx() {
+		setLoading(true);
+		setError(null);
 
-    return {
-      header: {
-        hash,
-        status: "success",
-        blockNumber: 20000000,
-        timestamp: Math.floor(Date.now() / 1000) - 3600,
-        gasUsed: BigInt(45000),
-        gasLimit: BigInt(100000),
-        effectiveGasPrice: BigInt(1000000000),
-      },
-      overview: {
-        from: "0x742d35Cc6634C0532925a3b844Bc9e7595f5E123",
-        to: "0x1234567890abcdef1234567890abcdef12345678",
-        value: BigInt("1000000000000000000"),
-        input: "0xa9059cbb000000000000000000000000abcdef1234567890abcdef1234567890abcdef120000000000000000000000000000000000000000000000000de0b6b3a7640000",
-        nonce: 42,
-        methodName: "transfer",
-        decodedInput: [
-          { name: "recipient", type: "address", value: "0xabcdef1234567890abcdef1234567890abcdef12" },
-          { name: "amount", type: "uint256", value: "1000000000000000000" },
-        ],
-      },
-      trace: [{
-        type: "CALL",
-        from: "0x742d35Cc6634C0532925a3b844Bc9e7595f5E123",
-        to: "0x1234567890abcdef1234567890abcdef12345678",
-        function: "transfer(address,uint256)",
-        input: "0xa9059cbb...",
-        output: "0x0000...0001",
-        value: "1000000000000000000",
-        gasUsed: 45000,
-        gasProvided: 100000,
-        depth: 0,
-        children: [],
-      }],
-      events: [{
-        name: "Transfer",
-        signature: "Transfer(address,address,uint256)",
-        contractAddress: "0x1234567890abcdef1234567890abcdef12345678",
-        contractName: "USDC",
-        topics: [
-          "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef",
-          "0x000000000000000000000000742d35cc6634c0532925a3b844bc9e7595f5e123",
-          "0x000000000000000000000000abcdef1234567890abcdef1234567890abcdef12",
-        ],
-        data: "0x0000000000000000000000000000000000000000000000000de0b6b3a7640000",
-        decodedParams: [
-          { name: "from", type: "address", value: "0x742d35Cc6634C0532925a3b844Bc9e7595f5E123", indexed: true },
-          { name: "to", type: "address", value: "0xabcdef1234567890abcdef1234567890abcdef12", indexed: true },
-          { name: "value", type: "uint256", value: "1000000000000000000", indexed: false },
-        ],
-        logIndex: 0,
-      }],
-      stateChanges: [{
-        address: "0x742d35Cc6634C0532925a3b844Bc9e7595f5E123",
-        name: "Sender",
-        isContract: false,
-        balanceBefore: "10000000000000000000",
-        balanceAfter: "9000000000000000000",
-        nonceBefore: 41,
-        nonceAfter: 42,
-      }],
-    };
-  }
+		try {
+			const data = await fetchTxData(props.hash);
+			assignCallIds(data.trace); // Assign stable IDs for selection/rendering
+			setTxData(data);
+		} catch (err) {
+			setError(err instanceof Error ? err.message : 'Failed to load transaction');
+		} finally {
+			setLoading(false);
+		}
+	}
 
-  async function loadTx() {
-    setLoading(true);
-    setError(null);
+	createEffect(() => {
+		loadTx();
+	});
 
-    try {
-      const data = await fetchTxData(props.hash);
-      assignCallIds(data.trace); // Assign stable IDs for selection/rendering
-      setTxData(data);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to load transaction");
-    } finally {
-      setLoading(false);
-    }
-  }
+	const handleOpenDebugger = () => {
+		window.location.href = `/app/tx/${props.hash}/debug`;
+	};
 
-  createEffect(() => {
-    loadTx();
-  });
+	return (
+		<div class="tx-page-content">
+			<Show when={loading()}>
+				<div class="loading-state">
+					<div class="spinner" />
+					<p>Loading transaction...</p>
+				</div>
+			</Show>
 
-  const handleOpenDebugger = () => {
-    window.location.href = `/app/tx/${props.hash}/debug`;
-  };
+			<Show when={error()}>
+				<div class="error-state">
+					<h1>Transaction Not Found</h1>
+					<p>{error()}</p>
+					<button type="button" class="retry-btn" onClick={loadTx}>
+						Retry
+					</button>
+					<a href="/app" class="back-link">
+						Back to Dashboard
+					</a>
+				</div>
+			</Show>
 
-  return (
-    <div class="tx-page-content">
-      <Show when={loading()}>
-        <div class="loading-state">
-          <div class="spinner" />
-          <p>Loading transaction...</p>
-        </div>
-      </Show>
-
-      <Show when={error()}>
-        <div class="error-state">
-          <h1>Transaction Not Found</h1>
-          <p>{error()}</p>
-          <button type="button" class="retry-btn" onClick={loadTx}>Retry</button>
-          <a href="/app" class="back-link">Back to Dashboard</a>
-        </div>
-      </Show>
-
-      <Show when={!loading() && !error() && txData()}>
-        {(data) => (
-          <>
-            <TxHeader
-              tx={data().header}
-              onOpenDebugger={handleOpenDebugger}
-            />
-            <TxTabs
-              activeTab={activeTab()}
-              onTabChange={setActiveTab}
-              eventCount={data().events.length}
-              stateChangeCount={data().stateChanges.length}
-            />
-            <div class="tab-content">
-              <Switch>
-                <Match when={activeTab() === "overview"}>
-                  <TxOverview
-                    data={data().overview}
-                    callTrace={data().trace}
-                  />
-                </Match>
-                <Match when={activeTab() === "trace"}>
-                  <TxTrace
-                    calls={data().trace}
-                  />
-                </Match>
-                <Match when={activeTab() === "events"}>
-                  <TxEvents events={data().events} />
-                </Match>
-                <Match when={activeTab() === "state"}>
-                  <TxStateChanges changes={data().stateChanges} />
-                </Match>
-              </Switch>
-            </div>
-          </>
-        )}
-      </Show>
-    </div>
-  );
+			<Show when={!loading() && !error() && txData()}>
+				{(data) => (
+					<>
+						<TxHeader tx={data().header} onOpenDebugger={handleOpenDebugger} />
+						<TxTabs
+							activeTab={activeTab()}
+							onTabChange={setActiveTab}
+							eventCount={data().events.length}
+							stateChangeCount={data().stateChanges.length}
+						/>
+						<div class="tab-content">
+							<Switch>
+								<Match when={activeTab() === 'overview'}>
+									<TxOverview data={data().overview} callTrace={data().trace} />
+								</Match>
+								<Match when={activeTab() === 'trace'}>
+									<TxTrace calls={data().trace} />
+								</Match>
+								<Match when={activeTab() === 'events'}>
+									<TxEvents events={data().events} />
+								</Match>
+								<Match when={activeTab() === 'state'}>
+									<TxStateChanges changes={data().stateChanges} />
+								</Match>
+							</Switch>
+						</div>
+					</>
+				)}
+			</Show>
+		</div>
+	);
 }

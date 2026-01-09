@@ -2,36 +2,36 @@ import type { JSX } from 'solid-js';
 import { Show } from 'solid-js';
 
 export interface BadgeProps {
-  /** Badge color variant */
-  variant?: 'default' | 'success' | 'warning' | 'error' | 'info';
-  /** Badge size */
-  size?: 'sm' | 'md' | 'lg';
-  /** Optional icon (rendered before children) */
-  icon?: JSX.Element;
-  /** Badge content */
-  children: JSX.Element;
-  /** Additional CSS class */
-  class?: string;
+	/** Badge color variant */
+	variant?: 'default' | 'success' | 'warning' | 'error' | 'info';
+	/** Badge size */
+	size?: 'sm' | 'md' | 'lg';
+	/** Optional icon (rendered before children) */
+	icon?: JSX.Element;
+	/** Badge content */
+	children: JSX.Element;
+	/** Additional CSS class */
+	class?: string;
 }
 
 /**
  * Status badge component with semantic color variants.
  */
 export function Badge(props: BadgeProps) {
-  const variant = () => props.variant ?? 'default';
-  const size = () => props.size ?? 'md';
+	const variant = () => props.variant ?? 'default';
+	const size = () => props.size ?? 'md';
 
-  return (
-    <span
-      class={`badge badge--${variant()} badge--${size()} ${props.class ?? ''}`}
-      data-testid="badge"
-    >
-      <Show when={props.icon}>
-        <span class="badge__icon">{props.icon}</span>
-      </Show>
-      <span class="badge__content">{props.children}</span>
+	return (
+		<span
+			class={`badge badge--${variant()} badge--${size()} ${props.class ?? ''}`}
+			data-testid="badge"
+		>
+			<Show when={props.icon}>
+				<span class="badge__icon">{props.icon}</span>
+			</Show>
+			<span class="badge__content">{props.children}</span>
 
-      <style>{`
+			<style>{`
         .badge {
           display: inline-flex;
           align-items: center;
@@ -97,6 +97,6 @@ export function Badge(props: BadgeProps) {
           line-height: 1;
         }
       `}</style>
-    </span>
-  );
+		</span>
+	);
 }

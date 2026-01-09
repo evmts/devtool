@@ -1,7 +1,7 @@
-import { createSignal, For, Show } from "solid-js";
+import { For, Show, createSignal } from 'solid-js';
 
 export interface TraceCall {
-	type: "CALL" | "STATICCALL" | "DELEGATECALL" | "CREATE" | "CREATE2" | "SELFDESTRUCT";
+	type: 'CALL' | 'STATICCALL' | 'DELEGATECALL' | 'CREATE' | 'CREATE2' | 'SELFDESTRUCT';
 	from: string;
 	to: string;
 	function?: string;
@@ -18,14 +18,14 @@ export interface TraceCall {
 }
 
 // Generate a stable ID for a call based on its path in the tree
-export function getCallId(call: TraceCall, parentPath = "", siblingIndex = 0): string {
+export function getCallId(call: TraceCall, parentPath = '', siblingIndex = 0): string {
 	if (call.id) return call.id;
-	const toSuffix = call.to ? call.to.slice(-8) : "create";
-	return `${parentPath}/${siblingIndex}-${call.depth}-${call.type}-${toSuffix}-${call.function || "unknown"}`;
+	const toSuffix = call.to ? call.to.slice(-8) : 'create';
+	return `${parentPath}/${siblingIndex}-${call.depth}-${call.type}-${toSuffix}-${call.function || 'unknown'}`;
 }
 
 // Recursively assign stable IDs to all calls in the trace tree
-export function assignCallIds(calls: TraceCall[], parentPath = ""): void {
+export function assignCallIds(calls: TraceCall[], parentPath = ''): void {
 	calls.forEach((call, index) => {
 		call.id = getCallId(call, parentPath, index);
 		if (call.children.length > 0) {
@@ -41,28 +41,31 @@ interface TraceTreeProps {
 	showGas?: boolean;
 }
 
-function CallIcon(props: { type: TraceCall["type"]; hasError: boolean }) {
+function CallIcon(props: { type: TraceCall['type']; hasError: boolean }) {
 	return (
-		<span
-			class={`trace-icon trace-icon-${props.type}`}
-			classList={{ "has-error": props.hasError }}
-		>
-			{props.type === "CALL" ? "C" :
-			 props.type === "STATICCALL" ? "S" :
-			 props.type === "DELEGATECALL" ? "D" :
-			 props.type === "CREATE" || props.type === "CREATE2" ? "+" :
-			 props.type === "SELFDESTRUCT" ? "X" : "?"}
+		<span class={`trace-icon trace-icon-${props.type}`} classList={{ 'has-error': props.hasError }}>
+			{props.type === 'CALL'
+				? 'C'
+				: props.type === 'STATICCALL'
+					? 'S'
+					: props.type === 'DELEGATECALL'
+						? 'D'
+						: props.type === 'CREATE' || props.type === 'CREATE2'
+							? '+'
+							: props.type === 'SELFDESTRUCT'
+								? 'X'
+								: '?'}
 		</span>
 	);
 }
 
 function formatAddress(address: string): string {
-	if (!address) return "???";
+	if (!address) return '???';
 	return `${address.slice(0, 6)}...${address.slice(-4)}`;
 }
 
 function formatGas(gas: number | undefined): string {
-	if (gas === undefined) return "";
+	if (gas === undefined) return '';
 	if (gas >= 1_000_000) return `${(gas / 1_000_000).toFixed(1)}M`;
 	if (gas >= 1_000) return `${(gas / 1_000).toFixed(1)}K`;
 	return gas.toString();
@@ -77,27 +80,28 @@ function TraceNode(props: {
 	siblingIndex?: number;
 }) {
 	// Use pre-assigned ID if available, otherwise compute it
-	const callId = () => props.call.id || getCallId(props.call, props.parentPath || "", props.siblingIndex || 0);
+	const callId = () =>
+		props.call.id || getCallId(props.call, props.parentPath || '', props.siblingIndex || 0);
 	const isSelected = () => props.selectedCallId === callId();
 	const [expanded, setExpanded] = createSignal(true);
 	const hasChildren = () => props.call.children.length > 0;
 	const hasError = () => !!props.call.error || !!props.call.revertReason;
 
+	const handleSelect = () => props.onSelect?.(props.call);
+
 	return (
 		<div class="trace-node">
-			<div
+			<button
+				type="button"
 				class="trace-row"
 				classList={{
 					selected: isSelected(),
-					"has-error": hasError(),
+					'has-error': hasError(),
 				}}
-				style={{ "padding-left": `${props.call.depth * 20 + 8}px` }}
-				onClick={() => props.onSelect?.(props.call)}
+				style={{ 'padding-left': `${props.call.depth * 20 + 8}px` }}
+				onClick={handleSelect}
 			>
-				<Show
-					when={hasChildren()}
-					fallback={<span class="trace-indent" />}
-				>
+				<Show when={hasChildren()} fallback={<span class="trace-indent" />}>
 					<button
 						type="button"
 						class="trace-expander"
@@ -106,9 +110,18 @@ function TraceNode(props: {
 							e.stopPropagation();
 							setExpanded(!expanded());
 						}}
-						aria-label={expanded() ? "Collapse" : "Expand"}
+						aria-label={expanded() ? 'Collapse' : 'Expand'}
 					>
-						<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+						<svg
+							width="12"
+							height="12"
+							viewBox="0 0 24 24"
+							fill="none"
+							stroke="currentColor"
+							stroke-width="2"
+							aria-hidden="true"
+						>
+							<title>{expanded() ? 'Collapse' : 'Expand'}</title>
 							<polyline points="9 18 15 12 9 6" />
 						</svg>
 					</button>
@@ -116,24 +129,18 @@ function TraceNode(props: {
 
 				<CallIcon type={props.call.type} hasError={hasError()} />
 
-				<span class="trace-label font-mono">
-					{props.call.function || props.call.type}
-				</span>
+				<span class="trace-label font-mono">{props.call.function || props.call.type}</span>
 
-				<span class="trace-address font-mono">
-					{formatAddress(props.call.to)}
-				</span>
+				<span class="trace-address font-mono">{formatAddress(props.call.to)}</span>
 
 				<Show when={props.showGas && props.call.gasUsed !== undefined}>
-					<span class="trace-gas font-mono">
-						{formatGas(props.call.gasUsed)} gas
-					</span>
+					<span class="trace-gas font-mono">{formatGas(props.call.gasUsed)} gas</span>
 				</Show>
 
 				<Show when={hasError()}>
 					<span class="trace-revert-badge">REVERT</span>
 				</Show>
-			</div>
+			</button>
 
 			<Show when={expanded() && hasChildren()}>
 				<div class="trace-children">

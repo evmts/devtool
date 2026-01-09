@@ -1,20 +1,25 @@
-import { createSignal, createEffect, Show, Switch, Match } from "solid-js";
-import type { ExecutionResult as TevmExecutionResult, CallTrace as TevmCallTrace, EventLog, StateChanges } from "@devtool/shared";
-import TxHeader, { type TxHeaderData } from "../tx/TxHeader";
-import TxTabs, { type TabId } from "../tx/TxTabs";
-import TxOverview, { type TxOverviewData } from "../tx/TxOverview";
-import TxTrace from "../tx/TxTrace";
-import TxEvents, { type TxEvent } from "../tx/TxEvents";
-import TxStateChanges, { type AccountStateChange, type StorageChange } from "../tx/TxStateChanges";
-import { type TraceCall, assignCallIds } from "../TraceTree";
-import { loadSim, saveSim, type SimId, type SimArtifact } from "../../lib/sim-store";
-import { simulate } from "../../lib/tevm";
-import { StatusBanner } from "./StatusBanner";
-import { SummaryGrid } from "./SummaryGrid";
-import { NetEffect, type Transfer } from "./NetEffect";
-import { ApprovalsList, type Approval } from "./ApprovalsList";
-import { WarningsList, type Warning } from "./WarningsList";
-import { ActionBar } from "./ActionBar";
+import type {
+	EventLog,
+	StateChanges,
+	CallTrace as TevmCallTrace,
+	ExecutionResult as TevmExecutionResult,
+} from '@devtool/shared';
+import { Match, Show, Switch, createEffect, createSignal } from 'solid-js';
+import { type SimArtifact, type SimId, loadSim, saveSim } from '../../lib/sim-store';
+import { simulate } from '../../lib/tevm';
+import { type TraceCall, assignCallIds } from '../TraceTree';
+import TxEvents, { type TxEvent } from '../tx/TxEvents';
+import TxHeader, { type TxHeaderData } from '../tx/TxHeader';
+import TxOverview, { type TxOverviewData } from '../tx/TxOverview';
+import TxStateChanges, { type AccountStateChange, type StorageChange } from '../tx/TxStateChanges';
+import TxTabs, { type TabId } from '../tx/TxTabs';
+import TxTrace from '../tx/TxTrace';
+import { ActionBar } from './ActionBar';
+import { type Approval, ApprovalsList } from './ApprovalsList';
+import { NetEffect, type Transfer } from './NetEffect';
+import { StatusBanner } from './StatusBanner';
+import { SummaryGrid } from './SummaryGrid';
+import { type Warning, WarningsList } from './WarningsList';
 
 interface Props {
 	simId: SimId;
@@ -36,7 +41,7 @@ export default function SimPageContent(props: Props) {
 	const [error, setError] = createSignal<string | null>(null);
 	const [artifact, setArtifact] = createSignal<SimArtifact | null>(null);
 	const [result, setResult] = createSignal<SimulationResult | null>(null);
-	const [activeTab, setActiveTab] = createSignal<TabId>("overview");
+	const [activeTab, setActiveTab] = createSignal<TabId>('overview');
 	const [selectedCall, setSelectedCall] = createSignal<TraceCall | null>(null);
 	const [selectedCallId, setSelectedCallId] = createSignal<string | null>(null);
 
@@ -52,7 +57,7 @@ export default function SimPageContent(props: Props) {
 			// Load simulation from IndexedDB
 			const sim = await loadSim(props.simId);
 			if (!sim) {
-				setError("Simulation not found. It may have been deleted.");
+				setError('Simulation not found. It may have been deleted.');
 				setLoading(false);
 				return;
 			}
@@ -89,8 +94,8 @@ export default function SimPageContent(props: Props) {
 			// Convert to UI format
 			setResult(convertExecutionResult(tevmResult));
 		} catch (err) {
-			console.error("Simulation failed:", err);
-			setError(err instanceof Error ? err.message : "Unknown error");
+			console.error('Simulation failed:', err);
+			setError(err instanceof Error ? err.message : 'Unknown error');
 		} finally {
 			setLoading(false);
 			setRunning(false);
@@ -100,9 +105,9 @@ export default function SimPageContent(props: Props) {
 	/** Convert Tevm CallTrace to UI TraceCall */
 	function convertCallTrace(call: TevmCallTrace): TraceCall {
 		return {
-			type: call.type === "CALLCODE" ? "CALL" : call.type,
+			type: call.type === 'CALLCODE' ? 'CALL' : call.type,
 			from: call.from,
-			to: call.to || "0x0000000000000000000000000000000000000000",
+			to: call.to || '0x0000000000000000000000000000000000000000',
 			function: call.functionName || call.decodedInput?.functionName,
 			input: call.input,
 			output: call.output,
@@ -124,8 +129,8 @@ export default function SimPageContent(props: Props) {
 			topics: log.topics as string[],
 			data: log.data,
 			logIndex: log.logIndex ?? index,
-			decodedParams: log.decodedArgs?.map(arg => ({
-				name: arg.name || "",
+			decodedParams: log.decodedArgs?.map((arg) => ({
+				name: arg.name || '',
 				type: arg.type,
 				value: String(arg.value),
 				indexed: false, // decodedArgs doesn't include indexed info
@@ -192,21 +197,17 @@ export default function SimPageContent(props: Props) {
 
 	/** Convert Tevm ExecutionResult to UI SimulationResult */
 	function convertExecutionResult(result: TevmExecutionResult): SimulationResult {
-		const traceResult: TraceCall[] = result.callTrace
-			? [convertCallTrace(result.callTrace)]
-			: [];
+		const traceResult: TraceCall[] = result.callTrace ? [convertCallTrace(result.callTrace)] : [];
 		assignCallIds(traceResult);
 
 		return {
-			success: result.status === "success",
+			success: result.status === 'success',
 			gasUsed: result.gasUsed,
 			returnData: result.returnData,
 			revertReason: result.revertReason,
 			trace: traceResult,
 			events: (result.logs ?? []).map(convertEventLog),
-			stateChanges: result.stateChanges
-				? convertStateChanges(result.stateChanges)
-				: [],
+			stateChanges: result.stateChanges ? convertStateChanges(result.stateChanges) : [],
 		};
 	}
 
@@ -247,14 +248,14 @@ export default function SimPageContent(props: Props) {
 		<div class="sim-page-content">
 			<Show when={loading()}>
 				<div class="loading-state">
-					<div class="spinner"></div>
+					<div class="spinner" />
 					<p>Loading simulation...</p>
 				</div>
 			</Show>
 
 			<Show when={running()}>
 				<div class="running-state">
-					<div class="spinner"></div>
+					<div class="spinner" />
 					<p>Running simulation...</p>
 					<p class="hint">This may take a few seconds</p>
 				</div>
@@ -265,16 +266,21 @@ export default function SimPageContent(props: Props) {
 					<h1>Simulation Failed</h1>
 					<p>{error()}</p>
 					<div class="error-actions">
-						<button type="button" class="retry-btn" onClick={runSimulation}>Retry</button>
-						<a href="/app/simulate" class="btn-secondary">New Simulation</a>
+						<button type="button" class="retry-btn" onClick={runSimulation}>
+							Retry
+						</button>
+						<a href="/app/simulate" class="btn-secondary">
+							New Simulation
+						</a>
 					</div>
 				</div>
 			</Show>
 
 			<Show when={!loading() && !running() && !error() && result() && artifact()}>
 				{(() => {
-					const res = result()!;
-					const art = artifact()!;
+					const res = result();
+					const art = artifact();
+					if (!res || !art) return null;
 					const gasLimit = BigInt(art.input.gas ?? 10000000);
 					const transfers: Transfer[] = [];
 					const approvals: Approval[] = [];
@@ -282,7 +288,7 @@ export default function SimPageContent(props: Props) {
 
 					const headerData: TxHeaderData = {
 						hash: `sim:${art.id}`,
-						status: res.success ? "success" : "reverted",
+						status: res.success ? 'success' : 'reverted',
 						gasUsed: res.gasUsed,
 						gasLimit: art.input.gas || BigInt(10000000),
 						revertReason: res.revertReason,
@@ -290,31 +296,36 @@ export default function SimPageContent(props: Props) {
 					};
 
 					const overviewData: TxOverviewData = {
-						from: art.input.from || "0x0000000000000000000000000000000000000000",
+						from: art.input.from || '0x0000000000000000000000000000000000000000',
 						to: art.input.to ?? null,
 						value: art.input.value || BigInt(0),
-						input: art.input.data || "0x",
+						input: art.input.data || '0x',
 						nonce: 0, // Simulations don't have a nonce
 						methodId: art.input.data?.slice(0, 10),
 						methodName: art.input.functionName,
-						decodedInput: art.input.args?.map((arg, i) => ({
-							name: `arg${i}`,
-							type: "unknown",
-							value: String(arg),
-						})) || [],
+						decodedInput:
+							art.input.args?.map((arg, i) => ({
+								name: `arg${i}`,
+								type: 'unknown',
+								value: String(arg),
+							})) || [],
 						contractsInvolved: art.input.to ? [{ address: art.input.to }] : [],
 						transfers: [],
 					};
 
-					const resultJson = JSON.stringify({
-						id: art.id,
-						input: art.input,
-						result: {
-							success: res.success,
-							gasUsed: res.gasUsed.toString(),
-							revertReason: res.revertReason,
+					const resultJson = JSON.stringify(
+						{
+							id: art.id,
+							input: art.input,
+							result: {
+								success: res.success,
+								gasUsed: res.gasUsed.toString(),
+								revertReason: res.revertReason,
+							},
 						},
-					}, null, 2);
+						null,
+						2
+					);
 
 					return (
 						<div class="content-state">
@@ -331,10 +342,7 @@ export default function SimPageContent(props: Props) {
 								warnings={<WarningsList warnings={warnings} />}
 							/>
 
-							<ActionBar
-								simId={art.id}
-								resultJson={resultJson}
-							/>
+							<ActionBar simId={art.id} resultJson={resultJson} />
 
 							<TxHeader
 								tx={headerData}
@@ -350,17 +358,17 @@ export default function SimPageContent(props: Props) {
 								stateChangeCount={res.stateChanges.length}
 							>
 								<Switch>
-									<Match when={activeTab() === "overview"}>
+									<Match when={activeTab() === 'overview'}>
 										<TxOverview
 											data={overviewData}
 											callTrace={res.trace}
 											onSelectCall={(call) => {
 												handleSelectCall(call);
-												setActiveTab("trace");
+												setActiveTab('trace');
 											}}
 										/>
 									</Match>
-									<Match when={activeTab() === "trace"}>
+									<Match when={activeTab() === 'trace'}>
 										<TxTrace
 											calls={res.trace}
 											selectedCallId={selectedCallId()}
@@ -368,10 +376,10 @@ export default function SimPageContent(props: Props) {
 											onSelectCall={handleSelectCall}
 										/>
 									</Match>
-									<Match when={activeTab() === "events"}>
+									<Match when={activeTab() === 'events'}>
 										<TxEvents events={res.events} />
 									</Match>
-									<Match when={activeTab() === "state"}>
+									<Match when={activeTab() === 'state'}>
 										<TxStateChanges changes={res.stateChanges} />
 									</Match>
 								</Switch>

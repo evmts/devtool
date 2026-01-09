@@ -1,74 +1,96 @@
 import { Show } from 'solid-js';
 
 export interface StatusBannerProps {
-  /** Simulation result status */
-  status: 'success' | 'reverted';
-  /** Gas used by the simulation */
-  gasUsed: bigint;
-  /** Gas limit */
-  gasLimit: bigint;
-  /** Revert reason if status is reverted */
-  revertReason?: string;
-  /** Additional CSS class */
-  class?: string;
+	/** Simulation result status */
+	status: 'success' | 'reverted';
+	/** Gas used by the simulation */
+	gasUsed: bigint;
+	/** Gas limit */
+	gasLimit: bigint;
+	/** Revert reason if status is reverted */
+	revertReason?: string;
+	/** Additional CSS class */
+	class?: string;
 }
 
 /**
  * Status banner showing simulation success/failure with gas metrics.
  */
 export function StatusBanner(props: StatusBannerProps) {
-  const gasPercentage = () => {
-    const pct = Number((props.gasUsed * 100n) / props.gasLimit);
-    return Math.min(pct, 100);
-  };
+	const gasPercentage = () => {
+		const pct = Number((props.gasUsed * 100n) / props.gasLimit);
+		return Math.min(pct, 100);
+	};
 
-  const formatGas = (gas: bigint) => {
-    return gas.toLocaleString();
-  };
+	const formatGas = (gas: bigint) => {
+		return gas.toLocaleString();
+	};
 
-  return (
-    <div
-      class={`status-banner status-banner--${props.status} ${props.class ?? ''}`}
-      data-testid="status-banner"
-    >
-      <div class="status-banner__icon">
-        <Show when={props.status === 'success'} fallback={
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <circle cx="12" cy="12" r="10" />
-            <line x1="15" y1="9" x2="9" y2="15" />
-            <line x1="9" y1="9" x2="15" y2="15" />
-          </svg>
-        }>
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <circle cx="12" cy="12" r="10" />
-            <polyline points="16 10 11 15 8 12" />
-          </svg>
-        </Show>
-      </div>
+	return (
+		<div
+			class={`status-banner status-banner--${props.status} ${props.class ?? ''}`}
+			data-testid="status-banner"
+		>
+			<div class="status-banner__icon">
+				<Show
+					when={props.status === 'success'}
+					fallback={
+						<svg
+							width="20"
+							height="20"
+							viewBox="0 0 24 24"
+							fill="none"
+							stroke="currentColor"
+							stroke-width="2"
+							stroke-linecap="round"
+							stroke-linejoin="round"
+							aria-labelledby="status-reverted-icon"
+						>
+							<title id="status-reverted-icon">Reverted</title>
+							<circle cx="12" cy="12" r="10" />
+							<line x1="15" y1="9" x2="9" y2="15" />
+							<line x1="9" y1="9" x2="15" y2="15" />
+						</svg>
+					}
+				>
+					<svg
+						width="20"
+						height="20"
+						viewBox="0 0 24 24"
+						fill="none"
+						stroke="currentColor"
+						stroke-width="2"
+						stroke-linecap="round"
+						stroke-linejoin="round"
+						aria-labelledby="status-success-icon"
+					>
+						<title id="status-success-icon">Success</title>
+						<circle cx="12" cy="12" r="10" />
+						<polyline points="16 10 11 15 8 12" />
+					</svg>
+				</Show>
+			</div>
 
-      <div class="status-banner__content">
-        <span class="status-banner__title">
-          Simulation: {props.status === 'success' ? 'Success' : 'Reverted'}
-        </span>
-        <Show when={props.revertReason}>
-          <span class="status-banner__reason">{props.revertReason}</span>
-        </Show>
-      </div>
+			<div class="status-banner__content">
+				<span class="status-banner__title">
+					Simulation: {props.status === 'success' ? 'Success' : 'Reverted'}
+				</span>
+				<Show when={props.revertReason}>
+					<span class="status-banner__reason">{props.revertReason}</span>
+				</Show>
+			</div>
 
-      <div class="status-banner__gas">
-        <span class="status-banner__gas-label">Gas</span>
-        <span class="status-banner__gas-value">
-          {formatGas(props.gasUsed)} / {formatGas(props.gasLimit)}
-        </span>
-        <div class="status-banner__gas-bar">
-          <div
-            class="status-banner__gas-fill"
-            style={{ width: `${gasPercentage()}%` }}
-          />
-        </div>
-      </div>
+			<div class="status-banner__gas">
+				<span class="status-banner__gas-label">Gas</span>
+				<span class="status-banner__gas-value">
+					{formatGas(props.gasUsed)} / {formatGas(props.gasLimit)}
+				</span>
+				<div class="status-banner__gas-bar">
+					<div class="status-banner__gas-fill" style={{ width: `${gasPercentage()}%` }} />
+				</div>
+			</div>
 
-      <style>{`
+			<style>{`
         .status-banner {
           display: flex;
           align-items: center;
@@ -171,6 +193,6 @@ export function StatusBanner(props: StatusBannerProps) {
           }
         }
       `}</style>
-    </div>
-  );
+		</div>
+	);
 }

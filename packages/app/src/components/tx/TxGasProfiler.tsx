@@ -1,6 +1,6 @@
-import { createMemo, createSignal, For, Show } from "solid-js";
-import type { TraceCall } from "../TraceTree";
-import type { TxContractItem } from "./TxContracts";
+import { For, Show, createMemo, createSignal } from 'solid-js';
+import type { TraceCall } from '../TraceTree';
+import type { TxContractItem } from './TxContracts';
 
 export interface GasProfileEntry {
 	address: string;
@@ -19,7 +19,7 @@ function shortAddress(address: string): string {
 }
 
 export default function TxGasProfiler(props: TxGasProfilerProps) {
-	const [searchQuery, setSearchQuery] = createSignal("");
+	const [searchQuery, setSearchQuery] = createSignal('');
 
 	const contractNameMap = createMemo(() => {
 		const map = new Map<string, string | undefined>();
@@ -53,7 +53,7 @@ export default function TxGasProfiler(props: TxGasProfilerProps) {
 			const childTotal = call.children.reduce((sum, child) => sum + walk(child), 0);
 			const gasUsed = call.gasUsed ?? 0;
 			const exclusive = Math.max(gasUsed - childTotal, 0);
-			const target = call.to || "";
+			const target = call.to || '';
 			if (target) {
 				addEntry(target, exclusive);
 			}
@@ -64,16 +64,16 @@ export default function TxGasProfiler(props: TxGasProfilerProps) {
 			walk(call);
 		}
 
-		return Array.from(totals.values())
-			.sort((a, b) => b.gasUsed - a.gasUsed);
+		return Array.from(totals.values()).sort((a, b) => b.gasUsed - a.gasUsed);
 	});
 
 	const filtered = createMemo(() => {
 		const query = searchQuery().toLowerCase();
 		if (!query) return gasProfile();
-		return gasProfile().filter((entry) =>
-			entry.address.toLowerCase().includes(query) ||
-			(entry.name?.toLowerCase()?.includes(query) ?? false)
+		return gasProfile().filter(
+			(entry) =>
+				entry.address.toLowerCase().includes(query) ||
+				(entry.name?.toLowerCase()?.includes(query) ?? false)
 		);
 	});
 
@@ -84,12 +84,12 @@ export default function TxGasProfiler(props: TxGasProfilerProps) {
 			<div
 				class="gas-toolbar"
 				style={{
-					display: "flex",
-					"align-items": "center",
-					gap: "12px",
-					padding: "12px 16px",
-					"border-bottom": "1px solid var(--color-border)",
-					"flex-wrap": "wrap",
+					display: 'flex',
+					'align-items': 'center',
+					gap: '12px',
+					padding: '12px 16px',
+					'border-bottom': '1px solid var(--color-border)',
+					'flex-wrap': 'wrap',
 				}}
 			>
 				<input
@@ -98,31 +98,31 @@ export default function TxGasProfiler(props: TxGasProfilerProps) {
 					value={searchQuery()}
 					onInput={(e) => setSearchQuery(e.currentTarget.value)}
 					style={{
-						padding: "6px 10px",
-						background: "var(--color-bg)",
-						border: "1px solid var(--color-border)",
-						"border-radius": "4px",
-						color: "var(--color-text)",
-						"font-size": "12px",
-						outline: "none",
-						"min-width": "180px",
+						padding: '6px 10px',
+						background: 'var(--color-bg)',
+						border: '1px solid var(--color-border)',
+						'border-radius': '4px',
+						color: 'var(--color-text)',
+						'font-size': '12px',
+						outline: 'none',
+						'min-width': '180px',
 					}}
 				/>
 
-				<span style={{ "font-size": "12px", color: "var(--color-text-muted)" }}>
-					{gasProfile().length} contract{gasProfile().length === 1 ? "" : "s"} profiled
+				<span style={{ 'font-size': '12px', color: 'var(--color-text-muted)' }}>
+					{gasProfile().length} contract{gasProfile().length === 1 ? '' : 's'} profiled
 				</span>
 			</div>
 
 			<div
 				class="gas-list"
 				style={{
-					padding: "16px",
-					display: "flex",
-					"flex-direction": "column",
-					gap: "8px",
-					"max-height": "500px",
-					overflow: "auto",
+					padding: '16px',
+					display: 'flex',
+					'flex-direction': 'column',
+					gap: '8px',
+					'max-height': '500px',
+					overflow: 'auto',
 				}}
 			>
 				<Show
@@ -130,12 +130,12 @@ export default function TxGasProfiler(props: TxGasProfilerProps) {
 					fallback={
 						<div
 							style={{
-								padding: "32px",
-								"text-align": "center",
-								color: "var(--color-text-muted)",
+								padding: '32px',
+								'text-align': 'center',
+								color: 'var(--color-text-muted)',
 							}}
 						>
-							{gasProfile().length === 0 ? "No gas profile data" : "No matching contracts"}
+							{gasProfile().length === 0 ? 'No gas profile data' : 'No matching contracts'}
 						</div>
 					}
 				>
@@ -146,49 +146,67 @@ export default function TxGasProfiler(props: TxGasProfilerProps) {
 								<div
 									class="gas-item"
 									style={{
-										display: "flex",
-										"flex-direction": "column",
-										gap: "6px",
-										padding: "12px 14px",
-										background: "var(--color-bg-panel)",
-										border: "1px solid var(--color-border)",
-										"border-radius": "6px",
+										display: 'flex',
+										'flex-direction': 'column',
+										gap: '6px',
+										padding: '12px 14px',
+										background: 'var(--color-bg-panel)',
+										border: '1px solid var(--color-border)',
+										'border-radius': '6px',
 									}}
 								>
-									<div style={{ display: "flex", "align-items": "center", "justify-content": "space-between" }}>
-										<div style={{ display: "flex", "flex-direction": "column", gap: "4px" }}>
-											<span style={{ "font-size": "13px", "font-weight": "500" }}>
-												{entry.name || "Unknown Contract"}
+									<div
+										style={{
+											display: 'flex',
+											'align-items': 'center',
+											'justify-content': 'space-between',
+										}}
+									>
+										<div style={{ display: 'flex', 'flex-direction': 'column', gap: '4px' }}>
+											<span style={{ 'font-size': '13px', 'font-weight': '500' }}>
+												{entry.name || 'Unknown Contract'}
 											</span>
-											<span class="font-mono" style={{ "font-size": "12px", color: "var(--color-text-muted)" }}>
+											<span
+												class="font-mono"
+												style={{ 'font-size': '12px', color: 'var(--color-text-muted)' }}
+											>
 												{shortAddress(entry.address)}
 											</span>
 										</div>
-										<div class="font-mono" style={{ "font-size": "13px" }}>
+										<div class="font-mono" style={{ 'font-size': '13px' }}>
 											{entry.gasUsed.toLocaleString()} gas
 										</div>
 									</div>
 
 									<div
 										style={{
-											height: "6px",
-											background: "var(--color-border)",
-											"border-radius": "999px",
-											overflow: "hidden",
+											height: '6px',
+											background: 'var(--color-border)',
+											'border-radius': '999px',
+											overflow: 'hidden',
 										}}
 									>
 										<div
 											style={{
 												width: `${Math.min(percent, 100).toFixed(2)}%`,
-												height: "100%",
-												background: "var(--color-primary)",
+												height: '100%',
+												background: 'var(--color-primary)',
 											}}
 										/>
 									</div>
 
-									<div style={{ display: "flex", "justify-content": "space-between", "font-size": "11px", color: "var(--color-text-muted)" }}>
+									<div
+										style={{
+											display: 'flex',
+											'justify-content': 'space-between',
+											'font-size': '11px',
+											color: 'var(--color-text-muted)',
+										}}
+									>
 										<span>{percent.toFixed(2)}% of traced gas</span>
-										<span>{entry.callCount} call{entry.callCount === 1 ? "" : "s"}</span>
+										<span>
+											{entry.callCount} call{entry.callCount === 1 ? '' : 's'}
+										</span>
 									</div>
 								</div>
 							);

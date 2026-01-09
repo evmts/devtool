@@ -1,62 +1,59 @@
 import { CopyButton } from '../ui/CopyButton';
 
 export interface ActionBarProps {
-  /** Simulation ID for SimLink */
-  simId: string;
-  /** JSON result for copying */
-  resultJson: string;
-  /** Additional CSS class */
-  class?: string;
+	/** Simulation ID for SimLink */
+	simId: string;
+	/** JSON result for copying */
+	resultJson: string;
+	/** Additional CSS class */
+	class?: string;
 }
 
 /**
  * Action bar with copy/download buttons for simulation results.
  */
 export function ActionBar(props: ActionBarProps) {
-  const simLink = () => {
-    const base = typeof window !== 'undefined' ? window.location.origin : '';
-    return `${base}/app/sim/${props.simId}`;
-  };
+	const simLink = () => {
+		const base = typeof window !== 'undefined' ? window.location.origin : '';
+		return `${base}/app/sim/${props.simId}`;
+	};
 
-  const handleDownload = () => {
-    const blob = new Blob([props.resultJson], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `sim-${props.simId.slice(0, 8)}.json`;
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    URL.revokeObjectURL(url);
-  };
+	const handleDownload = () => {
+		const blob = new Blob([props.resultJson], { type: 'application/json' });
+		const url = URL.createObjectURL(blob);
+		const a = document.createElement('a');
+		a.href = url;
+		a.download = `sim-${props.simId.slice(0, 8)}.json`;
+		document.body.appendChild(a);
+		a.click();
+		document.body.removeChild(a);
+		URL.revokeObjectURL(url);
+	};
 
-  return (
-    <div class={`action-bar ${props.class ?? ''}`} data-testid="action-bar">
-      <CopyButton
-        value={simLink()}
-        variant="text"
-        label="Copy SimLink"
-      />
-      <CopyButton
-        value={props.resultJson}
-        variant="text"
-        label="Copy JSON"
-      />
-      <button
-        type="button"
-        class="action-bar__btn"
-        onClick={handleDownload}
-        title="Download JSON"
-      >
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-          <polyline points="7 10 12 15 17 10" />
-          <line x1="12" y1="15" x2="12" y2="3" />
-        </svg>
-        <span>Download</span>
-      </button>
+	return (
+		<div class={`action-bar ${props.class ?? ''}`} data-testid="action-bar">
+			<CopyButton value={simLink()} variant="text" label="Copy SimLink" />
+			<CopyButton value={props.resultJson} variant="text" label="Copy JSON" />
+			<button type="button" class="action-bar__btn" onClick={handleDownload} title="Download JSON">
+				<svg
+					width="14"
+					height="14"
+					viewBox="0 0 24 24"
+					fill="none"
+					stroke="currentColor"
+					stroke-width="2"
+					stroke-linecap="round"
+					stroke-linejoin="round"
+				>
+					<title>Download</title>
+					<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+					<polyline points="7 10 12 15 17 10" />
+					<line x1="12" y1="15" x2="12" y2="3" />
+				</svg>
+				<span>Download</span>
+			</button>
 
-      <style>{`
+			<style>{`
         .action-bar {
           display: flex;
           flex-wrap: wrap;
@@ -89,6 +86,6 @@ export function ActionBar(props: ActionBarProps) {
           outline-offset: 2px;
         }
       `}</style>
-    </div>
-  );
+		</div>
+	);
 }
