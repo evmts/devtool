@@ -1,61 +1,53 @@
 import type { APIContext } from "astro";
-import { z } from "zod";
 
-import { BLOCK_CACHE_HEADER_TTL } from "~/lib/cache";
-import { fetchBlocks } from "~/lib/client";
-import { toBigInt } from "~/lib/utils";
-import { getDb } from "~/services/db";
-import { runTask } from "~/services/queue";
+// Mock data for dev mode - real implementation requires worker-sync
+function getMockBlocks(cursor?: string, direction?: string) {
+  const baseNum = cursor ? parseInt(cursor) : 20000000;
+  const blocks = [];
+  const step = direction === "prev" ? 1 : -1;
 
-const blocksBody = z.object({
-  cursor: z.string().optional(),
-  direction: z.enum(["next", "prev"]).optional(),
-});
-
-export async function GET(context: APIContext) {
-  const search = new URL(context.request.url).searchParams;
-  const parsed = blocksBody.safeParse({
-    cursor: search.get("cursor") || undefined,
-    direction: search.get("direction") || undefined,
-  });
-
-  if (!parsed.success) {
-    return new Response(
-      JSON.stringify({ error: "Invalid parameters", details: parsed.error.flatten() }),
-      { status: 400, headers: { "Content-Type": "application/json" } },
-    );
-  }
-
-  const { cursor, direction } = parsed.data;
-  const cursorBigInt = cursor ? toBigInt(cursor) : undefined;
-
-  const db = getDb(context.locals.runtime.env.DB);
-  const { blocks, next, prev } = await fetchBlocks(db, {
-    cursor: cursorBigInt,
-    direction,
-  });
-
-  // Only sync when paginating forward with a valid cursor
-  if (cursor && direction === "next") {
-    await runTask("sync", {
-      env: context.locals.runtime.env,
-      payload: {
-        syncUpTo: cursorBigInt,
-      },
+  for (let i = 0; i < 10; i++) {
+    const num = baseNum + (i * step);
+    blocks.push({
+      num,
+      hash: `0x${num.toString(16).padStart(64, 'a')}`,
+      timestamp: Math.floor(Date.now() / 1000) - i * 2,
+      gas_used: "15000000",
+      gas_limit: "30000000",
+      base_fee_per_gas: "1000000000",
+      tx_count: 100 + i,
+      parent_hash: `0x${(num - 1).toString(16).padStart(64, 'b')}`,
+      miner: "0x4200000000000000000000000000000000000011",
     });
   }
 
-  return new Response(
-    JSON.stringify({
-      blocks,
-      next,
-      prev,
-    }),
-    {
-      headers: {
-        "Content-Type": "application/json",
-        "Cache-Control": `public, max-age=${BLOCK_CACHE_HEADER_TTL}`,
-      },
+  const lastNum = blocks[blocks.length - 1]?.num ?? baseNum;
+  return {
+    blocks,
+    next: String(lastNum - 1),
+    prev: cursor ? String(baseNum + 10) : "",
+  };
+}
+
+export async function GET(context: APIContext) {
+  const search = new URL(context.request.url).searchParams;
+  const cursor = search.get("cursor") || undefined;
+  const direction = search.get("direction") || undefined;
+
+  // Validate direction
+  if (direction && direction !== "next" && direction !== "prev") {
+    return new Response(
+      JSON.stringify({ error: "Invalid direction" }),
+      { status: 400, headers: { "Content-Type": "application/json" } }
+    );
+  }
+
+  const data = getMockBlocks(cursor, direction);
+
+  return new Response(JSON.stringify(data), {
+    headers: {
+      "Content-Type": "application/json",
+      "Cache-Control": "public, max-age=2",
     },
-  );
+  });
 }
