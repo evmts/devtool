@@ -26,6 +26,9 @@ const isValidId = id && /^[a-fA-F0-9]{32}$/.test(id);
 				<p class="hint">This may take a few seconds</p>
 			</div>
 			<div class="content-state" id="content-state" style="display: none;">
+				<div id="sim-status-container"></div>
+				<div id="sim-summary-container"></div>
+				<div id="sim-actions-container"></div>
 				<div id="sim-header-container"></div>
 				<div id="sim-tabs-container"></div>
 			</div>
@@ -128,6 +131,18 @@ const isValidId = id && /^[a-fA-F0-9]{32}$/.test(id);
 		color: var(--color-primary);
 		font-size: 14px;
 	}
+
+	.content-state {
+		display: flex;
+		flex-direction: column;
+		gap: var(--space-5);
+	}
+
+	#sim-status-container,
+	#sim-summary-container,
+	#sim-actions-container {
+		margin-bottom: var(--space-2);
+	}
 </style>
 
 <script>
@@ -141,6 +156,12 @@ const isValidId = id && /^[a-fA-F0-9]{32}$/.test(id);
 	import TxStateChanges, { type AccountStateChange } from "../../../components/tx/TxStateChanges";
 	import { type TraceCall, assignCallIds } from "../../../components/TraceTree";
 	import { loadSim, saveSim, toSimulationRequest, type SimId, type SimArtifact } from "../../../lib/sim-store";
+	import { StatusBanner } from "../../../components/sim/StatusBanner";
+	import { SummaryGrid } from "../../../components/sim/SummaryGrid";
+	import { NetEffect, type Transfer } from "../../../components/sim/NetEffect";
+	import { ApprovalsList, type Approval } from "../../../components/sim/ApprovalsList";
+	import { WarningsList, type Warning } from "../../../components/sim/WarningsList";
+	import { ActionBar } from "../../../components/sim/ActionBar";
 
 	// Get simulation ID from data attribute
 	const container = document.getElementById("sim-result");
@@ -288,12 +309,84 @@ const isValidId = id && /^[a-fA-F0-9]{32}$/.test(id);
 	}
 
 	function renderSimResult(artifact: SimArtifact) {
+		const statusContainer = document.getElementById("sim-status-container");
+		const summaryContainer = document.getElementById("sim-summary-container");
+		const actionsContainer = document.getElementById("sim-actions-container");
 		const headerContainer = document.getElementById("sim-header-container");
 		const tabsContainer = document.getElementById("sim-tabs-container");
 
 		if (!headerContainer || !tabsContainer || !artifact.result) return;
 
 		const result = artifact.result as unknown as SimulationResult;
+		const gasLimit = artifact.input.gas || BigInt(10000000);
+
+		// Render StatusBanner
+		if (statusContainer) {
+			render(() => (
+				<StatusBanner
+					status={result.success ? 'success' : 'reverted'}
+					gasUsed={result.gasUsed}
+					gasLimit={gasLimit}
+					revertReason={result.revertReason}
+				/>
+			), statusContainer);
+		}
+
+		// Build mock transfers/approvals/warnings from result
+		// In production, these would be extracted from trace/events
+		const transfers: Transfer[] = [];
+		const approvals: Approval[] = [];
+		const warnings: Warning[] = [];
+
+		// Add high gas warning if >80% used
+		const gasPercentage = Number((result.gasUsed * 100n) / gasLimit);
+		if (gasPercentage > 80) {
+			warnings.push({
+				severity: 'warning',
+				title: 'High gas usage',
+				description: `Using ${gasPercentage}% of gas limit`,
+			});
+		}
+
+		// Add revert warning if failed
+		if (!result.success) {
+			warnings.push({
+				severity: 'error',
+				title: 'Transaction will revert',
+				description: result.revertReason || 'Execution failed',
+			});
+		}
+
+		// Render SummaryGrid
+		if (summaryContainer) {
+			render(() => (
+				<SummaryGrid
+					netEffect={<NetEffect transfers={transfers} />}
+					approvals={<ApprovalsList approvals={approvals} />}
+					warnings={<WarningsList warnings={warnings} />}
+				/>
+			), summaryContainer);
+		}
+
+		// Render ActionBar
+		if (actionsContainer) {
+			const resultJson = JSON.stringify({
+				id: artifact.id,
+				input: artifact.input,
+				result: {
+					success: result.success,
+					gasUsed: result.gasUsed.toString(),
+					revertReason: result.revertReason,
+				},
+			}, null, 2);
+
+			render(() => (
+				<ActionBar
+					simId={artifact.id}
+					resultJson={resultJson}
+				/>
+			), actionsContainer);
+		}
 
 		// Pre-assign stable IDs to all trace calls
 		assignCallIds(result.trace);
