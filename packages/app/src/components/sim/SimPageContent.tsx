@@ -112,7 +112,7 @@ export default function SimPageContent(props: Props) {
 			error: call.error,
 			revertReason: call.revertReason,
 			depth: call.depth,
-			children: call.children.map(convertCallTrace),
+			children: call.children?.map(convertCallTrace) ?? [],
 		};
 	}
 
@@ -138,7 +138,7 @@ export default function SimPageContent(props: Props) {
 		const accountMap = new Map<string, AccountStateChange>();
 
 		// Process balance changes
-		for (const bc of changes.balances) {
+		for (const bc of changes.balances ?? []) {
 			const existing = accountMap.get(bc.address) || {
 				address: bc.address,
 				isContract: false,
@@ -149,7 +149,7 @@ export default function SimPageContent(props: Props) {
 		}
 
 		// Process nonce changes
-		for (const nc of changes.nonces) {
+		for (const nc of changes.nonces ?? []) {
 			const existing = accountMap.get(nc.address) || {
 				address: nc.address,
 				isContract: false,
@@ -160,7 +160,7 @@ export default function SimPageContent(props: Props) {
 		}
 
 		// Process storage changes
-		for (const sc of changes.storage) {
+		for (const sc of changes.storage ?? []) {
 			const existing = accountMap.get(sc.address) || {
 				address: sc.address,
 				isContract: true,
@@ -177,7 +177,7 @@ export default function SimPageContent(props: Props) {
 		}
 
 		// Process code changes
-		for (const cc of changes.code) {
+		for (const cc of changes.code ?? []) {
 			const existing = accountMap.get(cc.address) || {
 				address: cc.address,
 				isContract: true,
@@ -192,7 +192,9 @@ export default function SimPageContent(props: Props) {
 
 	/** Convert Tevm ExecutionResult to UI SimulationResult */
 	function convertExecutionResult(result: TevmExecutionResult): SimulationResult {
-		const traceResult: TraceCall[] = [convertCallTrace(result.callTrace)];
+		const traceResult: TraceCall[] = result.callTrace
+			? [convertCallTrace(result.callTrace)]
+			: [];
 		assignCallIds(traceResult);
 
 		return {
@@ -201,8 +203,10 @@ export default function SimPageContent(props: Props) {
 			returnData: result.returnData,
 			revertReason: result.revertReason,
 			trace: traceResult,
-			events: result.logs.map(convertEventLog),
-			stateChanges: convertStateChanges(result.stateChanges),
+			events: (result.logs ?? []).map(convertEventLog),
+			stateChanges: result.stateChanges
+				? convertStateChanges(result.stateChanges)
+				: [],
 		};
 	}
 
