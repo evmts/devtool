@@ -4,7 +4,7 @@
  * Based on ARCHITECTURE.md section 5.
  */
 
-import type { Hex, BlockSummary, WriteSet } from '@devtool/shared'
+import type { Hex, BlockSummary, WriteSet, BlockSummaryWire } from '@devtool/shared'
 import { asBlockNumber, asTimestamp, toHash } from '@devtool/shared'
 import { getBlockNumber, getBlockByNumber, type RpcConfig, type BlockWithTxs } from './alchemy.js'
 import { executeBlock, type ExecutorConfig } from './executor.js'
@@ -13,6 +13,7 @@ import { emptyWriteSet } from './write-set.js'
 /** Environment bindings */
 export interface Env {
   JSON_RPC_URL: string
+  SYNC_WORKER_URL: string
   BLOCK_FEED: DurableObjectNamespace
 }
 
@@ -24,6 +25,42 @@ const ALARM_INTERVAL_MS = 2000
 
 /** Max blocks to process per alarm */
 const MAX_BLOCKS_PER_ALARM = 10
+
+/**
+ * Notify sync worker of new block.
+ * POST /sync/block with block summary and addresses.
+ */
+async function notifySyncBlock(
+  syncUrl: string,
+  block: BlockSummaryWire,
+  addresses: readonly string[]
+): Promise<void> {
+  const url = `${syncUrl}/sync/block`
+  const resp = await fetch(url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ block, addresses }),
+  })
+  if (!resp.ok) {
+    console.error(`Failed to notify sync worker: ${resp.status} ${await resp.text()}`)
+  }
+}
+
+/**
+ * Notify sync worker of reorg.
+ * POST /sync/reorg with new head position.
+ */
+async function notifySyncReorg(syncUrl: string, newHead: number): Promise<void> {
+  const url = `${syncUrl}/sync/reorg`
+  const resp = await fetch(url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ newHead }),
+  })
+  if (!resp.ok) {
+    console.error(`Failed to notify sync worker of reorg: ${resp.status} ${await resp.text()}`)
+  }
+}
 
 /**
  * BlockFeedDO - Durable Object for block processing and sync.
@@ -210,6 +247,18 @@ export class BlockFeedDO implements DurableObject {
       await this.state.storage.put(`block:${blockNum}`, summary)
       await this.state.storage.put(`write:${blockNum}`, result.writeSet)
 
+      // Notify sync worker with wire-format block
+      const wireBlock: BlockSummaryWire = {
+        number: blockNum,
+        hash: summary.hash,
+        parentHash: summary.parentHash,
+        timestamp: summary.timestamp as number,
+        txCount: summary.txCount,
+        gasUsed: `0x${block.gasUsed.toString(16)}`,
+        gasLimit: `0x${block.gasLimit.toString(16)}`,
+      }
+      await notifySyncBlock(this.env.SYNC_WORKER_URL, wireBlock, result.writeSet.addresses)
+
       // Update head
       lastKnownHash = block.hash
       await this.state.storage.put('processedHead', blockNum)
@@ -237,6 +286,9 @@ export class BlockFeedDO implements DurableObject {
     const newHead = reorgBlock - 1
     await this.state.storage.put('processedHead', newHead)
     await this.state.storage.delete('lastBlockHash')
+
+    // Notify sync worker of reorg
+    await notifySyncReorg(this.env.SYNC_WORKER_URL, newHead)
 
     console.log(`Reorg handled: rolled back to ${newHead}, epoch ${reorgEpoch}`)
   }

@@ -26,21 +26,31 @@ new_sqlite_classes = ["BlockFeedDO"]
 # Environment variables (secrets set via wrangler secret put)
 # Required:
 #   JSON_RPC_URL - JSON-RPC endpoint URL (e.g. https://base-mainnet.g.alchemy.com/v2/YOUR_KEY)
+#   SYNC_WORKER_URL - URL of the sync worker (e.g. https://devtool-sync.YOUR_SUBDOMAIN.workers.dev)
+
+[vars]
+SYNC_WORKER_URL = "http://localhost:8782"
 
 [env.dev]
 name = "devtool-block-dev"
 [[env.dev.analytics_engine_datasets]]
 binding = "METRICS"
 dataset = "devtool_metrics_dev"
+[env.dev.vars]
+SYNC_WORKER_URL = "http://localhost:8782"
 
 [env.staging]
 name = "devtool-block-staging"
 [[env.staging.analytics_engine_datasets]]
 binding = "METRICS"
 dataset = "devtool_metrics_staging"
+[env.staging.vars]
+SYNC_WORKER_URL = "https://devtool-sync-staging.workers.dev"
 
 [env.production]
 name = "devtool-block"
 [[env.production.analytics_engine_datasets]]
 binding = "METRICS"
 dataset = "devtool_metrics_prod"
+[env.production.vars]
+SYNC_WORKER_URL = "https://devtool-sync.workers.dev"
