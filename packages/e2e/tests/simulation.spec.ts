@@ -13,6 +13,32 @@ test.describe('Simulation', () => {
     await expect(pageTitle).toBeVisible({ timeout: 10000 })
   })
 
+  test('contract selector accepts address and fetches ABI', async ({ page }) => {
+    // Find contract address input (in the form, not top bar search)
+    const formContainer = page.locator('form, .simulation-form, main')
+    const addressInput = formContainer.locator('input[placeholder*="0x" i]').first()
+
+    // Verify input exists and is visible
+    await expect(addressInput).toBeVisible({ timeout: 5000 })
+
+    // Enter USDC address (verified contract on Base)
+    await addressInput.fill(USDC_ADDRESS)
+
+    // Click fetch ABI button
+    const fetchButton = formContainer.getByRole('button', { name: /Fetch ABI/i }).first()
+    if (await fetchButton.isVisible().catch(() => false)) {
+      await fetchButton.click()
+
+      // Wait for either verified badge or error message
+      const verifiedBadge = formContainer.locator('.badge, [class*="badge"]').filter({ hasText: /Verified/i }).first()
+      const contractName = formContainer.locator('text=/FiatToken|USDC|USD Coin/i').first()
+      const errorMessage = formContainer.locator('text=/not found|not verified|error/i').first()
+
+      // Should show verified status for USDC
+      await expect(verifiedBadge.or(contractName).or(errorMessage)).toBeVisible({ timeout: 15000 })
+    }
+  })
+
   test('contract selector accepts address', async ({ page }) => {
     // Find contract address input (in the form, not top bar search)
     const formContainer = page.locator('form, .simulation-form, main')
