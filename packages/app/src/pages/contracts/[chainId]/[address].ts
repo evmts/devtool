@@ -7,7 +7,7 @@
  */
 
 import type { APIRoute } from 'astro'
-import type { Abi, Address, ChainId, ContractArtifact, Timestamp } from '@devtool/shared'
+import type { Abi, Address, ContractArtifact, Timestamp } from '@devtool/shared'
 import { isAddress, verifyAndCheckToken, asChainId } from '@devtool/shared'
 
 /** Basescan API response */
@@ -22,10 +22,16 @@ type BasescanResponse = {
   }>
 }
 
-/** Supported chains */
-const CHAIN_API_URLS: Record<number, string> = {
-  8453: 'https://api.basescan.org/api',
-  84532: 'https://api-sepolia.basescan.org/api',
+/** Supported chains with API and RPC URLs */
+const CHAIN_CONFIG: Record<number, { apiUrl: string; rpcUrl: string }> = {
+  8453: {
+    apiUrl: 'https://api.basescan.org/api',
+    rpcUrl: 'https://mainnet.base.org',
+  },
+  84532: {
+    apiUrl: 'https://api-sepolia.basescan.org/api',
+    rpcUrl: 'https://sepolia.base.org',
+  },
 }
 
 /** Get auth token from request */
@@ -106,13 +112,13 @@ async function fetchVerifiedSource(
   }
 }
 
-export const GET: APIRoute = async ({ params, request }) => {
+export const GET: APIRoute = async ({ params, request, locals }) => {
   const { chainId: chainIdStr, address: addressStr } = params
 
   // Validate chain ID
   const chainId = Number(chainIdStr)
-  const apiUrl = CHAIN_API_URLS[chainId]
-  if (!apiUrl) {
+  const chainConfig = CHAIN_CONFIG[chainId]
+  if (!chainConfig) {
     return new Response(JSON.stringify({ error: 'Unsupported chain' }), {
       status: 400,
       headers: { 'Content-Type': 'application/json' },
@@ -128,38 +134,40 @@ export const GET: APIRoute = async ({ params, request }) => {
   }
   const address = addressStr.toLowerCase() as Address
 
-  // Auth check (optional in dev, required in prod)
-  const runtime = Astro.locals?.runtime as { env?: Record<string, string> } | undefined
+  // Get runtime env from locals (Cloudflare adapter provides this)
+  const runtime = (locals as { runtime?: { env?: Record<string, string> } }).runtime
   const authSecret = runtime?.env?.AUTH_SECRET || import.meta.env.AUTH_SECRET
 
-  if (authSecret) {
+  // Auth check - required in prod, optional in dev
+  if (authSecret && !import.meta.env.DEV) {
     const token = getAuthToken(request)
-    if (token) {
-      try {
-        const payload = await verifyAndCheckToken(authSecret, token)
-        if (!payload) {
-          return new Response(JSON.stringify({ error: 'Invalid token' }), {
-            status: 401,
-            headers: { 'Content-Type': 'application/json' },
-          })
-        }
-      } catch {
-        // Token invalid, but allow in dev mode
-        if (!import.meta.env.DEV) {
-          return new Response(JSON.stringify({ error: 'Token verification failed' }), {
-            status: 401,
-            headers: { 'Content-Type': 'application/json' },
-          })
-        }
+    if (!token) {
+      return new Response(JSON.stringify({ error: 'Authorization required' }), {
+        status: 401,
+        headers: { 'Content-Type': 'application/json' },
+      })
+    }
+
+    try {
+      const payload = await verifyAndCheckToken(authSecret, token)
+      if (!payload) {
+        return new Response(JSON.stringify({ error: 'Invalid token' }), {
+          status: 401,
+          headers: { 'Content-Type': 'application/json' },
+        })
       }
+    } catch {
+      return new Response(JSON.stringify({ error: 'Token verification failed' }), {
+        status: 401,
+        headers: { 'Content-Type': 'application/json' },
+      })
     }
   }
 
   const now = Math.floor(Date.now() / 1000) as Timestamp
 
-  // Get RPC URL for bytecode check
-  const rpcUrl = runtime?.env?.JSON_RPC_URL || import.meta.env.JSON_RPC_URL ||
-    'https://mainnet.base.org'
+  // Use chain-specific RPC URL, with env override for custom RPC
+  const rpcUrl = runtime?.env?.JSON_RPC_URL || import.meta.env.JSON_RPC_URL || chainConfig.rpcUrl
 
   // Check if address has bytecode
   const bytecode = await fetchBytecode(address, rpcUrl)
@@ -181,7 +189,7 @@ export const GET: APIRoute = async ({ params, request }) => {
 
   // Fetch verified source from Basescan
   const basescanApiKey = runtime?.env?.BASESCAN_API_KEY || import.meta.env.BASESCAN_API_KEY
-  const verified = await fetchVerifiedSource(address, apiUrl, basescanApiKey)
+  const verified = await fetchVerifiedSource(address, chainConfig.apiUrl, basescanApiKey)
 
   const artifact: ContractArtifact = {
     address,
