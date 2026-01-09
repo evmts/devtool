@@ -1,5 +1,6 @@
 ---
 import AppLayout from "../../../../layouts/AppLayout.astro";
+import DebuggerPageContent from "../../../../components/debugger/DebuggerPageContent";
 
 const { hash } = Astro.params;
 
@@ -15,7 +16,9 @@ const isValidHash = hash && /^0x[a-fA-F0-9]{64}$/.test(hash);
       <a href="/app" class="back-link">Back to Explorer</a>
     </div>
   ) : (
-    <div id="debugger-root" data-hash={hash}></div>
+    <div id="debugger-root">
+      <DebuggerPageContent client:load txHash={hash} />
+    </div>
   )}
 </AppLayout>
 
@@ -49,29 +52,3 @@ const isValidHash = hash && /^0x[a-fA-F0-9]{64}$/.test(hash);
     overflow: hidden;
   }
 </style>
-
-<script>
-  import { render } from "solid-js/web";
-  import DebuggerLayout from "../../../../components/debugger/DebuggerLayout";
-  import { createDebuggerState } from "../../../../lib/debugger-state";
-
-  const root = document.getElementById("debugger-root");
-  const txHash = root?.dataset.hash;
-
-  if (root && txHash) {
-    function DebuggerApp() {
-      const state = createDebuggerState(txHash);
-
-      return (
-        <DebuggerLayout
-          state={state}
-          txHash={txHash}
-          source={undefined} // TODO: fetch from contract worker
-          contractName={undefined}
-        />
-      );
-    }
-
-    render(DebuggerApp, root);
-  }
-</script>
