@@ -24,19 +24,18 @@ test.describe('Simulation', () => {
     // Enter USDC address (verified contract on Base)
     await addressInput.fill(USDC_ADDRESS)
 
-    // Click fetch ABI button
+    // Click fetch ABI button - must be present
     const fetchButton = formContainer.getByRole('button', { name: /Fetch ABI/i }).first()
-    if (await fetchButton.isVisible().catch(() => false)) {
-      await fetchButton.click()
+    await expect(fetchButton).toBeVisible({ timeout: 5000 })
+    await fetchButton.click()
 
-      // Wait for either verified badge or error message
-      const verifiedBadge = formContainer.locator('.badge, [class*="badge"]').filter({ hasText: /Verified/i }).first()
-      const contractName = formContainer.locator('text=/FiatToken|USDC|USD Coin/i').first()
-      const errorMessage = formContainer.locator('text=/not found|not verified|error/i').first()
+    // USDC is a verified contract - must show verified badge or contract name
+    // Error message is NOT acceptable for a known verified contract
+    const verifiedBadge = formContainer.locator('.badge, [class*="badge"]').filter({ hasText: /Verified/i }).first()
+    const contractName = formContainer.locator('text=/FiatToken|USDC|USD Coin/i').first()
 
-      // Should show verified status for USDC
-      await expect(verifiedBadge.or(contractName).or(errorMessage)).toBeVisible({ timeout: 15000 })
-    }
+    // Should show verified status for USDC (hard assertion - not accepting error)
+    await expect(verifiedBadge.or(contractName)).toBeVisible({ timeout: 15000 })
   })
 
   test('contract selector accepts address', async ({ page }) => {
