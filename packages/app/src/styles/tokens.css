@@ -85,6 +85,7 @@
 
 /* ===== Background Effects ===== */
 body {
+  position: relative; /* Required for ::before pseudo-element positioning */
   background-color: var(--color-background);
   background-image:
     /* Radial gradient top-left (blue tint) */
