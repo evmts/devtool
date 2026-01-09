@@ -4,32 +4,32 @@
  * Based on ARCHITECTURE.md section 5 and tevm.sh/llms.txt patterns.
  */
 
-import type { Hex } from '@devtool/shared'
-import type { BlockWithTxs } from './alchemy.js'
-import { WriteSetBuilder } from './write-set.js'
-import type { WriteSet } from '@devtool/shared'
+import type { Hex } from '@devtool/shared';
+import type { WriteSet } from '@devtool/shared';
+import type { BlockWithTxs } from './alchemy.js';
+import { WriteSetBuilder } from './write-set.js';
 
 /**
  * Configuration for block executor.
  */
 export type ExecutorConfig = {
-  /** JSON-RPC URL for forking state */
-  rpcUrl: string
-  /** Chain ID (8453 for Base) */
-  chainId?: number
-}
+	/** JSON-RPC URL for forking state */
+	rpcUrl: string;
+	/** Chain ID (8453 for Base) */
+	chainId?: number;
+};
 
 /**
  * Result of executing a block.
  */
 export type BlockExecutionResult = {
-  blockNumber: number
-  blockHash: Hex
-  writeSet: WriteSet
-  txCount: number
-/** Transactions that encountered processing errors (non-fatal) */
-  errors: Array<{ txHash: Hex; error: string }>
-}
+	blockNumber: number;
+	blockHash: Hex;
+	writeSet: WriteSet;
+	txCount: number;
+	/** Transactions that encountered processing errors (non-fatal) */
+	errors: Array<{ txHash: Hex; error: string }>;
+};
 
 /**
  * Extract write-set by executing block transactions.
@@ -40,55 +40,55 @@ export type BlockExecutionResult = {
  * Full state diff tracking would require Tevm's journal API.
  */
 export async function executeBlock(
-  _config: ExecutorConfig,
-  block: BlockWithTxs
+	_config: ExecutorConfig,
+	block: BlockWithTxs
 ): Promise<BlockExecutionResult> {
-  const builder = new WriteSetBuilder(block.number)
-  const errors: Array<{ txHash: Hex; error: string }> = []
+	const builder = new WriteSetBuilder(block.number);
+	const errors: Array<{ txHash: Hex; error: string }> = [];
 
-  // Track all addresses involved in transactions
-  for (const tx of block.transactions) {
-    try {
-      // Track sender
-      builder.addAddress(tx.from)
+	// Track all addresses involved in transactions
+	for (const tx of block.transactions) {
+		try {
+			// Track sender
+			builder.addAddress(tx.from);
 
-      // Track recipient (if not contract creation)
-      if (tx.to) {
-        builder.addAddress(tx.to)
-      }
+			// Track recipient (if not contract creation)
+			if (tx.to) {
+				builder.addAddress(tx.to);
+			}
 
-      // For contract creation, we'd need to compute the address
-      // or get it from receipt - simplified for now
-      if (!tx.to && tx.input && tx.input !== '0x') {
-        // Contract creation - address would be derived from sender + nonce
-        // For MVP, we track the sender which will be invalidated anyway
-      }
+			// For contract creation, we'd need to compute the address
+			// or get it from receipt - simplified for now
+			if (!tx.to && tx.input && tx.input !== '0x') {
+				// Contract creation - address would be derived from sender + nonce
+				// For MVP, we track the sender which will be invalidated anyway
+			}
 
-      // Track addresses in access list (EIP-2930)
-      if (tx.accessList) {
-        for (const entry of tx.accessList) {
-          builder.addAddress(entry.address)
-        }
-      }
-    } catch (e) {
-      errors.push({
-        txHash: tx.hash,
-        error: e instanceof Error ? e.message : String(e),
-      })
-    }
-  }
+			// Track addresses in access list (EIP-2930)
+			if (tx.accessList) {
+				for (const entry of tx.accessList) {
+					builder.addAddress(entry.address);
+				}
+			}
+		} catch (e) {
+			errors.push({
+				txHash: tx.hash,
+				error: e instanceof Error ? e.message : String(e),
+			});
+		}
+	}
 
-  // Also track the block miner/coinbase (receives fees)
-  // Base uses L2 block producer address
-  // This would be in block.miner if we fetched it
+	// Also track the block miner/coinbase (receives fees)
+	// Base uses L2 block producer address
+	// This would be in block.miner if we fetched it
 
-  return {
-    blockNumber: block.number,
-    blockHash: block.hash,
-    writeSet: builder.build(),
-    txCount: block.transactions.length,
-    errors,
-  }
+	return {
+		blockNumber: block.number,
+		blockHash: block.hash,
+		writeSet: builder.build(),
+		txCount: block.transactions.length,
+		errors,
+	};
 }
 
 /**
@@ -99,27 +99,27 @@ export async function executeBlock(
  * approach above. This function shows the intended pattern.
  */
 export async function executeBlockWithTevm(
-  config: ExecutorConfig,
-  block: BlockWithTxs
+	config: ExecutorConfig,
+	block: BlockWithTxs
 ): Promise<BlockExecutionResult> {
-  // Deferred: Full Tevm integration
-  // Would use createMemoryClient with fork mode:
-  //
-  // import { createMemoryClient, http } from 'tevm'
-  //
-  // const client = createMemoryClient({
-  //   fork: {
-  //     transport: http(config.rpcUrl),
-  //     blockTag: block.number - 1, // Fork from parent block
-  //   },
-  // })
-  //
-  // Then execute each tx and collect state changes via:
-  // - client.tevmCall with tracing enabled
-  // - or running transactions through the EVM with instrumented journal
-  //
-  // For now, use simplified execution
-  return executeBlock(config, block)
+	// Deferred: Full Tevm integration
+	// Would use createMemoryClient with fork mode:
+	//
+	// import { createMemoryClient, http } from 'tevm'
+	//
+	// const client = createMemoryClient({
+	//   fork: {
+	//     transport: http(config.rpcUrl),
+	//     blockTag: block.number - 1, // Fork from parent block
+	//   },
+	// })
+	//
+	// Then execute each tx and collect state changes via:
+	// - client.tevmCall with tracing enabled
+	// - or running transactions through the EVM with instrumented journal
+	//
+	// For now, use simplified execution
+	return executeBlock(config, block);
 }
 
 /**
@@ -128,14 +128,11 @@ export async function executeBlockWithTevm(
  *
  * @throws Not implemented - requires viem/ethers for proper computation
  */
-export function computeContractAddress(
-  _sender: Hex,
-  _nonce: bigint
-): Hex {
-  // Full implementation would use viem:
-  // import { getContractAddress } from 'viem'
-  // return getContractAddress({ from: sender, nonce })
-  throw new Error('computeContractAddress not implemented - add viem dependency')
+export function computeContractAddress(_sender: Hex, _nonce: bigint): Hex {
+	// Full implementation would use viem:
+	// import { getContractAddress } from 'viem'
+	// return getContractAddress({ from: sender, nonce })
+	throw new Error('computeContractAddress not implemented - add viem dependency');
 }
 
 /**
@@ -144,13 +141,9 @@ export function computeContractAddress(
  *
  * @throws Not implemented - requires viem/ethers for proper computation
  */
-export function computeCreate2Address(
-  _sender: Hex,
-  _salt: Hex,
-  _initCodeHash: Hex
-): Hex {
-  // Full implementation would use viem:
-  // import { getCreate2Address } from 'viem'
-  // return getCreate2Address({ from: sender, salt, bytecodeHash: initCodeHash })
-  throw new Error('computeCreate2Address not implemented - add viem dependency')
+export function computeCreate2Address(_sender: Hex, _salt: Hex, _initCodeHash: Hex): Hex {
+	// Full implementation would use viem:
+	// import { getCreate2Address } from 'viem'
+	// return getCreate2Address({ from: sender, salt, bytecodeHash: initCodeHash })
+	throw new Error('computeCreate2Address not implemented - add viem dependency');
 }

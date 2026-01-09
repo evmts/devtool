@@ -3,7 +3,7 @@
  * Writes MetricsEvent[] to Cloudflare Analytics Engine.
  */
 
-import type { MetricsEvent } from './events.js'
+import type { MetricsEvent } from './events.js';
 
 /**
  * Analytics Engine binding interface.
@@ -11,10 +11,10 @@ import type { MetricsEvent } from './events.js'
  */
 export interface AnalyticsEngineDataset {
 	writeDataPoint(event: {
-		blobs?: string[]
-		doubles?: number[]
-		indexes?: string[]
-	}): void
+		blobs?: string[];
+		doubles?: number[];
+		indexes?: string[];
+	}): void;
 }
 
 /**
@@ -36,6 +36,6 @@ export function writeEvents(dataset: AnalyticsEngineDataset, events: MetricsEven
 			indexes: [event.sessionId],
 			blobs: [event.event, event.path, event.props ? JSON.stringify(event.props) : ''],
 			doubles: [event.ts],
-		})
+		});
 	}
 }
