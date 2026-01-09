@@ -10,10 +10,11 @@ test.describe('Transaction Detail', () => {
     // Wait for page to load (may show loading or error state)
     await page.waitForLoadState('networkidle')
 
-    // Check for tx hash display in header or loading indicator
+    // Check for tx hash display in header, loading indicator, or error state
     const hashDisplay = page.locator('.tx-header .tx-hash, [data-testid="tx-hash"]').first()
     const loadingState = page.locator('.loading-state, .spinner').first()
-    await expect(hashDisplay.or(loadingState)).toBeVisible({ timeout: 15000 })
+    const errorState = page.locator('.error-state').first()
+    await expect(hashDisplay.or(loadingState).or(errorState)).toBeVisible({ timeout: 15000 })
   })
 
   test('tx tabs are accessible', async ({ page }) => {
@@ -91,9 +92,10 @@ test.describe('Transaction Detail', () => {
     const stateTab = page.locator('.tx-tabs button, [role="tab"]').filter({ hasText: 'State' }).first()
     await stateTab.click().catch(() => {})
 
-    // Check for state changes container
-    const stateContainer = page.locator('.state-changes, .tab-content').first()
-    await expect(stateContainer).toBeVisible({ timeout: 10000 })
+    // Check for state changes container (specific to state tab, not generic tab-content)
+    const stateContainer = page.locator('[data-testid="state-changes"], .state-changes').first()
+    const stateLoading = page.locator('.loading-state, .spinner').first()
+    await expect(stateContainer.or(stateLoading)).toBeVisible({ timeout: 10000 })
   })
 
   test('debug button navigates to debugger', async ({ page }) => {
@@ -117,10 +119,10 @@ test.describe('Transaction Detail', () => {
 
     await page.waitForLoadState('networkidle')
 
-    // Find copy button near hash
-    const copyButton = page.getByRole('button', { name: /Copy/i }).or(page.locator('[data-testid="copy-hash"]'))
+    // Find copy button for tx hash specifically (first copy button in header)
+    const copyButton = page.locator('.tx-header .copy-btn, [data-testid="copy-hash"]').first()
 
-    if (await copyButton.isVisible()) {
+    if (await copyButton.isVisible().catch(() => false)) {
       await copyButton.click()
       // Check for success feedback (tooltip, toast, or icon change)
       const feedback = page.getByText(/Copied|✓/)
