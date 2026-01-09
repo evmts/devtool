@@ -10,7 +10,7 @@ export default defineConfig({
 	workers: ci ? 1 : undefined,
 	reporter: 'html',
 	use: {
-		baseURL: 'http://localhost:8787',
+		baseURL: 'http://localhost:4322',
 		trace: 'on-first-retry',
 	},
 	projects: [
