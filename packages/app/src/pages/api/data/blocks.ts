@@ -52,17 +52,21 @@ export async function GET(context: APIContext) {
       const { runTask } = await import("~/services/queue");
 
       const db = getDb(runtime.env.DB);
+      const cursorBigInt = cursor ? toBigInt(cursor) : undefined;
       const { blocks, next, prev } = await fetchBlocks(db, {
-        cursor: toBigInt(cursor),
+        cursor: cursorBigInt,
         direction,
       });
 
-      await runTask("sync", {
-        env: runtime.env,
-        payload: {
-          syncUpTo: toBigInt(cursor),
-        },
-      });
+      // Only sync when paginating forward with a valid cursor
+      if (cursor && direction === "next") {
+        await runTask("sync", {
+          env: runtime.env,
+          payload: {
+            syncUpTo: cursorBigInt,
+          },
+        });
+      }
 
       responseData = { blocks, next, prev };
     } catch (err) {
