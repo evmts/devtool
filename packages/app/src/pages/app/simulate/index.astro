@@ -14,9 +14,12 @@ import SimForm from "../../../components/sim/SimForm";
 		</header>
 
 		<div class="form-container">
-			<!-- Note: onSimulate callback can't be serialized across Astro boundary -->
-			<!-- SimForm handles navigation internally when no callback provided -->
-			<SimForm client:load />
+			<SimForm
+				client:load
+				onSimulate={(simId) => {
+					window.location.href = `/app/sim/${simId}`;
+				}}
+			/>
 		</div>
 
 		<section class="recent-simulations">
