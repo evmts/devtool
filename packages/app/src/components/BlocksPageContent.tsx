@@ -2,27 +2,28 @@ import { createSignal, createEffect, For, Show, onCleanup } from 'solid-js'
 import type { Block } from '../lib/api.js'
 import { fetchBlocks, formatAge, formatGasPercent } from '../lib/api.js'
 
-const PAGE_SIZES = [25, 50, 100] as const
-
 export default function BlocksPageContent() {
   const [blocks, setBlocks] = createSignal<Block[]>([])
   const [loading, setLoading] = createSignal(true)
   const [error, setError] = createSignal<string | null>(null)
-  const [pageSize, setPageSize] = createSignal(50)
+  const [next, setNext] = createSignal<string | undefined>()
+  const [prev, setPrev] = createSignal<string | undefined>()
 
   let requestId = 0
 
-  async function load(currentSize: number, reqId: number) {
+  async function load(cursor: string | undefined, reqId: number) {
     setLoading(true)
     setError(null)
 
     try {
-      const res = await fetchBlocks(currentSize)
+      const res = await fetchBlocks(cursor)
       if (reqId !== requestId) return // stale
       if (res.error) {
         setError(res.error)
       } else if (res.data) {
-        setBlocks(res.data)
+        setBlocks(res.data.blocks)
+        setNext(res.data.next)
+        setPrev(res.data.prev)
       }
     } catch (err) {
       if (reqId !== requestId) return // stale
@@ -35,9 +36,8 @@ export default function BlocksPageContent() {
   }
 
   createEffect(() => {
-    const currentSize = pageSize()
     const reqId = ++requestId
-    load(currentSize, reqId)
+    load(undefined, reqId)
 
     onCleanup(() => {
       requestId++ // invalidate any in-flight request on unmount
@@ -46,7 +46,17 @@ export default function BlocksPageContent() {
 
   function handleRefresh() {
     const reqId = ++requestId
-    load(pageSize(), reqId)
+    load(undefined, reqId)
+  }
+
+  function handleNext() {
+    const reqId = ++requestId
+    load(next(), reqId)
+  }
+
+  function handlePrev() {
+    const reqId = ++requestId
+    load(prev(), reqId)
   }
 
   return (
@@ -56,26 +66,42 @@ export default function BlocksPageContent() {
         <p class="subtitle">Latest blocks on Base</p>
       </header>
 
-      <div class="d-flex align-items-center justify-content-between mb-4">
-        <div class="d-flex align-items-center">
-          <label class="form-label">Show:</label>
-          <select
-            class="form-control"
-            value={pageSize()}
-            onChange={(e) => setPageSize(Number(e.currentTarget.value))}
+      <div class="d-flex align-items-center justify-content-end mb-4">
+        <button
+          type="button"
+          class="btn"
+          disabled={!prev()}
+          onClick={handlePrev}
+        >
+          <svg
+            width="16"
+            height="16"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
           >
-            <For each={PAGE_SIZES}>
-              {(size) => <option value={size}>{size}</option>}
-            </For>
-          </select>
-        </div>
-        <button type="button" class="btn" onClick={handleRefresh}>
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <polyline points="23 4 23 10 17 10" />
-            <polyline points="1 20 1 14 7 14" />
-            <path d="M3.51 9a9 9 0 0114.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0020.49 15" />
+            <polyline points="15 18 9 12 15 6" />
           </svg>
-          Refresh
+          Prev
+        </button>
+        <button
+          type="button"
+          class="btn"
+          disabled={!next()}
+          onClick={handleNext}
+        >
+          Next
+          <svg
+            width="16"
+            height="16"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+          >
+            <polyline points="9 18 15 12 9 6" />
+          </svg>
         </button>
       </div>
 
@@ -114,7 +140,9 @@ export default function BlocksPageContent() {
                       </td>
                       <td class="text-muted">{formatAge(block.timestamp)}</td>
                       <td class="text-muted">{block.txCount}</td>
-                      <td class="text-muted">{formatGasPercent(block.gasUsed, block.gasLimit)}</td>
+                      <td class="text-muted">
+                        {formatGasPercent(block.gasUsed, block.gasLimit)}
+                      </td>
                     </tr>
                   )}
                 </For>
@@ -122,7 +150,9 @@ export default function BlocksPageContent() {
 
               <Show when={!loading() && !error() && blocks().length === 0}>
                 <tr>
-                  <td colspan="4" class="text-center text-muted">No blocks yet</td>
+                  <td colspan="4" class="text-center text-muted">
+                    No blocks yet
+                  </td>
                 </tr>
               </Show>
             </tbody>

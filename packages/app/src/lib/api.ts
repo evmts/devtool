@@ -135,16 +135,29 @@ async function apiFetch<T>(
  * Routes through /api/data/blocks endpoint.
  */
 export async function fetchBlocks(
-  limit = 10,
-  cursor?: number
+  cursor?: string,
 ): Promise<ApiResponse<Block[]>> {
-  const params: Record<string, string | number> = { limit }
-  if (cursor !== undefined) params.cursor = cursor
+  const params: Record<string, string> = {};
+  if (cursor) {
+    params.cursor = cursor;
+  }
 
-  const res = await apiFetch<BlockWire[]>('/api/data/blocks', params)
-  if (res.error || !res.data) return { error: res.error }
+  const res = await apiFetch<{
+    blocks: BlockWire[];
+    next: string;
+    prev: string;
+  }>('/api/data/blocks', params);
+  if (res.error || !res.data) {
+    return { error: res.error };
+  }
 
-  return { data: res.data.map(parseBlock) }
+  return {
+    data: {
+      blocks: res.data.blocks.map(parseBlock),
+      next: res.data.next,
+      prev: res.data.prev,
+    },
+  };
 }
 
 /**
