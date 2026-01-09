@@ -113,6 +113,34 @@ prompts/                # prompt files referenced in git notes
 
 ---
 
+## 2.5) Frontend Dependencies
+
+### Typography
+| Font | Package | Usage |
+|------|---------|-------|
+| Inter | `@fontsource/inter` or Google Fonts | UI text (400, 500, 600, 700) |
+| JetBrains Mono | `@fontsource/jetbrains-mono` or Google Fonts | Code, addresses, hashes (400, 500) |
+
+Load fonts in BaseLayout.astro with `font-display: swap` for performance.
+
+### Icons
+- **Package**: `lucide-solid` (Solid.js compatible Lucide icons)
+- **Sizes**: 20px for UI elements, 16px for inline icons
+- **Style**: Consistent stroke width, minimal fills
+
+### CSS Architecture
+- **Design tokens**: `packages/app/src/styles/tokens.css` (OKLch colors, spacing, radii)
+- **Global styles**: `packages/app/src/styles/global.css` (imports tokens, base styles)
+- **Scoped styles**: Astro `<style>` blocks for component-specific styles
+- **Solid.js**: Inline styles or CSS-in-JS where reactive styling needed
+
+### Animation/Transitions
+- Prefer CSS transitions over JS animations
+- Use CSS variables for duration: `--transition-fast`, `--transition-base`, `--transition-slow`
+- Respect `prefers-reduced-motion` media query
+
+---
+
 ## 3) Core Data Planes
 
 | Plane | Source | Usage |
@@ -359,6 +387,13 @@ MVP: linking + explanation > perfect slicing.
 - offline mode smoke: load once online, toggle offline, revisit cached tx page renders
 
 **Determinism**: use fixed tx hashes known to exist on Base; avoid asserting on rapidly changing lists.
+
+### Accessibility Testing
+- Playwright axe-core integration (`@axe-core/playwright`) for automated a11y checks
+- Run accessibility audit on each page during E2E tests
+- Manual VoiceOver testing for screen reader compatibility
+- Keyboard-only navigation verification (tab through all interactive elements)
+- Focus trap testing for modals and dialogs
 
 ---
 

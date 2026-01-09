@@ -162,6 +162,65 @@ Base-first, local-first block explorer with Tenderly-class simulation + step deb
 
 ---
 
+## UX Quality Bar (Production Polish)
+
+### Visual Design Requirements
+- Premium dark theme with perceptually uniform colors (OKLch color space)
+- Professional typography: Inter (UI text) + JetBrains Mono (code/addresses/hashes)
+- Consistent 4px spacing grid throughout
+- Subtle depth effects: radial gradients at corners, noise texture overlay
+- Smooth transitions (200-300ms) on all interactive elements
+- Border radius standardization: 4px (small), 8px (medium), 12px (large)
+
+### Loading & Feedback Requirements
+- Animated step indicator for multi-step operations:
+  - Step 1: "Loading artifact"
+  - Step 2: "Fetching chain state"
+  - Step 3: "Executing locally"
+- Progress percentage display for long operations
+- Copy-to-clipboard confirmation: "Copied!" text with checkmark, auto-reverts after 2s
+- Button state feedback: disabled opacity (50%), loading spinner, hover/active states
+
+### Simulation Input Requirements
+- Smart input auto-detection supporting 5 formats:
+  - Transaction hash (0x + 64 hex chars)
+  - Signed RLP transaction
+  - JSON-RPC params object
+  - Calldata with address (to + data)
+  - Raw hex calldata
+- Live parsing preview showing detected fields (to, from, value, data)
+- "Ready" status badge when input is valid and parseable
+- Example chips for quick-load demos (Swap, Approve, Transfer)
+- Collapsible advanced options accordion (sender override, block pin, RPC source)
+
+### Simulation Results Requirements
+- Summary grid layout (3 columns on desktop):
+  - Net Effect: token transfers with +/- indicators
+  - Approvals: token approval details with badges
+  - Warnings: severity-colored warning callouts
+- Token badges:
+  - `[Unlimited]` - amber for unlimited approvals
+  - `[New Spender]` - blue for first-time spender
+  - `[+100 USDC]` - green for received tokens
+  - `[-0.5 ETH]` - red for sent tokens
+- Action bar: Copy SimLink, Copy JSON, Download, Connect Wallet
+- Clear success/failure status banner with gas used/limit metrics
+
+### Accessibility Requirements
+- `data-testid` attributes on all interactive elements for E2E testing
+- ARIA labels on all buttons and form inputs
+- Focus ring styling: 2px accent outline with 2px offset
+- Keyboard shortcuts documented and functional
+- Screen reader announcements for state changes
+- Skip-to-content link for keyboard navigation
+
+### Empty State Requirements
+- Designed empty state cards with helpful messaging
+- Contextual fallbacks: "No warnings", "No events", "No approvals"
+- Next action hints guiding users to productive actions
+
+---
+
 ## Metrics / Analytics
 
 ### Core success metrics

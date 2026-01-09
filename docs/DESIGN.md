@@ -64,13 +64,75 @@
 - Nav becomes bottom sheet / slide-out drawer
 - Debugger uses stacked panels with a "panel switcher"
 
-### Visual System (tokens)
-| Token | Value |
-|-------|-------|
-| Type | mono for hex/code; sans for UI |
-| Density | compact (explorer), with readable spacing |
-| Elevation | 3 levels: background, card, panel |
-| Color | neutral base + semantic states (Success, Warning, Error, Stale/Offline) |
+### Visual Design System
+
+#### Color Palette (OKLch)
+Premium dark theme using perceptually uniform OKLch color space:
+
+```css
+/* Backgrounds */
+--color-background:       oklch(0.13 0.01 260);  /* Deep dark base */
+--color-surface:          oklch(0.17 0.01 260);  /* Card/panel bg */
+--color-surface-elevated: oklch(0.20 0.01 260);  /* Hover/elevated states */
+
+/* Text */
+--color-text-primary:     oklch(0.95 0.01 260);  /* Primary text (off-white) */
+--color-text-secondary:   oklch(0.70 0.01 260);  /* Secondary text (medium gray) */
+--color-text-muted:       oklch(0.50 0.01 260);  /* Muted text (light gray) */
+
+/* Accent */
+--color-accent:           oklch(0.70 0.18 220);  /* Primary accent (vibrant blue) */
+--color-accent-hover:     oklch(0.75 0.20 220);  /* Hover state (lighter blue) */
+
+/* Semantics */
+--color-success:          oklch(0.72 0.19 145);  /* Success (green) */
+--color-warning:          oklch(0.80 0.18 85);   /* Warning (amber) */
+--color-error:            oklch(0.65 0.20 25);   /* Error (red) */
+
+/* Borders */
+--color-border:           oklch(0.25 0.01 260);  /* Default border */
+--color-border-hover:     oklch(0.35 0.01 260);  /* Hover border */
+```
+
+#### Typography
+| Usage | Font | Weights |
+|-------|------|---------|
+| UI text | Inter | 400, 500, 600, 700 |
+| Code/addresses/hashes | JetBrains Mono | 400, 500 |
+
+Font loading via Google Fonts or @fontsource packages with `font-display: swap`.
+
+#### Spacing Scale (4px base)
+```
+--space-1: 4px    --space-2: 8px    --space-3: 12px
+--space-4: 16px   --space-5: 20px   --space-6: 24px
+--space-8: 32px   --space-10: 40px  --space-12: 48px
+```
+
+#### Border Radius
+```
+--radius-sm: 4px   --radius-md: 8px   --radius-lg: 12px   --radius-xl: 16px
+```
+
+#### Transitions
+```
+--transition-fast: 150ms ease    /* Micro-interactions */
+--transition-base: 200ms ease    /* Standard transitions */
+--transition-slow: 300ms ease    /* Complex animations */
+```
+
+#### Background Effects
+- Radial gradient at top-left corner (blue tint, 5% opacity)
+- Radial gradient at bottom-right corner (purple tint, 5% opacity)
+- SVG noise overlay (2% white opacity) for texture
+- Applied to body/root element
+
+#### Elevation Levels
+| Level | Usage | Style |
+|-------|-------|-------|
+| 0 | Page background | `--color-background` |
+| 1 | Cards, panels | `--color-surface` |
+| 2 | Hover, dropdowns | `--color-surface-elevated` |
 
 ### PWA + Service Worker Scope
 - Service worker registered at `/sw.js` with scope `/` (so marketing pages have basic offline)
@@ -104,6 +166,161 @@ On enter: redirect to canonical page; no "results list" unless ambiguous.
 ### Offline/Local-first Indicators
 - Top bar: dot + label ("Online" / "Offline (cached)")
 - Page-level: small banner only when needed ("Offline: showing cached data" / "Reconnected: updating...")
+
+### Loading States
+
+#### Multi-step Loading (LoadingStepper)
+For operations with distinct phases, show animated stepper:
+```
+[●] Loading artifact     → [✓] Loading artifact
+[ ] Fetching chain state →  [●] Fetching chain state
+[ ] Executing locally    →  [ ] Executing locally
+
+Progress: ████████░░░░░░░░ 45%
+```
+- Icons: spinner (in-progress), checkmark (complete), circle (pending)
+- Progress bar below steps
+- Percentage display
+
+#### Single Loading
+- Spinner icon in accent color
+- Status text below (optional)
+- Used for quick operations
+
+### Copy-to-Clipboard Feedback
+1. User clicks copy button
+2. Button text changes to "Copied!" with checkmark icon
+3. After 2000ms, reverts to original state
+4. Apply to: addresses, hashes, JSON, calldata, SimLinks
+
+### Button States
+| State | Primary Button | Secondary Button |
+|-------|----------------|------------------|
+| Default | Solid accent bg | Outlined with border |
+| Hover | Lighter accent bg | Brighter border |
+| Active | Slightly darker | Slightly darker border |
+| Disabled | 50% opacity | 50% opacity |
+| Loading | Spinner icon, disabled | Spinner icon, disabled |
+
+### Focus States
+- 2px accent outline with 2px offset
+- Applied to: buttons, inputs, links, tabs, interactive elements
+- Visible only on keyboard focus (`:focus-visible`)
+
+### Tab Interactions
+- Underline indicator on active tab (accent color)
+- Color transition on hover (200ms)
+- Instant content switch (no animation)
+- Tab count badges where applicable: "Events (5)"
+
+### Table Row Interactions
+- Hover effect: `background: var(--color-surface-elevated)`
+- Subtle border between rows (divide-y pattern)
+- Cursor: pointer for clickable rows
+- Click navigates to detail page
+
+### Empty States
+Display designed cards when no data:
+```
+┌────────────────────────────────┐
+│          [Icon]                │
+│                                │
+│      No warnings found         │
+│  This simulation looks safe    │
+└────────────────────────────────┘
+```
+- Icon relevant to context
+- Clear message
+- Optional action hint
+
+---
+
+## 3.5) Simulation UX Patterns
+
+### Simulation Input Auto-Detection
+Single textarea accepts 5 input formats with live detection:
+
+| Format | Detection Pattern | Preview Label |
+|--------|-------------------|---------------|
+| Tx hash | `0x` + 64 hex chars | "Transaction Hash" |
+| Signed RLP | RLP prefix (`0x02`, `0xf8`, etc.) | "Signed Transaction" |
+| JSON-RPC params | Valid JSON with `to`/`data` | "JSON-RPC Transaction" |
+| Calldata + address | Address + calldata fields | "Contract Call" |
+| Raw hex | `0x` + arbitrary hex | "Raw Calldata" |
+
+### Input Preview Card
+When input is detected, show preview:
+```
+┌────────────────────────────────┐
+│ ✓ Ready: JSON-RPC Transaction  │
+├────────────────────────────────┤
+│ To:    0x1234...5678           │
+│ From:  0xabcd...ef01 (optional)│
+│ Value: 0.5 ETH                 │
+│ Data:  0xa9059cbb... (4 bytes) │
+└────────────────────────────────┘
+```
+
+### Example Chips
+Quick-load buttons below textarea:
+- `Swap` - Uniswap V3 swap transaction
+- `Approve` - ERC20 token approval
+- `Transfer` - ETH transfer
+
+### Advanced Options Accordion
+Collapsible section containing:
+- Sender address override
+- Block number pin (hidden from UI per product decision, but available)
+- RPC source selection
+- Performance mode toggle
+
+### Simulation Results Layout
+
+#### Status Banner
+```
+┌──────────────────────────────────────────────────┐
+│ ✓ Simulation: Success    Gas: 21,000 / 100,000  │
+└──────────────────────────────────────────────────┘
+```
+Or on failure:
+```
+┌──────────────────────────────────────────────────┐
+│ ✗ Simulation: Reverted   Reason: ERC20: insufficient │
+└──────────────────────────────────────────────────┘
+```
+
+#### Summary Grid (3-column desktop, stacked mobile)
+```
+┌─────────────────┬─────────────────┬─────────────────┐
+│   Net Effect    │    Approvals    │    Warnings     │
+├─────────────────┼─────────────────┼─────────────────┤
+│ +1,000 USDC     │ USDC approved   │ ⚠ High gas      │
+│ -0.5 ETH        │ to 0x1234...    │                 │
+│                 │ [Unlimited]     │                 │
+└─────────────────┴─────────────────┴─────────────────┘
+```
+
+#### Token Badges
+| Badge | Color | Usage |
+|-------|-------|-------|
+| `[Unlimited]` | Amber/warning | Unlimited token approval |
+| `[New Spender]` | Blue/info | First-time approval to address |
+| `[+100 USDC]` | Green/success | Tokens received |
+| `[-0.5 ETH]` | Red/error | Tokens sent |
+
+#### Action Bar
+```
+[Copy SimLink] [Copy JSON] [Download] [Connect Wallet]
+```
+- Copy buttons show "Copied!" feedback
+- Download exports simulation JSON
+- Connect Wallet allows re-simulation with connected account
+
+#### Warning Callouts
+Severity-colored cards:
+- 🔴 Error (red border): "Transaction will revert"
+- 🟡 Warning (amber border): "High gas usage", "Unlimited approval"
+- 🔵 Info (blue border): "First interaction with contract"
 
 ---
 
