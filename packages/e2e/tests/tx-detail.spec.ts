@@ -10,9 +10,9 @@ test.describe('Transaction Detail', () => {
     // Wait for page to load (may show loading or error state)
     await page.waitForLoadState('networkidle')
 
-    // Check for tx hash display or loading indicator
-    const hashDisplay = page.getByText(testHash.slice(0, 10), { exact: false })
-    const loadingState = page.getByText(/Loading|Error|Transaction/)
+    // Check for tx hash display in header or loading indicator
+    const hashDisplay = page.locator('.tx-header .tx-hash, [data-testid="tx-hash"]').first()
+    const loadingState = page.locator('.loading-state, .spinner').first()
     await expect(hashDisplay.or(loadingState)).toBeVisible({ timeout: 15000 })
   })
 
@@ -39,15 +39,12 @@ test.describe('Transaction Detail', () => {
 
     await page.waitForLoadState('networkidle')
 
-    // Look for common overview elements
-    const fromLabel = page.getByText('From')
-    const toLabel = page.getByText('To')
-    const valueLabel = page.getByText('Value')
+    // Look for overview container or loading state
+    const overviewContainer = page.locator('.tx-overview, [data-testid="tx-overview"]').first()
+    const loadingState = page.locator('.loading-state, .spinner').first()
 
-    // At least one should be visible if tx loaded
-    await expect(fromLabel.or(toLabel).or(valueLabel).or(page.getByText(/Loading|Error/))).toBeVisible({
-      timeout: 10000,
-    })
+    // Overview should be visible or still loading
+    await expect(overviewContainer.or(loadingState)).toBeVisible({ timeout: 10000 })
   })
 
   test('trace tab shows call tree', async ({ page }) => {
@@ -91,13 +88,12 @@ test.describe('Transaction Detail', () => {
     await page.waitForLoadState('networkidle')
 
     // Click on State tab
-    const stateTab = page.getByRole('tab', { name: /State/ }).or(page.getByText('State Changes'))
+    const stateTab = page.locator('.tx-tabs button, [role="tab"]').filter({ hasText: 'State' }).first()
     await stateTab.click().catch(() => {})
 
-    // Check for state changes display
-    const stateContainer = page.locator('[data-testid="state-changes"]').or(page.locator('.state-changes'))
-    const changeItem = page.getByText(/Balance|Storage|Nonce/)
-    await expect(stateContainer.or(changeItem).or(page.getByText(/Loading|No changes/))).toBeVisible({ timeout: 10000 })
+    // Check for state changes container
+    const stateContainer = page.locator('.state-changes, .tab-content').first()
+    await expect(stateContainer).toBeVisible({ timeout: 10000 })
   })
 
   test('debug button navigates to debugger', async ({ page }) => {
@@ -106,10 +102,10 @@ test.describe('Transaction Detail', () => {
 
     await page.waitForLoadState('networkidle')
 
-    // Find and click debug button
-    const debugButton = page.getByRole('button', { name: /Debug/i }).or(page.getByText('Debug'))
+    // Find debug button in tx header (not dev toolbar)
+    const debugButton = page.locator('.tx-header button, .header-actions button').filter({ hasText: 'Debug' }).first()
 
-    if (await debugButton.isVisible()) {
+    if (await debugButton.isVisible().catch(() => false)) {
       await debugButton.click()
       await expect(page).toHaveURL(new RegExp(`/app/tx/${testHash}/debug`))
     }
