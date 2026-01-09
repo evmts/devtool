@@ -6,8 +6,8 @@
 	"scripts": {
 		"dev": "pnpm build:sw && concurrently -k \"pnpm watch:sw\" \"astro dev\"",
 		"build": "pnpm build:sw && astro build",
-		"build:sw": "esbuild src/sw/index.ts --bundle --format=esm --outfile=public/sw.js --minify --sourcemap",
-		"watch:sw": "esbuild src/sw/index.ts --bundle --format=esm --outfile=public/sw.js --sourcemap --watch",
+		"build:sw": "esbuild src/sw/index.ts --bundle --format=iife --outfile=public/sw.js --minify --sourcemap",
+		"watch:sw": "esbuild src/sw/index.ts --bundle --format=iife --outfile=public/sw.js --sourcemap --watch",
 		"preview": "wrangler dev",
 		"typecheck": "astro check && tsc --noEmit"
 	},
@@ -19,6 +19,7 @@
 		"@fontsource/jetbrains-mono": "^5.2.8",
 		"astro": "^5.0.0",
 		"comlink": "^4.4.1",
+		"solc": "^0.8.30",
 		"solid-js": "^1.9.0",
 		"tevm": "^1.0.0-next.149",
 		"viem": "^2.43.5",

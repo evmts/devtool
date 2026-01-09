@@ -1,9 +1,9 @@
-import { defineConfig } from "astro/config";
-import cloudflare from "@astrojs/cloudflare";
-import solidJs from "@astrojs/solid-js";
+import cloudflare from '@astrojs/cloudflare';
+import solidJs from '@astrojs/solid-js';
+import { defineConfig } from 'astro/config';
 
 export default defineConfig({
-	output: "server",
+	output: 'server',
 	adapter: cloudflare({
 		platformProxy: {
 			enabled: true,
@@ -12,7 +12,7 @@ export default defineConfig({
 	integrations: [solidJs()],
 	vite: {
 		ssr: {
-			external: ["node:async_hooks"],
+			external: ['node:async_hooks'],
 		},
 	},
 });

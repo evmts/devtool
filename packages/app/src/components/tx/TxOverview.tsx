@@ -202,7 +202,10 @@ export default function TxOverview(props: TxOverviewProps) {
 				</Section>
 			</Show>
 
-			<Show when={props.callTrace && props.callTrace.length > 0 ? props.callTrace : undefined} keyed>
+			<Show
+				when={props.callTrace && props.callTrace.length > 0 ? props.callTrace : undefined}
+				keyed
+			>
 				{(callTrace) => (
 					<Section title="Call Trace (Quick View)">
 						<div
