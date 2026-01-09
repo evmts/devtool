@@ -318,7 +318,7 @@ const isValidId = id && /^[a-fA-F0-9]{32}$/.test(id);
 		if (!headerContainer || !tabsContainer || !artifact.result) return;
 
 		const result = artifact.result as unknown as SimulationResult;
-		const gasLimit = artifact.input.gas || BigInt(10000000);
+		const gasLimit = BigInt(artifact.input.gas ?? 10000000);
 
 		// Render StatusBanner
 		if (statusContainer) {
@@ -339,7 +339,7 @@ const isValidId = id && /^[a-fA-F0-9]{32}$/.test(id);
 		const warnings: Warning[] = [];
 
 		// Add high gas warning if >80% used
-		const gasPercentage = Number((result.gasUsed * 100n) / gasLimit);
+		const gasPercentage = gasLimit > 0n ? Number((result.gasUsed * 100n) / gasLimit) : 0;
 		if (gasPercentage > 80) {
 			warnings.push({
 				severity: 'warning',
