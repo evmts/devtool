@@ -87,8 +87,7 @@ test.describe('Explorer', () => {
     await expect(page).toHaveURL(/\/app\/?$/)
   })
 
-  test('latest label shows processed head', async ({ page }) => {
-    // Check for blocks table or latest block indicator - the dashboard shows latest blocks
+  test('dashboard displays block links after loading', async ({ page }) => {
     // Wait for table to load data (not just "Loading...")
     await expect(page.locator('.table tbody tr a[href^="/app/block/"]').first()).toBeVisible({ timeout: 15000 })
   })
