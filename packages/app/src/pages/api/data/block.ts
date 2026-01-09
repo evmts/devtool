@@ -1,66 +1,106 @@
-import type { APIContext } from "astro";
-
-// Mock data for dev mode
-function getMockBlock(blockNumber: number) {
-  const now = Math.floor(Date.now() / 1000);
-  const age = Math.max(0, 20000000 - blockNumber);
-  return {
-    num: blockNumber,
-    hash: `0x${blockNumber.toString(16).padStart(64, 'a')}`,
-    timestamp: now - age * 2,
-    gas_used: "15000000",
-    gas_limit: "30000000",
-    base_fee_per_gas: "1000000000",
-    tx_count: 100 + (blockNumber % 50),
-    parent_hash: blockNumber > 0 ? `0x${(blockNumber - 1).toString(16).padStart(64, 'b')}` : `0x${'0'.repeat(64)}`,
-    miner: "0x4200000000000000000000000000000000000011",
-  };
-}
+import type { JsonRpcRequest, JsonRpcResponse, RpcBlock } from '@devtool/shared';
+import type { APIContext } from 'astro';
 
 export async function GET(context: APIContext) {
-  const search = new URL(context.request.url).searchParams;
+	const search = new URL(context.request.url).searchParams;
 
-  const numberParam = search.get("number");
-  if (!numberParam) {
-    return new Response(JSON.stringify({ error: "Block number required" }), {
-      status: 400,
-      headers: { "Content-Type": "application/json" },
-    });
-  }
+	const numberParam = search.get('number');
+	if (!numberParam) {
+		return new Response(JSON.stringify({ error: 'Block number required' }), {
+			status: 400,
+			headers: { 'Content-Type': 'application/json' },
+		});
+	}
 
-  const blockNumber = parseInt(numberParam, 10);
-  if (isNaN(blockNumber) || blockNumber < 0) {
-    return new Response(JSON.stringify({ error: "Invalid block number" }), {
-      status: 400,
-      headers: { "Content-Type": "application/json" },
-    });
-  }
+	const blockNumber = Number.parseInt(numberParam, 10);
+	if (Number.isNaN(blockNumber) || blockNumber < 0) {
+		return new Response(JSON.stringify({ error: 'Invalid block number' }), {
+			status: 400,
+			headers: { 'Content-Type': 'application/json' },
+		});
+	}
 
-  // Check if D1 is available
-  const runtime = context.locals.runtime as { env?: { DB?: unknown } } | undefined;
-  const hasD1 = !!runtime?.env?.DB;
+	// Get JSON_RPC_URL from env
+	const runtime = context.locals.runtime as { env?: { JSON_RPC_URL?: string } } | undefined;
+	const rpcUrl = runtime?.env?.JSON_RPC_URL || import.meta.env.JSON_RPC_URL;
 
-  let responseData;
+	if (!rpcUrl) {
+		return new Response(JSON.stringify({ error: 'RPC URL not configured' }), {
+			status: 500,
+			headers: { 'Content-Type': 'application/json' },
+		});
+	}
 
-  if (!hasD1) {
-    // Return mock data in dev mode
-    responseData = getMockBlock(blockNumber);
-  } else {
-    // Production path - would query D1
-    try {
-      // TODO: Implement real D1 query
-      responseData = getMockBlock(blockNumber);
-    } catch (err) {
-      console.error("Failed to fetch block from D1:", err);
-      responseData = getMockBlock(blockNumber);
-    }
-  }
+	try {
+		// Convert block number to hex
+		const blockHex = `0x${blockNumber.toString(16)}`;
 
-  // Return as array to match API client expectation
-  return new Response(JSON.stringify([responseData]), {
-    headers: {
-      "Content-Type": "application/json",
-      "Cache-Control": "public, max-age=60",
-    },
-  });
+		const rpcRequest: JsonRpcRequest = {
+			jsonrpc: '2.0',
+			id: 1,
+			method: 'eth_getBlockByNumber',
+			params: [blockHex, false], // false = don't include full tx objects
+		};
+
+		const res = await fetch(rpcUrl, {
+			method: 'POST',
+			headers: { 'Content-Type': 'application/json' },
+			body: JSON.stringify(rpcRequest),
+		});
+
+		if (!res.ok) {
+			return new Response(JSON.stringify({ error: 'RPC request failed' }), {
+				status: 502,
+				headers: { 'Content-Type': 'application/json' },
+			});
+		}
+
+		const rpcResponse = (await res.json()) as JsonRpcResponse<RpcBlock | null>;
+
+		if ('error' in rpcResponse) {
+			return new Response(JSON.stringify({ error: rpcResponse.error?.message || 'RPC error' }), {
+				status: 500,
+				headers: { 'Content-Type': 'application/json' },
+			});
+		}
+
+		const block = rpcResponse.result;
+
+		// Block not found
+		if (!block) {
+			return new Response(JSON.stringify([]), {
+				status: 200,
+				headers: {
+					'Content-Type': 'application/json',
+					'Cache-Control': 'public, max-age=5',
+				},
+			});
+		}
+
+		// Transform RPC response to API format
+		const responseData = {
+			num: Number.parseInt(block.number, 16),
+			hash: block.hash,
+			timestamp: Number.parseInt(block.timestamp, 16),
+			gas_used: BigInt(block.gasUsed).toString(),
+			gas_limit: BigInt(block.gasLimit).toString(),
+			base_fee_per_gas: block.baseFeePerGas ? BigInt(block.baseFeePerGas).toString() : null,
+			tx_count: Array.isArray(block.transactions) ? block.transactions.length : 0,
+			parent_hash: block.parentHash,
+			miner: block.miner,
+		};
+
+		return new Response(JSON.stringify([responseData]), {
+			headers: {
+				'Content-Type': 'application/json',
+				'Cache-Control': 'public, max-age=60',
+			},
+		});
+	} catch (err) {
+		console.error('Failed to fetch block:', err);
+		return new Response(JSON.stringify({ error: 'Failed to fetch block' }), {
+			status: 500,
+			headers: { 'Content-Type': 'application/json' },
+		});
+	}
 }
