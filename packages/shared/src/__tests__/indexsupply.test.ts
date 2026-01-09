@@ -14,7 +14,7 @@ describe('indexsupply query builders', () => {
   it('builds blocks list query', () => {
     const query = buildBlocksQuery({ limit: 5, cursor: 100, chainId: 8453 })
     expect(query).toMatchInlineSnapshot(`
-      "SELECT num, hash, timestamp, gas_used, gas_limit, base_fee_per_gas, tx_count
+      "SELECT num, hash, timestamp, gas_used, gas_limit, tx_count
       FROM blocks
       WHERE chain = 8453 AND num < 100
       ORDER BY num DESC

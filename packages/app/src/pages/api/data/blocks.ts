@@ -1,205 +1,114 @@
-import type { APIContext } from 'astro';
+import type { APIContext } from 'astro'
+import { BASE_CHAIN_ID, buildBlocksQuery } from '@devtool/shared'
+import { getIndexSupplyApiKey, mapIndexSupplyRows, queryIndexSupply } from '@/lib/indexsupply'
 
-/** Default RPC URL for Base mainnet */
-const DEFAULT_RPC_URL = 'https://mainnet.base.org';
+const DEFAULT_LIMIT = 25
+const MAX_LIMIT = 100
 
-/** Number of blocks per page */
-const PAGE_SIZE = 10;
+type CursorDirection = 'before' | 'after' | 'none'
 
-/** RPC block response */
-interface RpcBlock {
-	number: string;
-	hash: string;
-	parentHash: string;
-	timestamp: string;
-	gasUsed: string;
-	gasLimit: string;
-	baseFeePerGas?: string;
-	transactions: unknown[];
-	miner: string;
+function parseCursor(raw: string | null): { direction: CursorDirection; value?: number } | { error: string } {
+  if (!raw) return { direction: 'none' }
+  const match = raw.match(/^(before|after):(\d+)$/)
+  if (!match?.[1] || !match[2]) {
+    return { error: 'Invalid cursor format' }
+  }
+  const value = Number.parseInt(match[2], 10)
+  if (!Number.isFinite(value) || value < 0) {
+    return { error: 'Invalid cursor value' }
+  }
+  return { direction: match[1] as CursorDirection, value }
 }
 
-/** Wire format for API response */
-interface BlockWire {
-	num: number;
-	hash: string;
-	timestamp: number;
-	gas_used: string;
-	gas_limit: string;
-	base_fee_per_gas: string | null;
-	tx_count: number;
-	parent_hash: string;
-	miner: string;
-}
-
-/** Get RPC URL from environment */
-function getRpcUrl(locals: APIContext['locals']): string {
-	const runtime = (locals as { runtime?: { env?: Record<string, string> } }).runtime;
-	return runtime?.env?.JSON_RPC_URL || import.meta.env.JSON_RPC_URL || DEFAULT_RPC_URL;
-}
-
-/** Fetch latest block number */
-async function fetchBlockNumber(rpcUrl: string): Promise<number | null> {
-	try {
-		const res = await fetch(rpcUrl, {
-			method: 'POST',
-			headers: { 'Content-Type': 'application/json' },
-			body: JSON.stringify({
-				jsonrpc: '2.0',
-				id: 1,
-				method: 'eth_blockNumber',
-				params: [],
-			}),
-		});
-		if (!res.ok) return null;
-		const data = (await res.json()) as { result?: string };
-		if (!data.result) return null;
-		return Number.parseInt(data.result, 16);
-	} catch {
-		return null;
-	}
-}
-
-/** Fetch single block by number */
-async function fetchBlock(rpcUrl: string, blockNum: number): Promise<RpcBlock | null> {
-	try {
-		const res = await fetch(rpcUrl, {
-			method: 'POST',
-			headers: { 'Content-Type': 'application/json' },
-			body: JSON.stringify({
-				jsonrpc: '2.0',
-				id: 1,
-				method: 'eth_getBlockByNumber',
-				params: [`0x${blockNum.toString(16)}`, false],
-			}),
-		});
-		if (!res.ok) return null;
-		const data = (await res.json()) as { result?: RpcBlock };
-		return data.result || null;
-	} catch {
-		return null;
-	}
-}
-
-/** Convert RPC block to wire format */
-function toWireFormat(block: RpcBlock): BlockWire {
-	return {
-		num: Number.parseInt(block.number, 16),
-		hash: block.hash,
-		timestamp: Number.parseInt(block.timestamp, 16),
-		gas_used: BigInt(block.gasUsed).toString(),
-		gas_limit: BigInt(block.gasLimit).toString(),
-		base_fee_per_gas: block.baseFeePerGas ? BigInt(block.baseFeePerGas).toString() : null,
-		tx_count: block.transactions.length,
-		parent_hash: block.parentHash,
-		miner: block.miner,
-	};
-}
-
-/** Fetch multiple blocks in parallel */
-async function fetchBlocks(
-	rpcUrl: string,
-	startBlock: number,
-	count: number,
-	direction: 'next' | 'prev'
-): Promise<BlockWire[]> {
-	const blocks: BlockWire[] = [];
-	const promises: Promise<RpcBlock | null>[] = [];
-
-	for (let i = 0; i < count; i++) {
-		const blockNum = direction === 'prev' ? startBlock + i : startBlock - i;
-		if (blockNum < 0) break;
-		promises.push(fetchBlock(rpcUrl, blockNum));
-	}
-
-	const results = await Promise.all(promises);
-	for (const result of results) {
-		if (result) {
-			blocks.push(toWireFormat(result));
-		}
-	}
-
-	return blocks;
+function buildBlocksAfterQuery(limit: number, cursor: number): string {
+  return `SELECT num, hash, timestamp, gas_used, gas_limit, tx_count
+FROM blocks
+WHERE chain = ${BASE_CHAIN_ID} AND num > ${cursor}
+ORDER BY num DESC
+LIMIT ${limit}`
 }
 
 export async function GET(context: APIContext) {
-	const search = new URL(context.request.url).searchParams;
-	const cursor = search.get('cursor') || undefined;
-	const direction = search.get('direction') || undefined;
+  const search = new URL(context.request.url).searchParams
+  const rawCursor = search.get('cursor')
+  const limitParam = search.get('limit')
 
-	// Validate direction
-	if (direction && direction !== 'next' && direction !== 'prev') {
-		return new Response(JSON.stringify({ error: 'Invalid direction' }), {
-			status: 400,
-			headers: { 'Content-Type': 'application/json' },
-		});
-	}
+  const parsedCursor = parseCursor(rawCursor)
+  if ('error' in parsedCursor) {
+    return new Response(JSON.stringify({ error: parsedCursor.error }), {
+      status: 400,
+      headers: { 'Content-Type': 'application/json' },
+    })
+  }
 
-	const rpcUrl = getRpcUrl(context.locals);
+  const parsedLimit = limitParam ? Number.parseInt(limitParam, 10) : DEFAULT_LIMIT
+  const limit = Number.isFinite(parsedLimit)
+    ? Math.min(Math.max(parsedLimit, 1), MAX_LIMIT)
+    : DEFAULT_LIMIT
 
-	// Get latest block number if no cursor
-	let startBlock: number;
-	let latestBlock: number | null = null;
+  const apiKey = getIndexSupplyApiKey(context.locals)
+  if (!apiKey) {
+    return new Response(JSON.stringify({ error: 'IndexSupply API key not configured' }), {
+      status: 500,
+      headers: { 'Content-Type': 'application/json' },
+    })
+  }
 
-	if (cursor) {
-		const parsed = Number.parseInt(cursor, 10);
-		if (Number.isNaN(parsed) || parsed < 0) {
-			return new Response(JSON.stringify({ error: 'Invalid cursor' }), {
-				status: 400,
-				headers: { 'Content-Type': 'application/json' },
-			});
-		}
-		startBlock = parsed;
-	} else {
-		latestBlock = await fetchBlockNumber(rpcUrl);
-		if (latestBlock === null) {
-			return new Response(JSON.stringify({ error: 'Failed to fetch latest block' }), {
-				status: 502,
-				headers: { 'Content-Type': 'application/json' },
-			});
-		}
-		startBlock = latestBlock;
-	}
+  const query = parsedCursor.direction === 'after' && parsedCursor.value !== undefined
+    ? buildBlocksAfterQuery(limit, parsedCursor.value)
+    : buildBlocksQuery({
+        limit,
+        cursor: parsedCursor.direction === 'before' ? parsedCursor.value : undefined,
+      })
 
-	// Fetch blocks
-	// When no cursor, always fetch from latest going backward (direction 'next')
-	// direction=prev only makes sense with a cursor (to page toward newer blocks)
-	const dir = cursor && direction === 'prev' ? 'prev' : 'next';
-	const blocks = await fetchBlocks(rpcUrl, startBlock, PAGE_SIZE, dir);
+  try {
+    const response = await queryIndexSupply({
+      apiKey,
+      query,
+    })
 
-	if (blocks.length === 0) {
-		return new Response(JSON.stringify({ error: 'No blocks found' }), {
-			status: 404,
-			headers: { 'Content-Type': 'application/json' },
-		});
-	}
+    const rows = mapIndexSupplyRows<{
+      num: string | number
+      hash: string
+      timestamp: string | number
+      gas_used: string | number
+      gas_limit: string | number
+      tx_count: string | number
+    }>(response)
 
-	// Calculate pagination cursors
-	const firstNum = blocks[0]?.num ?? startBlock;
-	const lastNum = blocks[blocks.length - 1]?.num ?? startBlock;
+    const blocks = rows.map((row) => ({
+      num: Number(row.num),
+      hash: row.hash,
+      timestamp: Number(row.timestamp),
+      gas_used: String(row.gas_used),
+      gas_limit: String(row.gas_limit),
+      tx_count: Number(row.tx_count),
+    }))
 
-	// Get latest block if we don't have it yet (for determining if more newer blocks exist)
-	if (latestBlock === null) {
-		latestBlock = await fetchBlockNumber(rpcUrl);
-	}
+    const highest = blocks[0]?.num
+    const lowest = blocks[blocks.length - 1]?.num
 
-	let next = '';
-	let prev = '';
+    const next = blocks.length === limit && lowest !== undefined ? `before:${lowest}` : undefined
+    const prev = parsedCursor.direction === 'before' && highest !== undefined ? `after:${highest}` : undefined
 
-	if (cursor && direction === 'prev') {
-		// Paging to newer blocks (only valid with cursor)
-		next = firstNum > 0 ? String(firstNum - 1) : '';
-		prev = latestBlock !== null && lastNum < latestBlock ? String(lastNum + 1) : '';
-	} else {
-		// Default: paging to older blocks (initial load or direction=next)
-		next = lastNum > 0 ? String(lastNum - 1) : '';
-		prev = cursor && latestBlock !== null && firstNum < latestBlock ? String(firstNum + 1) : '';
-	}
-
-	return new Response(JSON.stringify({ blocks, next, prev }), {
-		headers: {
-			'Content-Type': 'application/json',
-			'Cache-Control': 'public, max-age=2',
-		},
-	});
+    return new Response(
+      JSON.stringify({
+        blocks,
+        next,
+        prev,
+      }),
+      {
+        headers: {
+          'Content-Type': 'application/json',
+          'Cache-Control': 'public, max-age=2',
+        },
+      }
+    )
+  } catch (err) {
+    console.error('Failed to fetch blocks from IndexSupply:', err)
+    return new Response(JSON.stringify({ error: 'Failed to fetch blocks' }), {
+      status: 500,
+      headers: { 'Content-Type': 'application/json' },
+    })
+  }
 }

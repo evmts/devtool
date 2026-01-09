@@ -69,7 +69,7 @@ export function buildBlocksQuery(params: BlocksQueryParams): string {
   const safeLimit = validateLimit(limit)
   const safeChain = escapeNumber(chainId)
 
-  let query = `SELECT num, hash, timestamp, gas_used, gas_limit, base_fee_per_gas, tx_count
+  let query = `SELECT num, hash, timestamp, gas_used, gas_limit, tx_count
 FROM blocks
 WHERE chain = ${safeChain}`
 
