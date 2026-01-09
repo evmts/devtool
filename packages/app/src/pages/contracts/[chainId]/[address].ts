@@ -86,21 +86,25 @@ async function fetchFromSourcify(
   address: string,
   chainId: number
 ): Promise<{ abi?: Abi; name?: string; verified: boolean }> {
+  // Sourcify uses lowercase addresses
+  const lowerAddress = address.toLowerCase()
+
   try {
     // First check if contract is verified on Sourcify
     const checkRes = await fetch(
-      `${SOURCIFY_API}/check-all-by-addresses?addresses=${address}&chainIds=${chainId}`
+      `${SOURCIFY_API}/check-all-by-addresses?addresses=${lowerAddress}&chainIds=${chainId}`
     )
     if (!checkRes.ok) return { verified: false }
 
-    const checkData = await checkRes.json() as Array<{ address: string; chainIds: Array<{ chainId: string; status: string }> }>
-    const match = checkData[0]?.chainIds?.find(c => c.chainId === chainId.toString())
+    const checkData = await checkRes.json() as Array<{ address: string; chainIds: Array<{ chainId: string | number; status: string }> }>
+    // Compare chainId as strings to handle both string and number responses
+    const match = checkData[0]?.chainIds?.find(c => String(c.chainId) === String(chainId))
     if (!match || (match.status !== 'perfect' && match.status !== 'partial')) {
       return { verified: false }
     }
 
     // Fetch the files to get metadata.json with ABI
-    const filesRes = await fetch(`${SOURCIFY_API}/files/${chainId}/${address}`)
+    const filesRes = await fetch(`${SOURCIFY_API}/files/${chainId}/${lowerAddress}`)
     if (!filesRes.ok) return { verified: false }
 
     const files = await filesRes.json() as SourcifyFile[]
