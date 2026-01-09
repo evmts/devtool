@@ -1,4 +1,5 @@
-import { JSX, createSignal, Show, onCleanup } from 'solid-js';
+import type { JSX } from 'solid-js';
+import { createSignal, Show, onCleanup } from 'solid-js';
 
 export interface TooltipProps {
   /** Tooltip content */
