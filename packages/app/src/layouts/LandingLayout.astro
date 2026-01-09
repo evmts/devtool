@@ -7,6 +7,10 @@ import "@fontsource/inter/700.css";
 import "@fontsource/jetbrains-mono/400.css";
 import "@fontsource/jetbrains-mono/500.css";
 
+// Import global styles
+import "../styles/global.css";
+import "../styles/landing.css";
+
 interface Props {
 	title?: string;
 }
@@ -24,9 +28,7 @@ const { title = 'Base Explorer' } = Astro.props;
 		<link rel="manifest" href="/manifest.json" />
 		<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
 		<title>{title}</title>
-		<link rel="stylesheet" href="/src/styles/global.css" />
-		<link rel="stylesheet" href="/src/styles/landing.css" />
-		<!-- Design tokens and base styles are now in global.css via tokens.css import -->
+		<!-- Design tokens and base styles are imported in frontmatter -->
 	</head>
 	<body>
 		<slot />
