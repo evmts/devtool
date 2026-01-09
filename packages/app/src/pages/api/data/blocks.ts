@@ -1,69 +1,203 @@
-import type { APIContext } from "astro";
+import type { APIContext } from 'astro';
 
-// Mock data for dev mode - real implementation requires worker-sync
-function getMockBlocks(cursor?: string, direction?: string) {
-  const parsed = cursor ? parseInt(cursor, 10) : NaN;
-  const baseNum = Number.isNaN(parsed) ? 20000000 : parsed;
-  const blocks = [];
+/** Default RPC URL for Base mainnet */
+const DEFAULT_RPC_URL = 'https://mainnet.base.org';
 
-  // For "next" we go backwards (newer to older), for "prev" we go forwards
-  for (let i = 0; i < 10; i++) {
-    const num = direction === "prev" ? baseNum + i : baseNum - i;
-    blocks.push({
-      num,
-      hash: `0x${num.toString(16).padStart(64, 'a')}`,
-      timestamp: Math.floor(Date.now() / 1000) - i * 2,
-      gas_used: "15000000",
-      gas_limit: "30000000",
-      base_fee_per_gas: "1000000000",
-      tx_count: 100 + i,
-      parent_hash: `0x${(num - 1).toString(16).padStart(64, 'b')}`,
-      miner: "0x4200000000000000000000000000000000000011",
-    });
-  }
+/** Number of blocks per page */
+const PAGE_SIZE = 10;
 
-  const firstNum = blocks[0]?.num ?? baseNum;
-  const lastNum = blocks[blocks.length - 1]?.num ?? baseNum;
+/** RPC block response */
+interface RpcBlock {
+	number: string;
+	hash: string;
+	parentHash: string;
+	timestamp: string;
+	gasUsed: string;
+	gasLimit: string;
+	baseFeePerGas?: string;
+	transactions: unknown[];
+	miner: string;
+}
 
-  // Cursors for pagination:
-  // - next: continue in same direction (older for "next", newer for "prev")
-  // - prev: go back (newer for "next", older for "prev")
-  if (direction === "prev") {
-    // Paging to newer blocks
-    return {
-      blocks,
-      next: firstNum > 1 ? String(firstNum - 1) : "",  // Go back to older blocks
-      prev: lastNum < 20000100 ? String(lastNum + 1) : "",  // Continue to newer if more exist
-    };
-  }
+/** Wire format for API response */
+interface BlockWire {
+	num: number;
+	hash: string;
+	timestamp: number;
+	gas_used: string;
+	gas_limit: string;
+	base_fee_per_gas: string | null;
+	tx_count: number;
+	parent_hash: string;
+	miner: string;
+}
 
-  // Default: paging to older blocks (or initial load)
-  return {
-    blocks,
-    next: lastNum > 1 ? String(lastNum - 1) : "",  // Continue to older blocks
-    prev: cursor ? String(firstNum + 1) : "",  // Go back to newer blocks
-  };
+/** Get RPC URL from environment */
+function getRpcUrl(locals: APIContext['locals']): string {
+	const runtime = (locals as { runtime?: { env?: Record<string, string> } }).runtime;
+	return runtime?.env?.JSON_RPC_URL || import.meta.env.JSON_RPC_URL || DEFAULT_RPC_URL;
+}
+
+/** Fetch latest block number */
+async function fetchBlockNumber(rpcUrl: string): Promise<number | null> {
+	try {
+		const res = await fetch(rpcUrl, {
+			method: 'POST',
+			headers: { 'Content-Type': 'application/json' },
+			body: JSON.stringify({
+				jsonrpc: '2.0',
+				id: 1,
+				method: 'eth_blockNumber',
+				params: [],
+			}),
+		});
+		if (!res.ok) return null;
+		const data = (await res.json()) as { result?: string };
+		if (!data.result) return null;
+		return Number.parseInt(data.result, 16);
+	} catch {
+		return null;
+	}
+}
+
+/** Fetch single block by number */
+async function fetchBlock(rpcUrl: string, blockNum: number): Promise<RpcBlock | null> {
+	try {
+		const res = await fetch(rpcUrl, {
+			method: 'POST',
+			headers: { 'Content-Type': 'application/json' },
+			body: JSON.stringify({
+				jsonrpc: '2.0',
+				id: 1,
+				method: 'eth_getBlockByNumber',
+				params: [`0x${blockNum.toString(16)}`, false],
+			}),
+		});
+		if (!res.ok) return null;
+		const data = (await res.json()) as { result?: RpcBlock };
+		return data.result || null;
+	} catch {
+		return null;
+	}
+}
+
+/** Convert RPC block to wire format */
+function toWireFormat(block: RpcBlock): BlockWire {
+	return {
+		num: Number.parseInt(block.number, 16),
+		hash: block.hash,
+		timestamp: Number.parseInt(block.timestamp, 16),
+		gas_used: BigInt(block.gasUsed).toString(),
+		gas_limit: BigInt(block.gasLimit).toString(),
+		base_fee_per_gas: block.baseFeePerGas ? BigInt(block.baseFeePerGas).toString() : null,
+		tx_count: block.transactions.length,
+		parent_hash: block.parentHash,
+		miner: block.miner,
+	};
+}
+
+/** Fetch multiple blocks in parallel */
+async function fetchBlocks(
+	rpcUrl: string,
+	startBlock: number,
+	count: number,
+	direction: 'next' | 'prev'
+): Promise<BlockWire[]> {
+	const blocks: BlockWire[] = [];
+	const promises: Promise<RpcBlock | null>[] = [];
+
+	for (let i = 0; i < count; i++) {
+		const blockNum = direction === 'prev' ? startBlock + i : startBlock - i;
+		if (blockNum < 0) break;
+		promises.push(fetchBlock(rpcUrl, blockNum));
+	}
+
+	const results = await Promise.all(promises);
+	for (const result of results) {
+		if (result) {
+			blocks.push(toWireFormat(result));
+		}
+	}
+
+	return blocks;
 }
 
 export async function GET(context: APIContext) {
-  const search = new URL(context.request.url).searchParams;
-  const cursor = search.get("cursor") || undefined;
-  const direction = search.get("direction") || undefined;
+	const search = new URL(context.request.url).searchParams;
+	const cursor = search.get('cursor') || undefined;
+	const direction = search.get('direction') || undefined;
 
-  // Validate direction
-  if (direction && direction !== "next" && direction !== "prev") {
-    return new Response(
-      JSON.stringify({ error: "Invalid direction" }),
-      { status: 400, headers: { "Content-Type": "application/json" } }
-    );
-  }
+	// Validate direction
+	if (direction && direction !== 'next' && direction !== 'prev') {
+		return new Response(JSON.stringify({ error: 'Invalid direction' }), {
+			status: 400,
+			headers: { 'Content-Type': 'application/json' },
+		});
+	}
 
-  const data = getMockBlocks(cursor, direction);
+	const rpcUrl = getRpcUrl(context.locals);
 
-  return new Response(JSON.stringify(data), {
-    headers: {
-      "Content-Type": "application/json",
-      "Cache-Control": "public, max-age=2",
-    },
-  });
+	// Get latest block number if no cursor
+	let startBlock: number;
+	let latestBlock: number | null = null;
+
+	if (cursor) {
+		const parsed = Number.parseInt(cursor, 10);
+		if (Number.isNaN(parsed) || parsed < 0) {
+			return new Response(JSON.stringify({ error: 'Invalid cursor' }), {
+				status: 400,
+				headers: { 'Content-Type': 'application/json' },
+			});
+		}
+		startBlock = parsed;
+	} else {
+		latestBlock = await fetchBlockNumber(rpcUrl);
+		if (latestBlock === null) {
+			return new Response(JSON.stringify({ error: 'Failed to fetch latest block' }), {
+				status: 502,
+				headers: { 'Content-Type': 'application/json' },
+			});
+		}
+		startBlock = latestBlock;
+	}
+
+	// Fetch blocks
+	const dir = (direction === 'prev' ? 'prev' : 'next') as 'next' | 'prev';
+	const blocks = await fetchBlocks(rpcUrl, startBlock, PAGE_SIZE, dir);
+
+	if (blocks.length === 0) {
+		return new Response(JSON.stringify({ error: 'No blocks found' }), {
+			status: 404,
+			headers: { 'Content-Type': 'application/json' },
+		});
+	}
+
+	// Calculate pagination cursors
+	const firstNum = blocks[0]?.num ?? startBlock;
+	const lastNum = blocks[blocks.length - 1]?.num ?? startBlock;
+
+	// Get latest block if we don't have it yet (for determining if more newer blocks exist)
+	if (latestBlock === null) {
+		latestBlock = await fetchBlockNumber(rpcUrl);
+	}
+
+	let next = '';
+	let prev = '';
+
+	if (direction === 'prev') {
+		// Paging to newer blocks
+		next = firstNum > 0 ? String(firstNum - 1) : '';
+		prev = latestBlock !== null && lastNum < latestBlock ? String(lastNum + 1) : '';
+	} else {
+		// Default: paging to older blocks
+		next = lastNum > 0 ? String(lastNum - 1) : '';
+		prev = cursor && latestBlock !== null && firstNum < latestBlock ? String(firstNum + 1) : '';
+	}
+
+	return new Response(JSON.stringify({ blocks, next, prev }), {
+		headers: {
+			'Content-Type': 'application/json',
+			'Cache-Control': 'public, max-age=2',
+		},
+	});
 }
