@@ -106,6 +106,11 @@ Base-first, local-first block explorer with Tenderly-class simulation + step deb
   - Controls: next/prev, step over, step up/out; "jump to revert/failure"
   - Works for both real tx + simulations
   - If no source: opcode-first view remains usable
+- **Source-mapped stepping (solc)**:
+  - Compile verified sources client-side (Service Worker) using solc
+  - Map EVM PC → source file/line per call frame (CALL/DELEGATECALL/etc)
+  - Resolve and fetch inner-call contracts (whatsabi) for cross-contract stepping
+  - Cache compiled sourcemap bundles by bytecode hash for offline reuse
 
 ### P0: Smart accounts (EIP-4337)
 - Recognize and present:
@@ -126,6 +131,7 @@ Base-first, local-first block explorer with Tenderly-class simulation + step deb
 - Auto-fetch verified contract artifacts (ABI, source code + sourcemaps where possible)
 - Must decode: function selectors -> names/args, event topics -> names/params, revert data
 - Must gracefully degrade when unknown (raw hex + helpful labels)
+- Capture compiler version + settings from verified sources to enable deterministic solc recompiles
 
 ### P0: Local-first / PWA behavior
 - Installable PWA with app scope `/app/`

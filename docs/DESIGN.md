@@ -435,6 +435,7 @@ Toolbar (sticky bottom): [Prev] [Next] [Step Over] [Step Out] [Jump to Revert]
 - If verified: file path dropdown, line highlight for current step, minimap optional
 - If no source: show bytecode disassembly (PC, opcode, stack effect)
 - Always show contract address + name in header
+- Show source map status: Compiling / Ready / Unverified (badge)
 
 **Call Stack Panel**:
 - List of frames from root -> current
@@ -463,6 +464,12 @@ Toolbar (sticky bottom): [Prev] [Next] [Step Over] [Step Out] [Jump to Revert]
 **Keyboard Shortcuts (MVP minimal)**: j/k (next/prev), o (step over), u (step out), r (jump to revert)
 
 **Performance UX**: Trace virtualization mandatory for large traces; default to Calls-only; Full trace opt-in with warning
+
+**Source Mapping & Multi-Contract Context**:
+- Current frame drives which contract source is shown (call stack selection)
+- Frame headers show `ContractName@Address` + file:line if available
+- When stepping into inner calls, source panel auto-switches contract context
+- If solc compile is pending, show inline "Compiling sources…" indicator
 
 ---
 

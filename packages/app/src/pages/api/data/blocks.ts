@@ -2,12 +2,13 @@ import type { APIContext } from "astro";
 
 // Mock data for dev mode - real implementation requires worker-sync
 function getMockBlocks(cursor?: string, direction?: string) {
-  const baseNum = cursor ? parseInt(cursor) : 20000000;
+  const parsed = cursor ? parseInt(cursor, 10) : NaN;
+  const baseNum = Number.isNaN(parsed) ? 20000000 : parsed;
   const blocks = [];
-  const step = direction === "prev" ? 1 : -1;
 
+  // For "next" we go backwards (newer to older), for "prev" we go forwards
   for (let i = 0; i < 10; i++) {
-    const num = baseNum + (i * step);
+    const num = direction === "prev" ? baseNum + i : baseNum - i;
     blocks.push({
       num,
       hash: `0x${num.toString(16).padStart(64, 'a')}`,
@@ -21,11 +22,13 @@ function getMockBlocks(cursor?: string, direction?: string) {
     });
   }
 
+  const firstNum = blocks[0]?.num ?? baseNum;
   const lastNum = blocks[blocks.length - 1]?.num ?? baseNum;
+
   return {
     blocks,
-    next: String(lastNum - 1),
-    prev: cursor ? String(baseNum + 10) : "",
+    next: String(lastNum - 1),  // Continue to older blocks
+    prev: cursor ? String(firstNum + 1) : "",  // Go back to newer blocks
   };
 }
 

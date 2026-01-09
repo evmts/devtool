@@ -276,6 +276,55 @@ type ContractArtifact = {
 
 ---
 
+## 7.1) Source Map Compilation (client SW)
+
+**Goal**: compile verified sources to produce runtime source maps for step debugger.
+
+**Inputs**:
+- ContractArtifact with `sources`, `compilerVersion`, and compile settings (from verified metadata)
+- On-chain runtime bytecode hash (for verification)
+
+**Flow**:
+1. App fetches `/contracts/:chainId/:address` (whatsabi)
+2. Service Worker caches artifacts and compiles verified sources with solc
+3. SW stores a `SourceMapBundle` in IndexedDB keyed by `bytecodeHash + compilerVersion`
+4. Debugger requests source maps via SW postMessage for all call-frame addresses
+5. App/Tevm worker annotates trace steps with `SourceLocation`
+
+**SourceMapBundle (client-only)**:
+```typescript
+type SourceMapBundle = {
+  address: `0x${string}`;
+  bytecodeHash: `0x${string}`;
+  compilerVersion: string;
+  contractName: string;
+  sources: Record<string, string>;
+  sourceList: string[];              // source index -> filename
+  pcMap: Array<SourceLocation | null>; // pc -> SourceLocation
+  compileStatus: 'ready' | 'mismatch' | 'error';
+};
+```
+
+**PC → Source Mapping**:
+1. Parse compiled `evm.deployedBytecode.object` into bytes
+2. Build `pc → instructionIndex` by walking opcodes and skipping PUSH data
+3. Parse `evm.deployedBytecode.sourceMap` (semicolon-separated, relative fields)
+4. Resolve `instructionIndex → (start,length,sourceIndex,jump)`
+5. Map to `SourceLocation` with line/column via precomputed line offsets
+
+**Call Frame Context**:
+- Track call frames from step trace using `depth` + `CALL/DELEGATECALL/STATICCALL/CALLCODE/CREATE/CREATE2` ops
+- Derive callee address from stack for CALL-like ops
+- For DELEGATECALL/CALLCODE, code address = target; storage context = caller
+- For CREATE/CREATE2, map to init code if compiled; otherwise mark as unknown
+
+**Failure Modes**:
+- Missing sources/settings → compile skipped, fallback to disassembly
+- Bytecode mismatch → mark `compileStatus = mismatch`, no source map
+- Offline without cached solc version → skip compile, keep cached maps
+
+---
+
 ## 8) Tevm Execution Placement (client-first)
 
 ### Runtime Split
@@ -289,6 +338,7 @@ type ContractArtifact = {
 - Offline asset caching (Cache Storage) + cached page data/artifacts (IndexedDB)
 - State read caching (slots/code/balance)
 - Sync long-poll loop
+ - Solc compile + sourcemap caching for debugger
 
 ### Artifact Contract (what UI consumes)
 MVP must output:
@@ -297,6 +347,7 @@ MVP must output:
 - Event list (decoded + raw)
 - State changes (balances + storage writes; coarse OK)
 - Step trace (for debugger; can be streamed/virtualized)
+ - Source-mapped steps (optional; added after SW compile)
 
 Keep one canonical schema in `packages/shared/schemas/*`.
 
