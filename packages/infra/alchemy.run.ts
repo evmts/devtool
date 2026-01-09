@@ -6,6 +6,14 @@ import {
   Worker,
 } from "alchemy/cloudflare";
 
+// Validate required environment variables
+const requiredEnvVars = ['JSON_RPC_URL', 'AUTH_SECRET', 'ALCHEMY_PASSWORD'] as const;
+for (const envVar of requiredEnvVars) {
+  if (!process.env[envVar]) {
+    throw new Error(`Missing required environment variable: ${envVar}`);
+  }
+}
+
 const app = await alchemy("devtool", {
   password: process.env.ALCHEMY_PASSWORD,
 });
