@@ -6,7 +6,7 @@ import TxOverview, { type TxOverviewData } from "./TxOverview";
 import TxTrace from "./TxTrace";
 import TxEvents, { type TxEvent } from "./TxEvents";
 import TxStateChanges, { type AccountStateChange } from "./TxStateChanges";
-import { type TraceCall } from "../TraceTree";
+import { type TraceCall, assignCallIds } from "../TraceTree";
 
 interface Props {
   hash: Hash;
@@ -101,6 +101,7 @@ export default function TxPageContent(props: Props) {
 
     try {
       const data = await fetchTxData(props.hash);
+      assignCallIds(data.trace); // Assign stable IDs for selection/rendering
       setTxData(data);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to load transaction");
@@ -146,6 +147,7 @@ export default function TxPageContent(props: Props) {
               activeTab={activeTab()}
               onTabChange={setActiveTab}
               eventCount={data().events.length}
+              stateChangeCount={data().stateChanges.length}
             />
             <div class="tab-content">
               <Switch>
