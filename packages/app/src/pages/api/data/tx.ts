@@ -59,7 +59,8 @@ export async function GET(context: APIContext) {
     }
   }
 
-  return new Response(JSON.stringify(responseData), {
+  // Return as array to match API client expectation
+  return new Response(JSON.stringify([responseData]), {
     headers: {
       "Content-Type": "application/json",
       "Cache-Control": "public, max-age=3600",
