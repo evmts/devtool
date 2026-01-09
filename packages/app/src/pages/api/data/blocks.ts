@@ -24,7 +24,15 @@ export async function GET(context: APIContext) {
   const search = new URL(context.request.url).searchParams;
   const cursor = search.get("cursor") || undefined;
   const dirParam = search.get("direction");
-  const direction = dirParam === "next" || dirParam === "prev" ? dirParam : undefined;
+
+  // Validate direction param if provided
+  if (dirParam && dirParam !== "next" && dirParam !== "prev") {
+    return new Response(JSON.stringify({ error: "Invalid direction. Must be 'next' or 'prev'" }), {
+      status: 400,
+      headers: { "Content-Type": "application/json" },
+    });
+  }
+  const direction = dirParam as "next" | "prev" | undefined;
 
   // Check if D1 is available
   const runtime = context.locals.runtime as { env?: { DB?: unknown } } | undefined;
