@@ -23,7 +23,7 @@ function getMockBlocks() {
 export async function GET(context: APIContext) {
   const search = new URL(context.request.url).searchParams;
   const cursor = search.get("cursor") || undefined;
-  const dirParam = search.get("direction");
+  const dirParam = search.get("direction") || undefined;
 
   // Validate direction param if provided
   if (dirParam && dirParam !== "next" && dirParam !== "prev") {
