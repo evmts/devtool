@@ -33,7 +33,12 @@ export default function SearchHero() {
 				e.preventDefault();
 				document.getElementById('landing-search')?.focus();
 			}
-			if (e.key === '/' && document.activeElement?.tagName !== 'INPUT') {
+			if (
+				e.key === '/' &&
+				document.activeElement?.tagName !== 'INPUT' &&
+				document.activeElement?.tagName !== 'TEXTAREA' &&
+				!(document.activeElement as HTMLElement)?.isContentEditable
+			) {
 				e.preventDefault();
 				document.getElementById('landing-search')?.focus();
 			}
