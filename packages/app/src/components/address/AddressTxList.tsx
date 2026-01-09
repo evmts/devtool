@@ -171,7 +171,15 @@ export default function AddressTxList(props: AddressTxListProps) {
                   return (
                     <tr
                       class="table-row-clickable"
+                      tabIndex={0}
+                      role="link"
                       onClick={() => window.location.href = `/app/tx/${tx.hash}`}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.preventDefault()
+                          window.location.href = `/app/tx/${tx.hash}`
+                        }
+                      }}
                       data-testid={`address-tx-row-${tx.hash.slice(0, 10)}`}
                     >
                       <td data-label="Tx Hash">

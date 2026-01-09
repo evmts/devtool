@@ -100,7 +100,15 @@ export default function BlocksTable(props: Props) {
                 {(block) => (
                   <tr
                     class="table-row-clickable"
+                    tabIndex={0}
+                    role="link"
                     onClick={() => window.location.href = `/app/block/${block.number}`}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault()
+                        window.location.href = `/app/block/${block.number}`
+                      }
+                    }}
                     data-testid={`block-row-${block.number}`}
                   >
                     <td data-label="Block">

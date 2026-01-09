@@ -56,31 +56,6 @@ export function TruncatedText(props: TruncatedTextProps) {
           class="truncated-text__copy"
         />
       </Show>
-
-      <style>{`
-        .truncated-text {
-          display: inline-flex;
-          align-items: center;
-          gap: var(--space-1);
-        }
-
-        .truncated-text__value {
-          font-family: var(--font-mono);
-        }
-
-        .truncated-text__value--truncated {
-          cursor: help;
-        }
-
-        .truncated-text__copy {
-          opacity: 0;
-          transition: opacity var(--transition-fast);
-        }
-
-        .truncated-text:hover .truncated-text__copy {
-          opacity: 1;
-        }
-      `}</style>
     </span>
   );
 }
