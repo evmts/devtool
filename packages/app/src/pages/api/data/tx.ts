@@ -7,18 +7,18 @@ function getMockTx(hash: string) {
   const blockNum = 20000000 - (hashNum % 1000);
   const txIdx = hashNum % 100;
 
-  return [{
+  return {
     hash,
     block_num: blockNum,
     tx_idx: txIdx,
     from: `0x${(1000 + hashNum % 1000).toString(16).padStart(40, '0')}`,
     to: hashNum % 5 === 0 ? null : `0x${(2000 + hashNum % 1000).toString(16).padStart(40, '0')}`,
-    value: (BigInt(hashNum % 100) * BigInt(10 ** 17)).toString(),
+    value: (BigInt(hashNum % 100) * 10n ** 17n).toString(),
     gas: "21000",
     gas_price: "1000000000",
     input: hashNum % 5 === 0 ? "0x6080604052" : "0x",
     nonce: hashNum % 100,
-  }];
+  };
 }
 
 export async function GET(context: APIContext) {
