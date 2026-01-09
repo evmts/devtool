@@ -22,14 +22,18 @@ type BasescanResponse = {
   }>
 }
 
-/** Supported chains with API and RPC URLs */
-const CHAIN_CONFIG: Record<number, { apiUrl: string; rpcUrl: string }> = {
+/** Sourcify API base URL - free, no API key needed */
+const SOURCIFY_API = 'https://sourcify.dev/server'
+
+/** Etherscan v2 API base URL - works for all chains with single API key */
+const ETHERSCAN_V2_API = 'https://api.etherscan.io/v2/api'
+
+/** Supported chains with RPC URLs */
+const CHAIN_CONFIG: Record<number, { rpcUrl: string }> = {
   8453: {
-    apiUrl: 'https://api.basescan.org/api',
     rpcUrl: 'https://mainnet.base.org',
   },
   84532: {
-    apiUrl: 'https://api-sepolia.basescan.org/api',
     rpcUrl: 'https://sepolia.base.org',
   },
 }
@@ -70,21 +74,73 @@ async function fetchBytecode(address: string, rpcUrl: string): Promise<string | 
   }
 }
 
-/** Fetch verified source from Basescan */
-async function fetchVerifiedSource(
+/** Sourcify metadata response */
+type SourcifyFile = {
+  name: string
+  path: string
+  content: string
+}
+
+/** Fetch verified source from Sourcify (free, no API key) */
+async function fetchFromSourcify(
   address: string,
-  apiUrl: string,
-  apiKey?: string
+  chainId: number
+): Promise<{ abi?: Abi; name?: string; verified: boolean }> {
+  try {
+    // First check if contract is verified on Sourcify
+    const checkRes = await fetch(
+      `${SOURCIFY_API}/check-all-by-addresses?addresses=${address}&chainIds=${chainId}`
+    )
+    if (!checkRes.ok) return { verified: false }
+
+    const checkData = await checkRes.json() as Array<{ address: string; chainIds: Array<{ chainId: string; status: string }> }>
+    const match = checkData[0]?.chainIds?.find(c => c.chainId === chainId.toString())
+    if (!match || (match.status !== 'perfect' && match.status !== 'partial')) {
+      return { verified: false }
+    }
+
+    // Fetch the files to get metadata.json with ABI
+    const filesRes = await fetch(`${SOURCIFY_API}/files/${chainId}/${address}`)
+    if (!filesRes.ok) return { verified: false }
+
+    const files = await filesRes.json() as SourcifyFile[]
+    const metadataFile = files.find(f => f.name === 'metadata.json')
+    if (!metadataFile) return { verified: false }
+
+    const metadata = JSON.parse(metadataFile.content) as {
+      output?: { abi?: Abi }
+      settings?: { compilationTarget?: Record<string, string> }
+    }
+
+    const abi = metadata.output?.abi
+    if (!abi) return { verified: false }
+
+    // Extract contract name from compilation target
+    const compilationTarget = metadata.settings?.compilationTarget
+    const name = compilationTarget ? Object.values(compilationTarget)[0] : undefined
+
+    return { abi, name, verified: true }
+  } catch {
+    return { verified: false }
+  }
+}
+
+/** Fetch verified source from Etherscan v2 API (requires API key) */
+async function fetchFromEtherscan(
+  address: string,
+  chainId: number,
+  apiKey: string
 ): Promise<{ abi?: Abi; name?: string; verified: boolean }> {
   const params = new URLSearchParams({
+    chainid: chainId.toString(),
     module: 'contract',
     action: 'getsourcecode',
     address: address.toLowerCase(),
-    ...(apiKey && { apikey: apiKey }),
+    apikey: apiKey,
   })
 
   try {
-    const res = await fetch(`${apiUrl}?${params}`)
+    const res = await fetch(`${ETHERSCAN_V2_API}?${params}`)
     if (!res.ok) return { verified: false }
 
     const data = await res.json() as BasescanResponse
@@ -187,9 +243,16 @@ export const GET: APIRoute = async ({ params, request, locals }) => {
     })
   }
 
-  // Fetch verified source from Basescan
-  const basescanApiKey = runtime?.env?.BASESCAN_API_KEY || import.meta.env.BASESCAN_API_KEY
-  const verified = await fetchVerifiedSource(address, chainConfig.apiUrl, basescanApiKey)
+  // Try Sourcify first (free, no API key needed)
+  let verified = await fetchFromSourcify(address, chainId)
+
+  // Fall back to Etherscan v2 if Sourcify didn't find it and we have an API key
+  if (!verified.verified) {
+    const etherscanApiKey = runtime?.env?.ETHERSCAN_API_KEY || import.meta.env.ETHERSCAN_API_KEY
+    if (etherscanApiKey) {
+      verified = await fetchFromEtherscan(address, chainId, etherscanApiKey)
+    }
+  }
 
   const artifact: ContractArtifact = {
     address,
