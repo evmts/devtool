@@ -41,14 +41,16 @@ export async function registerSW(): Promise<ServiceWorkerRegistration | null> {
       }
     })
 
-    // Send initial token to SW
+    // Send initial token to SW and start sync
     if (navigator.serviceWorker.controller) {
       sendTokenToSW()
+      startSync()
     }
 
     // Handle SW controller change (new SW activated)
     navigator.serviceWorker.addEventListener('controllerchange', () => {
       sendTokenToSW()
+      startSync()
     })
 
     // Listen for messages from SW
