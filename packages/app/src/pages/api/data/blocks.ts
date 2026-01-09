@@ -1,10 +1,4 @@
 import type { APIContext } from "astro";
-import { z } from "zod";
-
-const blocksBody = z.object({
-  cursor: z.string().optional(),
-  direction: z.enum(["next", "prev"]).optional(),
-});
 
 // Mock data for dev mode when D1 isn't available
 function getMockBlocks() {
@@ -28,10 +22,9 @@ function getMockBlocks() {
 
 export async function GET(context: APIContext) {
   const search = new URL(context.request.url).searchParams;
-  const { cursor, direction } = blocksBody.parse({
-    cursor: search.get("cursor") || undefined,
-    direction: search.get("direction") || undefined,
-  });
+  const cursor = search.get("cursor") || undefined;
+  const dirParam = search.get("direction");
+  const direction = dirParam === "next" || dirParam === "prev" ? dirParam : undefined;
 
   // Check if D1 is available
   const runtime = context.locals.runtime as { env?: { DB?: unknown } } | undefined;
