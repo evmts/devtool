@@ -76,28 +76,40 @@ test.describe('Accessibility', () => {
     // Click the skip link
     await skipLink.click();
 
-    // Verify focus moved to main content
+    // Verify main content is in viewport (focus may not move to main itself)
     const mainContent = page.locator('#main-content');
     await expect(mainContent).toBeInViewport();
+
+    // Verify scroll position changed (link navigated)
+    const scrollY = await page.evaluate(() => window.scrollY);
+    // Main content should be at or near the top
+    expect(scrollY).toBeLessThanOrEqual(100);
   });
 
   test('keyboard navigation works through interactive elements', async ({ page }) => {
     await page.goto('/app/simulate');
 
-    // Tab through the page
+    // Tab through the page and collect focused elements
     const focusedElements: string[] = [];
 
     for (let i = 0; i < 10; i++) {
       await page.keyboard.press('Tab');
       const focused = await page.evaluate(() => {
         const el = document.activeElement;
-        return el?.tagName + (el?.id ? `#${el.id}` : '') + (el?.getAttribute('data-testid') ? `[${el.getAttribute('data-testid')}]` : '');
+        if (!el || el === document.body) return null;
+        return el.tagName + (el.id ? `#${el.id}` : '') + (el.getAttribute('data-testid') ? `[${el.getAttribute('data-testid')}]` : '');
       });
-      focusedElements.push(focused);
+      if (focused) focusedElements.push(focused);
     }
 
-    // Verify we can tab through elements
-    expect(focusedElements.length).toBeGreaterThan(0);
+    // Verify we found interactive elements (not just body)
+    expect(focusedElements.length).toBeGreaterThan(2);
+
+    // Verify we're hitting actual interactive elements
+    const interactiveElements = focusedElements.filter(el =>
+      el.startsWith('A') || el.startsWith('BUTTON') || el.startsWith('INPUT') || el.startsWith('TEXTAREA')
+    );
+    expect(interactiveElements.length).toBeGreaterThan(0);
 
     // Log for debugging
     console.log('Tab order:', focusedElements);
@@ -113,17 +125,20 @@ test.describe('Accessibility', () => {
     // Get the focused element
     const focused = page.locator(':focus');
 
-    // Check that it has a visible outline
-    const outlineStyle = await focused.evaluate((el) => {
+    // Check that it has a visible focus indicator (outline or box-shadow)
+    const focusStyle = await focused.evaluate((el) => {
       const styles = window.getComputedStyle(el);
       return {
-        outline: styles.outline,
-        outlineColor: styles.outlineColor,
         outlineWidth: styles.outlineWidth,
+        outlineStyle: styles.outlineStyle,
+        boxShadow: styles.boxShadow,
       };
     });
 
-    // Verify outline is not 'none' or '0px'
-    expect(outlineStyle.outlineWidth).not.toBe('0px');
+    // Verify focus indicator is visible via outline or box-shadow
+    const hasOutline = focusStyle.outlineWidth !== '0px' && focusStyle.outlineStyle !== 'none';
+    const hasBoxShadow = focusStyle.boxShadow !== 'none' && focusStyle.boxShadow !== '';
+
+    expect(hasOutline || hasBoxShadow).toBe(true);
   });
 });
