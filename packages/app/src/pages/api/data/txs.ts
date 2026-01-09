@@ -13,7 +13,7 @@ function getMockTxs(limit: number, blockNumber?: number) {
       tx_idx: blockNumber ? i : i % 100,
       from: `0x${(1000 + i).toString(16).padStart(40, '0')}`,
       to: i % 5 === 0 ? null : `0x${(2000 + i).toString(16).padStart(40, '0')}`,
-      value: (BigInt(i) * BigInt(10 ** 17)).toString(),
+      value: (BigInt(i) * 10n ** 17n).toString(),
       gas: "21000",
       gas_price: "1000000000",
       input: i % 5 === 0 ? "0x6080604052" : "0x",
@@ -28,8 +28,26 @@ export async function GET(context: APIContext) {
 
   const limitParam = search.get("limit");
   const blockParam = search.get("block");
-  const limit = limitParam ? parseInt(limitParam, 10) : 10;
-  const block = blockParam ? parseInt(blockParam, 10) : undefined;
+
+  // Validate and clamp limit
+  const parsedLimit = limitParam ? parseInt(limitParam, 10) : 10;
+  if (isNaN(parsedLimit) || parsedLimit < 1) {
+    return new Response(JSON.stringify({ error: "Invalid limit parameter" }), {
+      status: 400,
+      headers: { "Content-Type": "application/json" },
+    });
+  }
+  const limit = Math.min(parsedLimit, 100); // Cap at 100
+
+  // Validate block if provided
+  const parsedBlock = blockParam ? parseInt(blockParam, 10) : undefined;
+  if (blockParam && (isNaN(parsedBlock!) || parsedBlock! < 0)) {
+    return new Response(JSON.stringify({ error: "Invalid block parameter" }), {
+      status: 400,
+      headers: { "Content-Type": "application/json" },
+    });
+  }
+  const block = parsedBlock;
 
   // Check if D1 is available
   const runtime = context.locals.runtime as { env?: { DB?: unknown } } | undefined;
