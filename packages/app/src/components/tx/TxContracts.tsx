@@ -23,7 +23,7 @@ export default function TxContracts(props: TxContractsProps) {
 
 		return props.contracts.filter((contract) =>
 			contract.address.toLowerCase().includes(query) ||
-			contract.name?.toLowerCase().includes(query)
+			(contract.name?.toLowerCase()?.includes(query) ?? false)
 		);
 	};
 

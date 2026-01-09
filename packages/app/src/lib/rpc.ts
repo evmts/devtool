@@ -6,6 +6,7 @@ import type {
 	RpcTransactionReceipt,
 } from "@devtool/shared";
 import { isJsonRpcError } from "@devtool/shared";
+import { getValidToken } from "./auth";
 
 const BASE_CHAIN_ID = 8453;
 
@@ -17,9 +18,15 @@ async function rpcRequest<T>(method: string, params: unknown[] = []): Promise<T>
 		params,
 	};
 
+	const token = await getValidToken();
+	const headers: Record<string, string> = { "Content-Type": "application/json" };
+	if (token) {
+		headers["Authorization"] = `Bearer ${token}`;
+	}
+
 	const res = await fetch(`/rpc/${BASE_CHAIN_ID}`, {
 		method: "POST",
-		headers: { "Content-Type": "application/json" },
+		headers,
 		body: JSON.stringify(body),
 	});
 
@@ -47,6 +54,6 @@ export async function getBlockByNumber(blockNumber: string): Promise<RpcBlock | 
 	return rpcRequest<RpcBlock | null>("eth_getBlockByNumber", [blockNumber, false]);
 }
 
-export async function getBytecode(address: string): Promise<string | null> {
+export async function getBytecode(address: string): Promise<string> {
 	return rpcRequest<string>("eth_getCode", [address, "latest"]);
 }

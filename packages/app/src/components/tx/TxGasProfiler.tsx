@@ -73,7 +73,7 @@ export default function TxGasProfiler(props: TxGasProfilerProps) {
 		if (!query) return gasProfile();
 		return gasProfile().filter((entry) =>
 			entry.address.toLowerCase().includes(query) ||
-			entry.name?.toLowerCase().includes(query)
+			(entry.name?.toLowerCase()?.includes(query) ?? false)
 		);
 	});
 
