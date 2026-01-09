@@ -76,12 +76,13 @@ export default function TopBar() {
 					</svg>
 				</div>
 				<input
-					type="text"
+					type="search"
 					placeholder="Search tx hash, address, or block..."
 					value={query()}
 					onInput={(e) => setQuery(e.currentTarget.value)}
 					class="search-input"
 					aria-label="Search transactions, addresses, or blocks"
+					data-testid="search-input"
 				/>
 			</form>
 
