@@ -5,24 +5,24 @@
  */
 
 import type {
-	Address,
-	Hex,
-	BlockNumber,
-	SimulationRequest,
-	ExecutionResult,
-	StateOverrides,
 	Abi,
-} from "@devtool/shared";
+	Address,
+	BlockNumber,
+	ExecutionResult,
+	Hex,
+	SimulationRequest,
+	StateOverrides,
+} from '@devtool/shared';
 
 /** Unique simulation ID */
-export type SimId = string & { readonly __brand: "SimId" };
+export type SimId = string & { readonly __brand: 'SimId' };
 
 /** Generate random sim ID */
 export function generateSimId(): SimId {
 	const bytes = crypto.getRandomValues(new Uint8Array(16));
 	const hex = Array.from(bytes)
-		.map((b) => b.toString(16).padStart(2, "0"))
-		.join("");
+		.map((b) => b.toString(16).padStart(2, '0'))
+		.join('');
 	return hex as SimId;
 }
 
@@ -68,19 +68,18 @@ export type SimArtifact = {
 	error?: string;
 };
 
-const DB_NAME = "devtool-sim";
+const DB_NAME = 'devtool-sim';
 const DB_VERSION = 1;
-const STORE_NAME = "simulations";
+const STORE_NAME = 'simulations';
 
 // Browser environment check
-const isBrowser =
-	typeof window !== "undefined" && typeof indexedDB !== "undefined";
+const isBrowser = typeof window !== 'undefined' && typeof indexedDB !== 'undefined';
 
 let dbPromise: Promise<IDBDatabase> | null = null;
 
 function openDB(): Promise<IDBDatabase> {
 	if (!isBrowser) {
-		return Promise.reject(new Error("IndexedDB not available in this environment"));
+		return Promise.reject(new Error('IndexedDB not available in this environment'));
 	}
 	if (dbPromise) return dbPromise;
 
@@ -93,8 +92,8 @@ function openDB(): Promise<IDBDatabase> {
 		request.onupgradeneeded = (event) => {
 			const db = (event.target as IDBOpenDBRequest).result;
 			if (!db.objectStoreNames.contains(STORE_NAME)) {
-				const store = db.createObjectStore(STORE_NAME, { keyPath: "id" });
-				store.createIndex("createdAt", "createdAt");
+				const store = db.createObjectStore(STORE_NAME, { keyPath: 'id' });
+				store.createIndex('createdAt', 'createdAt');
 			}
 		};
 	});
@@ -106,7 +105,7 @@ function openDB(): Promise<IDBDatabase> {
 export async function saveSim(artifact: SimArtifact): Promise<void> {
 	const db = await openDB();
 	return new Promise((resolve, reject) => {
-		const tx = db.transaction(STORE_NAME, "readwrite");
+		const tx = db.transaction(STORE_NAME, 'readwrite');
 		const store = tx.objectStore(STORE_NAME);
 
 		// Serialize bigints for storage
@@ -115,7 +114,7 @@ export async function saveSim(artifact: SimArtifact): Promise<void> {
 
 		tx.oncomplete = () => resolve();
 		tx.onerror = () => reject(tx.error);
-		tx.onabort = () => reject(tx.error ?? new Error("Transaction aborted"));
+		tx.onabort = () => reject(tx.error ?? new Error('Transaction aborted'));
 	});
 }
 
@@ -123,7 +122,7 @@ export async function saveSim(artifact: SimArtifact): Promise<void> {
 export async function loadSim(id: SimId): Promise<SimArtifact | null> {
 	const db = await openDB();
 	return new Promise((resolve, reject) => {
-		const tx = db.transaction(STORE_NAME, "readonly");
+		const tx = db.transaction(STORE_NAME, 'readonly');
 		const store = tx.objectStore(STORE_NAME);
 		const request = store.get(id);
 
@@ -143,13 +142,13 @@ export async function loadSim(id: SimId): Promise<SimArtifact | null> {
 export async function deleteSim(id: SimId): Promise<void> {
 	const db = await openDB();
 	return new Promise((resolve, reject) => {
-		const tx = db.transaction(STORE_NAME, "readwrite");
+		const tx = db.transaction(STORE_NAME, 'readwrite');
 		const store = tx.objectStore(STORE_NAME);
 		store.delete(id);
 
 		tx.oncomplete = () => resolve();
 		tx.onerror = () => reject(tx.error);
-		tx.onabort = () => reject(tx.error ?? new Error("Transaction aborted"));
+		tx.onabort = () => reject(tx.error ?? new Error('Transaction aborted'));
 	});
 }
 
@@ -157,10 +156,10 @@ export async function deleteSim(id: SimId): Promise<void> {
 export async function listRecentSims(limit = 10): Promise<SimArtifact[]> {
 	const db = await openDB();
 	return new Promise((resolve, reject) => {
-		const tx = db.transaction(STORE_NAME, "readonly");
+		const tx = db.transaction(STORE_NAME, 'readonly');
 		const store = tx.objectStore(STORE_NAME);
-		const index = store.index("createdAt");
-		const request = index.openCursor(null, "prev");
+		const index = store.index('createdAt');
+		const request = index.openCursor(null, 'prev');
 
 		const results: SimArtifact[] = [];
 		request.onerror = () => reject(request.error);
@@ -180,10 +179,10 @@ export async function listRecentSims(limit = 10): Promise<SimArtifact[]> {
 export async function pruneOldSims(keepCount = 50): Promise<number> {
 	const db = await openDB();
 	return new Promise((resolve, reject) => {
-		const tx = db.transaction(STORE_NAME, "readwrite");
+		const tx = db.transaction(STORE_NAME, 'readwrite');
 		const store = tx.objectStore(STORE_NAME);
-		const index = store.index("createdAt");
-		const request = index.openCursor(null, "prev");
+		const index = store.index('createdAt');
+		const request = index.openCursor(null, 'prev');
 
 		let count = 0;
 		let deleted = 0;
@@ -207,8 +206,8 @@ export async function pruneOldSims(keepCount = 50): Promise<number> {
 
 // Serialization helpers for bigint
 // Use unique marker to avoid collision with user data
-const BIGINT_MARKER = "__devtool_bigint__";
-type SerializedBigInt = { [BIGINT_MARKER]: string; __type: "bigint" };
+const BIGINT_MARKER = '__devtool_bigint__';
+type SerializedBigInt = { [BIGINT_MARKER]: string; __type: 'bigint' };
 
 // Legacy marker for backward compatibility (never deployed, but safe to support)
 type LegacySerializedBigInt = { __bigint: string };
@@ -216,32 +215,32 @@ type LegacySerializedBigInt = { __bigint: string };
 function isSerializedBigInt(val: unknown): val is SerializedBigInt {
 	return (
 		val !== null &&
-		typeof val === "object" &&
+		typeof val === 'object' &&
 		BIGINT_MARKER in val &&
-		"__type" in val &&
-		(val as SerializedBigInt).__type === "bigint" &&
-		typeof (val as SerializedBigInt)[BIGINT_MARKER] === "string"
+		'__type' in val &&
+		(val as SerializedBigInt).__type === 'bigint' &&
+		typeof (val as SerializedBigInt)[BIGINT_MARKER] === 'string'
 	);
 }
 
 function isLegacySerializedBigInt(val: unknown): val is LegacySerializedBigInt {
 	return (
 		val !== null &&
-		typeof val === "object" &&
-		"__bigint" in val &&
+		typeof val === 'object' &&
+		'__bigint' in val &&
 		Object.keys(val).length === 1 &&
-		typeof (val as LegacySerializedBigInt).__bigint === "string"
+		typeof (val as LegacySerializedBigInt).__bigint === 'string'
 	);
 }
 
 function serializeValue(val: unknown): unknown {
-	if (typeof val === "bigint") {
-		return { [BIGINT_MARKER]: val.toString(), __type: "bigint" } as SerializedBigInt;
+	if (typeof val === 'bigint') {
+		return { [BIGINT_MARKER]: val.toString(), __type: 'bigint' } as SerializedBigInt;
 	}
 	if (Array.isArray(val)) {
 		return val.map(serializeValue);
 	}
-	if (val && typeof val === "object") {
+	if (val && typeof val === 'object') {
 		const result: Record<string, unknown> = {};
 		for (const [k, v] of Object.entries(val)) {
 			result[k] = serializeValue(v);
@@ -262,7 +261,7 @@ function deserializeValue(val: unknown): unknown {
 	if (Array.isArray(val)) {
 		return val.map(deserializeValue);
 	}
-	if (val && typeof val === "object") {
+	if (val && typeof val === 'object') {
 		const result: Record<string, unknown> = {};
 		for (const [k, v] of Object.entries(val)) {
 			result[k] = deserializeValue(v);
@@ -288,7 +287,6 @@ export function toSimulationRequest(input: SimInput): SimulationRequest {
 		data: input.data,
 		value: input.value,
 		gas: input.gas,
-		gasPrice: input.gasPrice,
 		blockNumber: input.blockNumber as BlockNumber | undefined,
 		stateOverrides: input.stateOverrides,
 		createTrace: true,

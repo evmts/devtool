@@ -1,13 +1,13 @@
 ---
-import AppLayout from "../../../layouts/AppLayout.astro";
-import ContractPageContent from "../../../components/contract/ContractPageContent";
-import type { Address } from "@devtool/shared";
+import type { Address } from '@devtool/shared';
+import ContractPageContent from '../../../components/contract/ContractPageContent';
+import AppLayout from '../../../layouts/AppLayout.astro';
 
 const { address } = Astro.params;
 
 // Validate address format
 const isValidAddress = address && /^0x[a-fA-F0-9]{40}$/.test(address);
-const shortAddress = address ? address.slice(0, 10) + "..." : "";
+const shortAddress = address ? `${address.slice(0, 10)}...` : '';
 ---
 
 <AppLayout title={`Contract ${shortAddress} | Base Explorer`}>

@@ -1,44 +1,47 @@
 ---
-import Sidebar from "../components/Sidebar";
-import TopBar from "../components/TopBar";
-import { SkipLink } from "../components/ui/SkipLink";
-import { mintToken, DEFAULT_TOKEN_TTL } from "@devtool/shared";
+import { DEFAULT_TOKEN_TTL, mintToken } from '@devtool/shared';
+import Sidebar from '../components/Sidebar';
+import TopBar from '../components/TopBar';
+import { SkipLink } from '../components/ui/SkipLink';
 
 // Import fonts
-import "@fontsource/inter/400.css";
-import "@fontsource/inter/500.css";
-import "@fontsource/inter/600.css";
-import "@fontsource/inter/700.css";
-import "@fontsource/jetbrains-mono/400.css";
-import "@fontsource/jetbrains-mono/500.css";
+import '@fontsource/inter/400.css';
+import '@fontsource/inter/500.css';
+import '@fontsource/inter/600.css';
+import '@fontsource/inter/700.css';
+import '@fontsource/jetbrains-mono/400.css';
+import '@fontsource/jetbrains-mono/500.css';
 
 // Import global styles
-import "../styles/global.css";
+import '../styles/global.css';
 
 interface Props {
 	title?: string;
 }
 
-const { title = "Base Explorer" } = Astro.props;
+const { title = 'Base Explorer' } = Astro.props;
 
 // Mint initial auth token for client
 // In production, AUTH_SECRET must be set via wrangler secret
 // The dev fallback is ONLY safe for local development
 const runtime = Astro.locals.runtime as { env?: { AUTH_SECRET?: string } } | undefined;
-const authSecret = runtime?.env?.AUTH_SECRET || import.meta.env.AUTH_SECRET || (import.meta.env.DEV ? "dev-secret-change-me" : "");
+const authSecret =
+	runtime?.env?.AUTH_SECRET ||
+	import.meta.env.AUTH_SECRET ||
+	(import.meta.env.DEV ? 'dev-secret-change-me' : '');
 const sessionId = crypto.randomUUID();
 const now = Math.floor(Date.now() / 1000);
 const exp = now + DEFAULT_TOKEN_TTL;
 const expiresAt = exp * 1000; // ms for client
 
-let bootstrapData = { token: "", expiresAt: 0 };
+let bootstrapData = { token: '', expiresAt: 0 };
 // Only mint if secret is configured (skip in production without AUTH_SECRET)
 if (authSecret) {
 	try {
 		const token = await mintToken(authSecret, { sub: sessionId, exp });
 		bootstrapData = { token, expiresAt };
 	} catch (e) {
-		console.error("Failed to mint initial token:", e);
+		console.error('Failed to mint initial token:', e);
 	}
 }
 ---

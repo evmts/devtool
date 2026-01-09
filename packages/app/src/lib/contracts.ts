@@ -1,5 +1,5 @@
-import type { Address, ContractArtifact } from "@devtool/shared";
-import { getValidToken } from "./auth";
+import type { Address, ContractArtifact } from '@devtool/shared';
+import { getValidToken } from './auth';
 
 const BASE_CHAIN_ID = 8453;
 const artifactCache = new Map<string, ContractArtifact | null>();

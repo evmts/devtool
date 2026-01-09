@@ -18,8 +18,8 @@ const TOKEN_REFRESH_BUFFER_MS = 60_000; // Refresh 1min before expiry
  * Read raw token from bootstrap script (without expiry check)
  */
 function getBootstrapToken(): string | null {
-	if (typeof document === "undefined") return null;
-	const bootstrap = document.getElementById("__bootstrap");
+	if (typeof document === 'undefined') return null;
+	const bootstrap = document.getElementById('__bootstrap');
 	if (!bootstrap?.textContent) return null;
 	try {
 		const data = JSON.parse(bootstrap.textContent);
@@ -38,8 +38,8 @@ export function getToken(): string | null {
 	}
 
 	// Try to read from bootstrap data in DOM
-	if (typeof document !== "undefined") {
-		const bootstrap = document.getElementById("__bootstrap");
+	if (typeof document !== 'undefined') {
+		const bootstrap = document.getElementById('__bootstrap');
 		if (bootstrap?.textContent) {
 			try {
 				const data = JSON.parse(bootstrap.textContent);
@@ -91,12 +91,12 @@ export async function refreshToken(): Promise<string | null> {
 		const existingToken = cachedToken?.token || getBootstrapToken();
 		const headers: Record<string, string> = {};
 		if (existingToken) {
-			headers["Authorization"] = `Bearer ${existingToken}`;
+			headers['Authorization'] = `Bearer ${existingToken}`;
 		}
 
-		const res = await fetch("/api/auth/refresh", {
-			method: "POST",
-			credentials: "same-origin",
+		const res = await fetch('/api/auth/refresh', {
+			method: 'POST',
+			credentials: 'same-origin',
 			headers,
 		});
 

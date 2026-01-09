@@ -1,16 +1,16 @@
 ---
-import AppLayout from "../../../layouts/AppLayout.astro";
-import BlockSummary from "../../../components/BlockSummary";
-import TxsTable from "../../../components/TxsTable";
+import BlockSummary from '../../../components/BlockSummary';
+import TxsTable from '../../../components/TxsTable';
+import AppLayout from '../../../layouts/AppLayout.astro';
 
 const { number } = Astro.params;
 
 // Validate block number is purely numeric
 if (!number || !/^\d+$/.test(number)) {
-	return Astro.redirect("/app/blocks");
+	return Astro.redirect('/app/blocks');
 }
 
-const blockNumber = parseInt(number, 10);
+const blockNumber = Number.parseInt(number, 10);
 ---
 
 <AppLayout title={`Block #${blockNumber.toLocaleString()} | Base Explorer`}>

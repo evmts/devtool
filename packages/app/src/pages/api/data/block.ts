@@ -1,4 +1,5 @@
-import type { JsonRpcRequest, JsonRpcResponse, RpcBlock } from '@devtool/shared';
+import { getIndexSupplyApiKey, mapIndexSupplyRows, queryIndexSupply } from '@/lib/indexsupply';
+import { buildBlockByNumberQuery } from '@devtool/shared';
 import type { APIContext } from 'astro';
 
 export async function GET(context: APIContext) {
@@ -13,81 +14,56 @@ export async function GET(context: APIContext) {
 	}
 
 	const blockNumber = Number.parseInt(numberParam, 10);
-	if (Number.isNaN(blockNumber) || blockNumber < 0) {
+	if (!Number.isFinite(blockNumber) || blockNumber < 0) {
 		return new Response(JSON.stringify({ error: 'Invalid block number' }), {
 			status: 400,
 			headers: { 'Content-Type': 'application/json' },
 		});
 	}
 
-	// Get JSON_RPC_URL from env
-	const runtime = context.locals.runtime as { env?: { JSON_RPC_URL?: string } } | undefined;
-	const rpcUrl = runtime?.env?.JSON_RPC_URL || import.meta.env.JSON_RPC_URL;
-
-	if (!rpcUrl) {
-		return new Response(JSON.stringify({ error: 'RPC URL not configured' }), {
+	const apiKey = getIndexSupplyApiKey(context.locals);
+	if (!apiKey) {
+		return new Response(JSON.stringify({ error: 'IndexSupply API key not configured' }), {
 			status: 500,
 			headers: { 'Content-Type': 'application/json' },
 		});
 	}
 
+	const query = buildBlockByNumberQuery({ blockNumber });
+
 	try {
-		// Convert block number to hex
-		const blockHex = `0x${blockNumber.toString(16)}`;
+		const response = await queryIndexSupply({ apiKey, query });
+		const rows = mapIndexSupplyRows<{
+			num: string | number;
+			hash: string;
+			parent_hash?: string | null;
+			timestamp: string | number;
+			gas_used: string | number;
+			gas_limit: string | number;
+			base_fee_per_gas: string | number | null;
+			tx_count: string | number;
+			miner?: string | null;
+		}>(response);
 
-		const rpcRequest: JsonRpcRequest = {
-			jsonrpc: '2.0',
-			id: 1,
-			method: 'eth_getBlockByNumber',
-			params: [blockHex, false], // false = don't include full tx objects
-		};
-
-		const res = await fetch(rpcUrl, {
-			method: 'POST',
-			headers: { 'Content-Type': 'application/json' },
-			body: JSON.stringify(rpcRequest),
-		});
-
-		if (!res.ok) {
-			return new Response(JSON.stringify({ error: 'RPC request failed' }), {
-				status: 502,
-				headers: { 'Content-Type': 'application/json' },
-			});
-		}
-
-		const rpcResponse = (await res.json()) as JsonRpcResponse<RpcBlock | null>;
-
-		if ('error' in rpcResponse) {
-			return new Response(JSON.stringify({ error: rpcResponse.error?.message || 'RPC error' }), {
-				status: 500,
-				headers: { 'Content-Type': 'application/json' },
-			});
-		}
-
-		const block = rpcResponse.result;
-
-		// Block not found
+		const block = rows[0];
 		if (!block) {
 			return new Response(JSON.stringify([]), {
-				status: 200,
 				headers: {
 					'Content-Type': 'application/json',
-					'Cache-Control': 'public, max-age=5',
+					'Cache-Control': 'public, max-age=60',
 				},
 			});
 		}
-
-		// Transform RPC response to API format
 		const responseData = {
-			num: Number.parseInt(block.number, 16),
+			num: Number(block.num),
 			hash: block.hash,
-			timestamp: Number.parseInt(block.timestamp, 16),
-			gas_used: BigInt(block.gasUsed).toString(),
-			gas_limit: BigInt(block.gasLimit).toString(),
-			base_fee_per_gas: block.baseFeePerGas ? BigInt(block.baseFeePerGas).toString() : null,
-			tx_count: Array.isArray(block.transactions) ? block.transactions.length : 0,
-			parent_hash: block.parentHash,
-			miner: block.miner,
+			parent_hash: block.parent_hash ?? undefined,
+			timestamp: Number(block.timestamp),
+			gas_used: String(block.gas_used),
+			gas_limit: String(block.gas_limit),
+			base_fee_per_gas: block.base_fee_per_gas === null ? null : String(block.base_fee_per_gas),
+			tx_count: Number(block.tx_count),
+			miner: block.miner ?? undefined,
 		};
 
 		return new Response(JSON.stringify([responseData]), {
@@ -97,7 +73,7 @@ export async function GET(context: APIContext) {
 			},
 		});
 	} catch (err) {
-		console.error('Failed to fetch block:', err);
+		console.error('Failed to fetch block from IndexSupply:', err);
 		return new Response(JSON.stringify({ error: 'Failed to fetch block' }), {
 			status: 500,
 			headers: { 'Content-Type': 'application/json' },
