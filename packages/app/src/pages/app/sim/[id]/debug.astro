@@ -1,0 +1,97 @@
+---
+import AppLayout from "../../../../layouts/AppLayout.astro";
+
+const { id } = Astro.params;
+
+// Validate simulation ID format (32 hex chars)
+const isValidId = id && /^[a-fA-F0-9]{32}$/.test(id);
+---
+
+<AppLayout title={`Debug Simulation ${id?.slice(0, 8)}... | Base Explorer`}>
+	{!isValidId ? (
+		<div class="error-state">
+			<h1>Invalid Simulation ID</h1>
+			<p>The provided simulation ID is not valid.</p>
+			<a href="/app/simulate" class="back-link">Back to Simulate</a>
+		</div>
+	) : (
+		<div id="debugger-root" data-sim-id={id}></div>
+	)}
+</AppLayout>
+
+<style>
+	.error-state {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		justify-content: center;
+		padding: 80px 20px;
+		text-align: center;
+	}
+
+	.error-state h1 {
+		font-size: 24px;
+		margin-bottom: 8px;
+	}
+
+	.error-state p {
+		color: var(--color-text-muted);
+		margin-bottom: 24px;
+	}
+
+	.back-link {
+		color: var(--color-primary);
+		font-size: 14px;
+	}
+
+	#debugger-root {
+		height: calc(100vh - 60px);
+		overflow: hidden;
+	}
+</style>
+
+<script>
+	import { render } from "solid-js/web";
+	import { createResource, Show } from "solid-js";
+	import DebuggerLayout from "../../../../components/debugger/DebuggerLayout";
+	import { createDebuggerState } from "../../../../lib/debugger-state";
+	import { loadSim, type SimId } from "../../../../lib/sim-store";
+	import { fetchContractArtifact } from "../../../../lib/contracts";
+	import type { Address } from "@devtool/shared";
+
+	const root = document.getElementById("debugger-root");
+	const simId = root?.dataset.simId as SimId | undefined;
+
+	if (root && simId) {
+		function DebuggerApp() {
+			const state = createDebuggerState({ kind: "sim", simId });
+			const [artifact] = createResource(async () => {
+				const sim = await loadSim(simId);
+				if (!sim?.input.to) return null;
+				return fetchContractArtifact(sim.input.to as Address);
+			});
+
+			const source = () => {
+				const sources = artifact()?.sources;
+				if (!sources) return undefined;
+				const entries = Object.entries(sources);
+				return entries.length > 0 ? entries[0]?.[1] : undefined;
+			};
+
+			const contractName = () => artifact()?.name;
+
+			return (
+				<Show when={!artifact.loading}>
+					<DebuggerLayout
+						state={state}
+						target={{ kind: "sim", id: simId }}
+						source={source()}
+						contractName={contractName()}
+					/>
+				</Show>
+			);
+		}
+
+		render(DebuggerApp, root);
+	}
+</script>
