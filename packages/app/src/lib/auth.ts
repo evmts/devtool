@@ -15,6 +15,21 @@ let cachedToken: AuthToken | null = null;
 const TOKEN_REFRESH_BUFFER_MS = 60_000; // Refresh 1min before expiry
 
 /**
+ * Read raw token from bootstrap script (without expiry check)
+ */
+function getBootstrapToken(): string | null {
+	if (typeof document === "undefined") return null;
+	const bootstrap = document.getElementById("__bootstrap");
+	if (!bootstrap?.textContent) return null;
+	try {
+		const data = JSON.parse(bootstrap.textContent);
+		return data.token || null;
+	} catch {
+		return null;
+	}
+}
+
+/**
  * Get auth token from bootstrap data or fetch new one
  */
 export function getToken(): string | null {
@@ -72,9 +87,17 @@ export function tokenNeedsRefresh(): boolean {
  */
 export async function refreshToken(): Promise<string | null> {
 	try {
+		// Get existing token (even if expired) to send for refresh
+		const existingToken = cachedToken?.token || getBootstrapToken();
+		const headers: Record<string, string> = {};
+		if (existingToken) {
+			headers["Authorization"] = `Bearer ${existingToken}`;
+		}
+
 		const res = await fetch("/api/auth/refresh", {
 			method: "POST",
 			credentials: "same-origin",
+			headers,
 		});
 
 		if (!res.ok) {
