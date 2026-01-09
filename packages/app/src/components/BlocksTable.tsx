@@ -73,7 +73,7 @@ export default function BlocksTable(props: Props) {
       </Show>
 
       <div class="table-container">
-        <table class="table">
+        <table class="table table-responsive table-dividers" data-testid="blocks-table">
           <thead>
             <tr>
               <th>Block</th>
@@ -98,15 +98,19 @@ export default function BlocksTable(props: Props) {
             <Show when={!loading() && !error() && blocks().length > 0}>
               <For each={blocks()}>
                 {(block) => (
-                  <tr>
-                    <td>
-                      <a href={`/app/block/${block.number}`} class="link">
+                  <tr
+                    class="table-row-clickable"
+                    onClick={() => window.location.href = `/app/block/${block.number}`}
+                    data-testid={`block-row-${block.number}`}
+                  >
+                    <td data-label="Block">
+                      <a href={`/app/block/${block.number}`} class="link" onClick={(e) => e.stopPropagation()}>
                         {block.number.toLocaleString()}
                       </a>
                     </td>
-                    <td class="text-muted">{formatAge(block.timestamp)}</td>
-                    <td class="text-muted">{block.txCount}</td>
-                    <td class="text-muted">{formatGasPercent(block.gasUsed, block.gasLimit)}</td>
+                    <td data-label="Age" class="text-muted">{formatAge(block.timestamp)}</td>
+                    <td data-label="Txs" class="text-muted">{block.txCount}</td>
+                    <td data-label="Gas Used" class="text-muted">{formatGasPercent(block.gasUsed, block.gasLimit)}</td>
                   </tr>
                 )}
               </For>

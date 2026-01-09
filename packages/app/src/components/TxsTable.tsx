@@ -1,6 +1,7 @@
 import { createSignal, createEffect, For, Show, onCleanup } from 'solid-js'
 import type { Transaction } from '../lib/api.js'
-import { fetchTransactions, formatAge, formatEth, shortenHash, shortenAddress } from '../lib/api.js'
+import { fetchTransactions, formatEth } from '../lib/api.js'
+import { TruncatedText } from './ui/TruncatedText'
 
 interface Props {
   /** Max rows to show */
@@ -83,7 +84,7 @@ export default function TxsTable(props: Props) {
       </Show>
 
       <div class="table-container">
-        <table class="table">
+        <table class="table table-responsive table-dividers" data-testid="txs-table">
           <thead>
             <tr>
               <th>Hash</th>
@@ -109,28 +110,32 @@ export default function TxsTable(props: Props) {
             <Show when={!loading() && !error() && txs().length > 0}>
               <For each={txs()}>
                 {(tx) => (
-                  <tr>
-                    <td>
-                      <a href={`/app/tx/${tx.hash}`} class="link">
-                        {shortenHash(tx.hash)}
+                  <tr
+                    class="table-row-clickable"
+                    onClick={() => window.location.href = `/app/tx/${tx.hash}`}
+                    data-testid={`tx-row-${tx.hash.slice(0, 10)}`}
+                  >
+                    <td data-label="Hash">
+                      <a href={`/app/tx/${tx.hash}`} class="link" onClick={(e) => e.stopPropagation()}>
+                        <TruncatedText text={tx.hash} startChars={6} endChars={4} />
                       </a>
                     </td>
-                    <td>
-                      <a href={`/app/address/${tx.from}`} class="link">
-                        {shortenAddress(tx.from)}
+                    <td data-label="From">
+                      <a href={`/app/address/${tx.from}`} class="link" onClick={(e) => e.stopPropagation()}>
+                        <TruncatedText text={tx.from} startChars={6} endChars={4} />
                       </a>
                     </td>
-                    <td>
+                    <td data-label="To">
                       {tx.to ? (
-                        <a href={`/app/address/${tx.to}`} class="link">
-                          {shortenAddress(tx.to)}
+                        <a href={`/app/address/${tx.to}`} class="link" onClick={(e) => e.stopPropagation()}>
+                          <TruncatedText text={tx.to} startChars={6} endChars={4} />
                         </a>
                       ) : (
                         <span class="text-warning font-sm">Contract Create</span>
                       )}
                     </td>
-                    <td class="text-muted font-sm">{getMethodId(tx.input)}</td>
-                    <td class="text-muted">{formatEth(tx.value)} ETH</td>
+                    <td data-label="Method" class="text-muted font-sm">{getMethodId(tx.input)}</td>
+                    <td data-label="Value" class="text-muted">{formatEth(tx.value)} ETH</td>
                   </tr>
                 )}
               </For>

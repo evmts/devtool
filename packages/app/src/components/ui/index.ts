@@ -18,3 +18,6 @@ export { SkipLink } from './SkipLink';
 
 export { LiveRegion } from './LiveRegion';
 export type { LiveRegionProps } from './LiveRegion';
+
+export { TruncatedText } from './TruncatedText';
+export type { TruncatedTextProps } from './TruncatedText';

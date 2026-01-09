@@ -5,6 +5,7 @@
 import { For, Show, createSignal, createMemo } from 'solid-js'
 import { formatUnits } from 'viem'
 import type { Address, Hash } from '@devtool/shared'
+import { TruncatedText } from '../ui/TruncatedText'
 
 interface Transaction {
   hash: Hash
@@ -141,7 +142,7 @@ export default function AddressTxList(props: AddressTxListProps) {
       </div>
 
       <div class="table-container">
-        <table class="table">
+        <table class="table table-responsive table-dividers" data-testid="address-tx-list">
           <thead>
             <tr>
               <th>Tx Hash</th>
@@ -168,26 +169,30 @@ export default function AddressTxList(props: AddressTxListProps) {
                   const dir = getDirection(tx)
                   const counterparty = dir === 'in' ? tx.from : (tx.to ?? '(create)')
                   return (
-                    <tr>
-                      <td>
-                        <a href={`/app/tx/${tx.hash}`} class="link d-flex align-items-center" style={{gap: '8px'}}>
+                    <tr
+                      class="table-row-clickable"
+                      onClick={() => window.location.href = `/app/tx/${tx.hash}`}
+                      data-testid={`address-tx-row-${tx.hash.slice(0, 10)}`}
+                    >
+                      <td data-label="Tx Hash">
+                        <a href={`/app/tx/${tx.hash}`} class="link d-flex align-items-center" style={{gap: '8px'}} onClick={(e) => e.stopPropagation()}>
                           <span class={`status-dot status-${tx.status}`} />
-                          {shortenHash(tx.hash)}
+                          <TruncatedText text={tx.hash} startChars={10} endChars={6} />
                         </a>
                       </td>
-                      <td>
+                      <td data-label="Method">
                         <span class="method-badge">{tx.methodName ?? 'Transfer'}</span>
                       </td>
-                      <td>
+                      <td data-label="Direction">
                         <span class={`dir-badge dir-${dir}`}>
                           {dir === 'in' ? 'IN' : dir === 'out' ? 'OUT' : 'SELF'}
                         </span>
                       </td>
-                      <td class="text-muted" title={counterparty}>
-                        {shortenAddress(counterparty)}
+                      <td data-label="From/To" class="text-muted">
+                        <TruncatedText text={counterparty} startChars={6} endChars={4} />
                       </td>
-                      <td style={{"text-align": "right"}}>{formatValue(tx.value)}</td>
-                      <td class="text-muted" style={{"text-align": "right"}}>{formatAge(tx.timestamp)}</td>
+                      <td data-label="Value" style={{"text-align": "right"}}>{formatValue(tx.value)}</td>
+                      <td data-label="Age" class="text-muted" style={{"text-align": "right"}}>{formatAge(tx.timestamp)}</td>
                     </tr>
                   )
                 }}

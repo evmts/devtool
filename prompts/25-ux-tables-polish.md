@@ -1,8 +1,8 @@
 # 25 UX Tables Polish
 
 ## Status
-- [ ] Research & Planning
-- [ ] Implementation
+- [x] Research & Planning
+- [x] Implementation
 - [ ] Testing
 - [ ] Verification
 - [ ] Review & Amend Previous Prompts
@@ -27,33 +27,33 @@ Enhance table styling with hover effects, dividers, truncation, and responsive l
 4. Plan: truncation component, tooltip behavior, responsive breakpoints
 
 ## Tasks
-- [ ] Create `packages/app/src/components/ui/TruncatedText.tsx`:
+- [x] Create `packages/app/src/components/ui/TruncatedText.tsx`:
   - Props: `text`, `maxLength`, `copyable`
   - Truncates text with ellipsis when over maxLength
   - Shows full text on hover via tooltip
   - Optional copy button
-- [ ] Create `packages/app/src/components/ui/Tooltip.tsx`:
-  - Simple tooltip component
+- [x] Create `packages/app/src/components/ui/Tooltip.tsx`:
+  - Simple tooltip component (already exists from prompt 21)
   - Appears on hover after 200ms delay
   - Positioned above element by default
   - Uses design tokens for styling
-- [ ] Update `packages/app/src/components/BlocksTable.tsx`:
+- [x] Update `packages/app/src/components/BlocksTable.tsx`:
   - Add hover effect: `var(--color-surface-elevated)` background
   - Add row dividers (border-bottom or divide-y pattern)
   - Truncate block hash with TruncatedText
   - Add cursor: pointer for clickable rows
   - Add responsive stacking for mobile
-- [ ] Update `packages/app/src/components/TxsTable.tsx`:
+- [x] Update `packages/app/src/components/TxsTable.tsx`:
   - Add hover effect
   - Add row dividers
   - Truncate tx hash, addresses with TruncatedText
   - Add responsive stacking for mobile
-- [ ] Update `packages/app/src/components/AddressTxList.tsx`:
+- [x] Update `packages/app/src/components/AddressTxList.tsx`:
   - Add hover effect
   - Add row dividers
   - Truncate addresses with TruncatedText
-- [ ] Add table utility styles to `global.css`:
-  - `.table-row-hover` class
+- [x] Add table utility styles to `global.css`:
+  - `.table-row-clickable` class
   - `.table-dividers` class
   - `.table-responsive` for mobile stacking
 
